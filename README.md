@@ -59,6 +59,22 @@ tools/        Sfmt formatter, PETSCII font table, GSX sketch tool
 conformance/  golden vectors, keystroke scripts, screen-frame oracles
 ```
 
+
+## Reference repos
+
+This software campaign is built and verified against:
+
+- **telperion2025/Commodore_900_P** — the native (Free Pascal) emulator,
+  the real one. Every port here is compiled with Coherent cc inside this
+  emulator and gated through its serial-login session.
+- **telperion2025/Commodore_900_V3** — reference emulator (V3 line).
+- **telperion2025/Commodore_900** — the Python reference/oracle emulator:
+  golden vectors and differential traces come from here; slow is expected
+  there, identical is the requirement.
+
+Conformance assets land in `conformance/` and run against the reference
+repos above.
+
 ## The catalogue in one breath
 
 Stella for your letters, Descartes for your books, Reynard for your
