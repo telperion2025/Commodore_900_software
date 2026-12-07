@@ -1,0 +1,54 @@
+# Commodore 900 Software
+
+The software catalogue of the Commodore 900 — the machine that starved for
+software, being fed forty years late.
+
+This repository is the home of the C900's alternative 1986: every program
+the expensive German workstation should have shipped with, either ported
+from period free software or built clean-room as house software. It pairs
+with the emulator project (telperion2025/Commodore_900, Python reference;
+telperion2025/Commodore_900_P, the Free Pascal emulator — the real one).
+
+## Doctrine
+
+- **Ported** entries are licensing-clean period software (BSD lineage,
+  historical Umoria C sources, bsdgames family), built with Coherent `cc`
+  into `l.out` binaries, injected through the serial-login gate, and gated
+  by frame-conformance oracles.
+- **Own** entries are clean-room house designs (Stella, Descartes,
+  Reynard, Lifts and Robots): mechanics and feel inherited; every line of
+  code and every pixel new. Where an upstream Andrew implementation exists
+  (Python Stella, C17 Reynard), it serves as reference/oracle under the
+  same differential discipline as the emulator pair.
+- The Python emulator is the oracle. The FPC port is the real emulator.
+- Python golden vectors, keystroke scripts, and byte-exact screen frames
+  live under `conformance/` and gate every port.
+
+## Layout
+
+```
+ports/        historical software, Coherent-ported
+  soko900/      Sokoban — games ladder rung 1 (porting loop proved)
+  trek900/      BSD trek — the turn-based-simulation rung
+  tet900/       BSD Tetris sibling
+  moria900/    Umoria, from the historical/ original-C sources (K&R era,
+                suitable for Coherent cc)
+  bsdgames-pool/  robots, snake, hangman, gomoku, wump, fish (library fillers)
+own/          house software, clean-room
+  stella900/      WordStar-class editor/wordprocessor (WSX spec; Python
+                  Stella is the reference oracle)
+  reynard900/     FoxPro/xBase-class database (upstream C17)
+  descartes900/   Lotus 1-2-3-class spreadsheet (full reimplementation)
+  lifts_and_robots/  rotoscoped-feel 1-bit dithered platformer (working title)
+pet900/       the PET emulator: whole-program Z8000 asm (~3k lines), PET 64K
+              in one Z8001 segment; escalation path is a lazy 6502->Z8000
+              recompiler (banana-lisa method on the friendliest CPU)
+tools/        Sfmt formatter, PETSCII font table, GSX sketch tool
+conformance/  golden vectors, keystroke scripts, screen-frame oracles
+```
+
+## The catalogue in one breath
+
+Stella for your letters, Descartes for your books, Reynard for your
+records, Umoria at lunch, PET for your old files, and an odd little game
+on disk two called Lifts and Robots — the 1986 the C900 never had.
