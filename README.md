@@ -24,16 +24,28 @@ telperion2025/Commodore_900_P, the Free Pascal emulator — the real one).
 - Python golden vectors, keystroke scripts, and byte-exact screen frames
   live under `conformance/` and gate every port.
 
+## Phasing
+
+**PHASE 1 — the core BSD canon.** Populate `ports/bsdgames-pool/` first:
+the classic /usr/games catalogue, ports/bsdgames-pool/README.md has the
+ordered target list. This phase proves the porting loop across many small,
+varied programs (vocabulary ports, small simulations, card/board games)
+and fills the machine's games directory the way a real 1985 Unix filled
+its own.
+
+Later phases: the games ladder proper (moria900), the business suite
+(own/), pet900, tools.
+
 ## Layout
 
 ```
 ports/        historical software, Coherent-ported
+  bsdgames-pool/  PHASE 1: the core BSD canon (see its README)
   soko900/      Sokoban — games ladder rung 1 (porting loop proved)
   trek900/      BSD trek — the turn-based-simulation rung
   tet900/       BSD Tetris sibling
   moria900/    Umoria, from the historical/ original-C sources (K&R era,
                 suitable for Coherent cc)
-  bsdgames-pool/  robots, snake, hangman, gomoku, wump, fish (library fillers)
 own/          house software, clean-room
   stella900/      WordStar-class editor/wordprocessor (WSX spec; Python
                   Stella is the reference oracle)
