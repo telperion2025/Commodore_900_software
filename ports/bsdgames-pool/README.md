@@ -26,6 +26,11 @@ license headers retained in every file.
 | worm | 2 | `make && ./worm` | pending |
 | atc | 2 | `make` + `sudo make install` (needs yacc + lex) | pending |
 | trek | 2 | `make && ./trek` | pending — TREK900 rung |
+| mille | 3 | `make && ./mille` | pending |
+| cribbage | 3 | `make` + `sudo make install` | pending |
+| backgammon (+teachgammon) | 3 | `make` (builds both) | pending |
+| canfield (+cfscores) | 3 | `make` + `sudo make install` | pending |
+| monop | 3 | `make && ./monop` (from NetBSD src) | pending |
 
 Remaining targets (tiers 3-4): mille, cribbage, backgammon, monop,
 canfield; adventure, sail, battlestar, phantasia.
