@@ -31,9 +31,12 @@ license headers retained in every file.
 | backgammon (+teachgammon) | 3 | `make` (builds both) | pending |
 | canfield (+cfscores) | 3 | `make` + `sudo make install` | pending |
 | monop | 3 | `make && ./monop` (from NetBSD src) | pending |
+| adventure | 4 | `make && ./adventure` (two-stage build) | pending |
+| sail | 4 | `make` + `sudo make install` | pending |
+| battlestar | 4 | `make && ./battlestar` | pending |
+| phantasia | 4 | `make` + `sudo make install` (two-stage build) | pending |
 
-Remaining targets (tiers 3-4): mille, cribbage, backgammon, monop,
-canfield; adventure, sail, battlestar, phantasia.
+Full canon vendored: tiers 1-4 complete (19 games).
 
 ## macOS quick start
 
