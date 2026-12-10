@@ -584,7 +584,11 @@ The arrow is weakly shot and can go no further!\n");
 		/* each time you shoot, it's more likely the wumpus moves */
 		static int lastchance = 2;
 
-		if (wump_rand() % level == EASY ? 12 : 9 < (lastchance += 2)) {
+		/* BSD parse preserved with explicit parens: the condition is
+		   (rand%level==EASY) ? 12 : (9 < lastchance+2) - i.e. the
+		   branch is ALWAYS taken on the EASY level (BSD bug kept for
+		   conformance; also silences -Wint-in-bool-context). */
+		if ((wump_rand() % level == EASY) ? 12 : (9 < (lastchance += 2))) {
 			move_wump();
 			if (wumpus_loc == player_loc)
 				wump_kill();
