@@ -1,0 +1,10 @@
+== ports/bsdgames-pool/wump/coherent/wump.c
+ports/bsdgames-pool/wump/coherent/wump.c:151:9: error: conflicting types for built-in function ‘exit’; expected ‘void(int)’ [-Werror=builtin-declaration-mismatch]
+  151 | int     exit();
+      |         ^~~~
+ports/bsdgames-pool/wump/coherent/wump.c:69:1: note: ‘exit’ is declared in header ‘<stdlib.h>’
+   68 | #include "pathnames.h"
+  +++ |+#include <stdlib.h>
+   69 | 
+cc1: all warnings being treated as errors
+gate result: 1
