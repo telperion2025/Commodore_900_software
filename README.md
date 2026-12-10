@@ -7,7 +7,8 @@ This repository is the home of the C900's alternative 1986: every program
 the expensive German workstation should have shipped with, either ported
 from period free software or built clean-room as house software. It pairs
 with the emulator project (telperion2025/Commodore_900, Python reference;
-telperion2025/Commodore_900_P, the Free Pascal emulator — the real one).
+telperion2025/Commodore_900_V3, the canonical Free Pascal emulator;
+Commodore_900_P is archived as of 2026-12-10).
 
 ## Doctrine
 
@@ -64,10 +65,11 @@ conformance/  golden vectors, keystroke scripts, screen-frame oracles
 
 This software campaign is built and verified against:
 
-- **telperion2025/Commodore_900_P** — the native (Free Pascal) emulator,
-  the real one. Every port here is compiled with Coherent cc inside this
+- **telperion2025/Commodore_900_V3** — the canonical native (Free Pascal)
+  emulator. Every port here is compiled with Coherent cc inside this
   emulator and gated through its serial-login session.
-- **telperion2025/Commodore_900_V3** — reference emulator (V3 line).
+- **telperion2025/Commodore_900_P** — archived 2026-12-10 (was the
+  strict-semantics port).
 - **telperion2025/Commodore_900** — the Python reference/oracle emulator:
   golden vectors and differential traces come from here; slow is expected
   there, identical is the requirement.
