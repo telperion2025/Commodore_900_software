@@ -18,7 +18,7 @@ license headers retained in every file.
 |------|------|-------|---------------|
 | hangman | 1 | `make && ./hangman` (needs /usr/share/dict/words) | pending |
 | fish | 1 | `make` + `sudo make install` | pending |
-| wump | 1 | `make` + `sudo make install` | pending |
+| wump | 1 | `make` + `sudo make install` | **K&R port in coherent/ — host CI gate (gnu89); in-emulator cc build pending** |
 | gomoku | 1 | `make && ./gomoku` | pending |
 | quiz | 1 | `make` + `sudo make install` (34 category DBs) | pending |
 | robots | 2 | `make && ./robots` | pending |

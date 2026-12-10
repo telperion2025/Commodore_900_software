@@ -1,0 +1,49 @@
+name: ports-build
+
+# Host-side compile gate for the Coherent ports: every ports/*/coherent/*.c
+# must compile under gcc -std=gnu89 (approximates Coherent's K&R cc; it is
+# a dialect gate, not a Coherent build - that happens in-emulator on the
+# Commodore_900_P reference emulator). The Actions log API is not reachable
+# from the dev sandbox, so the workflow ships its own log to a
+# ports-ci-log-<run> branch (the mkcoherent trick).
+
+on:
+  push:
+    paths: ['ports/**', '.github/workflows/ports-build.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  LOG: ports-ci.log
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile all Coherent ports (K&R syntax gate)
+        run: |
+          set -o pipefail
+          {
+            fail=0
+            for f in $(find ports -path '*/coherent/*.c' | sort); do
+              echo "== $f"
+              gcc -std=gnu89 -pedantic -Wall -Werror -c -o /tmp/port.o "$f" || fail=1
+            done
+            echo "gate result: $fail"
+            exit $fail
+          } 2>&1 | tee "$LOG"
+      - name: Ship the run log
+        if: always()
+        run: |
+          git config user.name "c900-software-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -B "ports-ci-log-${{ github.run_id }}"
+          mkdir -p ci-logs
+          cp "$LOG" "ci-logs/ports-run-${{ github.run_id }}.log" 2>/dev/null \
+            || echo "no log produced" > "ci-logs/ports-run-${{ github.run_id }}.log"
+          git add ci-logs
+          git commit -m "ci-logs: ports build run ${{ github.run_id }}"
+          git push -f origin "ports-ci-log-${{ github.run_id }}"

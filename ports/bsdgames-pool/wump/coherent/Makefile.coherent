@@ -1,0 +1,20 @@
+# Coherent 0.7.3 build (C900 software campaign, PHASE 1 tier 1)
+# Coherent cc is K&R and has NO -o option: the linker leaves the result
+# in l.out, which we rename.  -O runs the peephole optimizer.
+# Coherent:  cd coherent && make -f Makefile.coherent && ./wump
+
+PROG	= wump
+
+all: $(PROG)
+
+$(PROG): wump.c pathnames.h
+	cc -O wump.c
+	mv l.out $(PROG)
+
+install: all
+	-mkdir /usr/games
+	cp ../wump.info /usr/games/
+	cp $(PROG) /usr/games/
+
+clean:
+	rm -f $(PROG)
