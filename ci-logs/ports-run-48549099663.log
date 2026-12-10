@@ -1,0 +1,7 @@
+== ports/bsdgames-pool/wump/coherent/wump.c
+ports/bsdgames-pool/wump/coherent/wump.c: In function ‘shoot’:
+ports/bsdgames-pool/wump/coherent/wump.c:587:54: error: ‘?:’ using integer constants in boolean context [-Werror=int-in-bool-context]
+  587 |                 if (wump_rand() % level == EASY ? 12 : 9 < (lastchance += 2)) {
+      |                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~
+cc1: all warnings being treated as errors
+gate result: 1
