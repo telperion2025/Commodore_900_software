@@ -6,7 +6,7 @@ First port of the bsdgames canon to Coherent on the C900 emulator.
 
 | BSD original | Coherent port | why |
 |---|---|---|
-| err.h, sys/types.h, sys/file.h, sys/wait.h, unistd.h | stdio.h, stdlib.h, string.h only | those headers do not exist on Coherent |
+| err.h, sys/types.h, sys/file.h, sys/wait.h, unistd.h | stdio.h only (Coherent 0.7.3 has no stdlib.h/string.h either; atoi/exit declared old-style) | those headers do not exist on Coherent |
 | ANSI prototypes | old-style K&R declarations | Coherent cc is K&R (K&R 1978 + void/enum) |
 | BSD option helper | hand parser | no such helper in Coherent libc |
 | setgid(getgid()) | dropped | no setgid games on Coherent |
