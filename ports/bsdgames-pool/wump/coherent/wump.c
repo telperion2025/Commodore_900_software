@@ -148,7 +148,7 @@ int	write();
 int	close();
 long	time();
 int	atoi();
-int	exit();
+void	exit();
 
 /* house linear-congruential generator (Coherent libc random not verified) */
 static unsigned long wseed = 1;
