@@ -101,6 +101,24 @@ int dist, dir;
 	    (int)(((long)dist * sintab[a]) >> 14));
 }
 
+/* one key's action; nonzero to quit */
+static int
+act(k)
+int k;
+{
+	switch (k) {
+	case 'w': walk(MOVE, 0); break;
+	case 's': walk(-MOVE, 0); break;
+	case ',': walk(MOVE, ANG / 4); break;
+	case '.': walk(MOVE, -ANG / 4); break;
+	case 'a': pa = (pa + TURN) & AMASK; break;
+	case 'd': pa = (pa - TURN) & AMASK; break;
+	}
+	return 0;
+}
+
+int plpend();
+
 static void
 frame()
 {
@@ -113,6 +131,7 @@ int argc;
 char *argv[];
 {
 	int mode, n, i, k;
+
 
 	mode = argc > 1 ? argv[1][0] : 'p';
 	n = argc > 2 ? atoi(argv[2]) : 32;
@@ -153,20 +172,21 @@ char *argv[];
 	}
 	frame();
 	for (;;) {
+		/* block for one key, then take all that queued up while the
+		   last frame was drawn: movement speed does not depend on the
+		   frame rate */
 		k = plkey();
-		if (k < 0 || k == 'q')
+		if (k < 0 || k == 'q' || act(k))
 			break;
-		switch (k) {
-		case 'w': walk(MOVE, 0); break;
-		case 's': walk(-MOVE, 0); break;
-		case ',': walk(MOVE, ANG / 4); break;
-		case '.': walk(MOVE, -ANG / 4); break;
-		case 'a': pa = (pa + TURN) & AMASK; break;
-		case 'd': pa = (pa - TURN) & AMASK; break;
-		default: continue;
+		while (plpend() > 0) {
+			k = plkey();
+			if (k < 0 || k == 'q')
+				goto out;
+			act(k);
 		}
 		frame();
 	}
+out:
 	pldone();
 	printf("coldrelay: x=%d y=%d a=%d sector=%d\n", px, py, pa, ps);
 	exit(0);

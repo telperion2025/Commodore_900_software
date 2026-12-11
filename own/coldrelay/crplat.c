@@ -31,6 +31,7 @@ int read();
 int write();
 int close();
 long lseek();
+int ioctl();
 void dline();
 void exit();
 
@@ -189,6 +190,20 @@ plclr()
 		BANDP(y)[OUT_X / 8 - 2] = 0x01;
 		BANDP(y)[(OUT_X + OUT_W) / 8 + 1] = 0x80;
 	}
+}
+
+/* keys already typed and waiting (TIOCQUERY), so the play loop can
+   take every key that arrived during a frame before drawing the next */
+int
+plpend()
+{
+	int n;
+
+	n = 0;
+#ifndef HOST
+	ioctl(0, TIOCQUERY, &n);
+#endif
+	return n;
 }
 
 int
