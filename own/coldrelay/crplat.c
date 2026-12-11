@@ -2,10 +2,12 @@
  * crplat.c - Cold Relay platform layer for Coherent 0.7.3 on the C900.
  *
  * Screen: the hi-res bitmap is 1024x800, 1 bit per pixel, 128 bytes
- * per scanline, MSB leftmost, 1 = lit, at physical 0x3E0000. A user
- * process reaches it through /dev/mem (lseek + write), proven by the
- * GEM port's fbprobe. Rows are always written full width (128 bytes)
- * so a whole band of rows is one lseek and one write.
+ * per scanline, MSB leftmost, 1 = lit, at physical 0x3E0000. Coherent
+ * maps it into every process as segments 0x3A (rows 0-511) and 0x3B
+ * (rows 512-799), so the dither writes straight into it (plmode bit
+ * 2, the default; found by the Farhaul port). The older path, a band
+ * buffer written through /dev/mem (lseek + write), stays for the
+ * benchmarks and for plput.
  *
  * plput(buf, y, n) is the shared entry for any game that renders
  * packed 1-bit rows itself: n full-width rows starting at scanline y.
@@ -39,7 +41,22 @@ void dline();
 void exit();
 
 static int memfd = -1;
-int plmode = 3;         /* bit 0: dither, bit 1: write (benchmarks) */
+/* bit 0: dither, bit 1: band write through /dev/mem, bit 2: dither
+   straight into the mapped bitmap (the game's mode) */
+int plmode = 5;
+#ifdef HOST
+static int hostfb[800 * FB_PITCH / 2];  /* the bitmap, flushed to fb.bin */
+static char *fbp = (char *)hostfb;
+static void
+hflush(y0, n)
+int y0, n;
+{
+	lseek(memfd, (long)y0 * FB_PITCH, 0);
+	write(memfd, fbp + y0 * FB_PITCH, n * FB_PITCH);
+}
+#else
+static char *fbp = (char *)0x3A000000L;  /* rows 0-511 (the view's) */
+#endif
 static int rawon;
 #ifndef HOST
 static struct sgttyb sgsave;
@@ -128,6 +145,14 @@ int y, n;
 {
 	lseek(memfd, FB_BASE + (long)y * FB_PITCH, 0);
 	write(memfd, buf, n * FB_PITCH);
+#ifdef HOST
+	{       /* keep the host's mapped-bitmap stand-in in step */
+		int i;
+
+		for (i = 0; i < n * FB_PITCH; i++)
+			fbp[y * FB_PITCH + i] = buf[i];
+	}
+#endif
 }
 
 /* shade buffer -> dither -> screen, BAND output rows per write */
@@ -150,7 +175,10 @@ plblit()
 	oy = 0;
 	for (ly = 0; ly < vh; ly++) {
 		s = scr + ly;
-		o = BANDP(oy) + ox;
+		if (plmode & 4)
+			o = fbp + (unsigned)(top + ly * 4) * FB_PITCH + ox;
+		else
+			o = BANDP(oy) + ox;
 		if (plmode & 1) {
 #ifdef HOST
 			for (i = 0; i < vw / 2; i++) {
@@ -168,15 +196,21 @@ plblit()
 			dline(s, o, vw / 4);
 #endif
 		}
+		if (plmode & 4)
+			continue;
 		oy += 4;
 		if (oy == BAND) {
 			if (plmode & 2)
-			plput(BANDP(0), top + ly * 4 + 4 - BAND, BAND);
+				plput(BANDP(0), top + ly * 4 + 4 - BAND, BAND);
 			oy = 0;
 		}
 	}
 	if (oy > 0 && (plmode & 2))
 		plput(BANDP(0), top + vh * 4 - oy, oy);
+#ifdef HOST
+	if (plmode & 4)
+		hflush(top, vh * 4);
+#endif
 }
 
 /* clear the whole screen (at start and when the view size changes),
@@ -184,7 +218,7 @@ plblit()
 void
 plclr()
 {
-	int y, a;
+	int y, a, b;
 
 	for (y = 0; y < BAND; y++)
 		for (a = 0; a < FB_PITCH; a++)
@@ -196,6 +230,16 @@ plclr()
 		BANDP(y)[a - 2] = 0x01;
 		BANDP(y)[a + vw * CELL / 8 + 1] = 0x80;
 	}
+	/* the mapped bitmap gets its side lines once; the view between
+	   them is redrawn every frame */
+	b = OUT_CY - vh * CELL / 2;
+	for (y = b; y < b + vh * CELL; y++) {
+		fbp[(unsigned)y * FB_PITCH + a - 2] = 0x01;
+		fbp[(unsigned)y * FB_PITCH + a + vw * CELL / 8 + 1] = 0x80;
+	}
+#ifdef HOST
+	hflush(b, vh * CELL);
+#endif
 }
 
 /* keys already typed and waiting (TIOCQUERY), so the play loop can
