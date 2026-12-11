@@ -439,18 +439,23 @@ FILLV:
 	dec	r0, $1
 	jr	eq, FV9
 FV2:
-	ld	r4, r0
-	sra	r4, $1
-	jr	eq, FV3
-FV1:
-	ld	(rr2), r1
-	inc	r3, $2
-	dec	r4, $1
-	jr	ne, FV1
-FV3:
 	bit	r0, $0
+	jr	eq, FV4
+	ldl	rr4, rr2
+	add	r5, r0
+	dec	r5, $1
+	ldb	(rr4), rl1
+FV4:
+	sra	r0, $1
 	jr	eq, FV9
-	ldb	(rr2), rl1
+	ld	(rr2), r1
+	ld	r1, r0
+	dec	r1, $1
+	jr	eq, FV9
+/	the block move copies each word onto the next: a word fill
+	ldl	rr4, rr2
+	inc	r5, $2
+	ldir	(rr4), (rr2), r1
 FV9:
 	ret	un
 
@@ -480,13 +485,7 @@ FT2:
 	ld	r6, r0
 	sra	r6, $1
 	jr	eq, FT3
-FT1:
-	ld	r1, (rr4)
-	inc	r5, $2
-	ld	(rr2), r1
-	inc	r3, $2
-	dec	r6, $1
-	jr	ne, FT1
+	ldir	(rr2), (rr4), r6
 FT3:
 	bit	r0, $0
 	jr	eq, FT8
