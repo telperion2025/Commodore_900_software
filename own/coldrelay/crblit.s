@@ -5,6 +5,9 @@
 /	are in crrend.c and crplat.c under HOST.
 /
 /	The shade buffer scr_ is column-major: column x starts at x * 80.
+/	(v >> 8) of an 8.8 long that fits 16 bits after the shift is taken
+/	as two byte moves, ldb rl1, rh1 / ldb rh1, rl0 (8 cycles), not
+/	sral rr0, $8 (37 cycles).
 
 	.shri
 
@@ -188,10 +191,12 @@ C1:
 	cp	r9, r8
 	jp	gt, CNEXT
 	ldl	rr0, wyc_
-	sral	rr0, $8
+	ldb	rl1, rh1
+	ldb	rh1, rl0
 	ld	r7, r1
 	ldl	rr0, wyf_
-	sral	rr0, $8
+	ldb	rl1, rh1
+	ldb	rh1, rl0
 	ld	r6, r1
 /	ceiling rows yt .. min(cy, yb + 1) - 1
 	cp	r7, r9
@@ -237,7 +242,8 @@ C3B:
 	test	wpmsk_
 	jr	eq, PN9
 	ldl	rr0, wiz_
-	sral	rr0, $8
+	ldb	rl1, rh1
+	ldb	rh1, rl0
 	ld	r4, r1
 	ldl	rr0, wuz_
 	div	rr0, r4
@@ -253,7 +259,9 @@ PN8:
 PN9:
 /	wall shade: light less the fade at this 1/z, 0 on edge columns
 	ldl	rr0, wiz_
-	sral	rr0, $13
+	ldb	rl1, rh1
+	ldb	rh1, rl0
+	sra	r1, $5
 	cp	r1, $255
 	jr	le, SH1
 	ld	r1, $255
@@ -295,7 +303,8 @@ SH5:
 	test	wedg_
 	jp	ne, CS2
 	ldl	rr0, wyc_
-	sral	rr0, $8
+	ldb	rl1, rh1
+	ldb	rh1, rl0
 	cp	r1, r7
 	jr	ne, CS1
 	ldl	rr2, rr10
@@ -303,7 +312,8 @@ SH5:
 	clrb	(rr2)
 CS1:
 	ldl	rr0, wyf_
-	sral	rr0, $8
+	ldb	rl1, rh1
+	ldb	rh1, rl0
 	cp	r1, r6
 	jr	ne, CS1B
 	ldl	rr2, rr10
@@ -314,7 +324,8 @@ CS1B:
 	test	wtle_
 	jr	eq, TR1
 	ldl	rr0, wtl_
-	sral	rr0, $8
+	ldb	rl1, rh1
+	ldb	rh1, rl0
 	cp	r1, r7
 	jr	lt, TR1
 	cp	r1, r6
@@ -326,7 +337,8 @@ TR1:
 	test	wthe_
 	jr	eq, CS2
 	ldl	rr0, wth_
-	sral	rr0, $8
+	ldb	rl1, rh1
+	ldb	rh1, rl0
 	cp	r1, r7
 	jr	lt, CS2
 	cp	r1, r6
@@ -347,10 +359,12 @@ CPORT:
 /	portal: upper step cy..ncy-1, lower step nfy+1..fy, then the
 /	window narrows to the opening ncy..nfy
 	ldl	rr0, wnyc_
-	sral	rr0, $8
+	ldb	rl1, rh1
+	ldb	rh1, rl0
 	ld	r9, r1
 	ldl	rr0, wnyf_
-	sral	rr0, $8
+	ldb	rl1, rh1
+	ldb	rh1, rl0
 	ld	r8, r1
 	cp	r9, r7
 	jr	gt, CP1
