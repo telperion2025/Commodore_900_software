@@ -37,6 +37,7 @@ int botkeys();
 #define RPH    768
 #define FPS    12
 #define NSTRIP 200              /* 4-row strips on the screen */
+#define TX(a, b) (tk_x0 = (a) - vw_x, tk_x1 = (b) - vw_x)
 #define MAXSP  96
 #define STALW  8          /* frames a stalactite shakes before it drops */
 #define MAXEN  32
@@ -63,6 +64,9 @@ void crumble();
 void blitslow();
 void rowtile();
 void rowand();
+void rowspan();
+void rowcopy();
+void markx();
 
 /* ------------------------------------------------------------ state */
 
@@ -126,14 +130,16 @@ int k_fire, k_ham, k_quit, k_pause;
 char msg[48];
 int msg_t;
 
-char dirty[NSTRIP];
+int dlo[NSTRIP], dhi[NSTRIP];    /* dirty tile columns per strip */
 short bbufw[GK_PITCH * 16];     /* compose buffer: one 32-row band, */
 char *bbuf = (char *)bbufw;     /* word aligned for fast copies */
 short tilew[NTILE * 64];        /* the tiles again, word aligned */
 unsigned char shr_t[8][256];    /* b >> sh, for blit */
 unsigned char shl_t[8][256];    /* b << (8 - sh), low byte */
 
-int sl_y0[NSLOT], sl_y1[NSLOT];
+int sl_y0[NSLOT], sl_y1[NSLOT], sl_x0[NSLOT], sl_x1[NSLOT];
+int tk_x0, tk_x1;                /* x span (screen) of the next track() */
+int cl_lo, cl_hi;                /* pixel span being composed */
 long sl_key[NSLOT];
 
 int hd_dirty;
@@ -285,14 +291,34 @@ void
 mark(y0, y1)
 int y0, y1;
 {
-	int s;
+	markx(y0, y1, 0, GK_W);
+}
+
+/* rows y0..y1-1, screen x0..x1-1, need repainting */
+void
+markx(y0, y1, x0, x1)
+int y0, y1, x0, x1;
+{
+	int s, c0, c1;
 
 	if (y0 < PFY)
 		y0 = PFY;
 	if (y1 > GK_H)
 		y1 = GK_H;
-	for (s = y0 >> 2; s <= (y1 - 1) >> 2 && s < NSTRIP; s++)
-		dirty[s] = 1;
+	if (x0 < 0)
+		x0 = 0;
+	if (x1 > GK_W)
+		x1 = GK_W;
+	if (y1 <= y0 || x1 <= x0)
+		return;
+	c0 = x0 >> 5;
+	c1 = (x1 - 1) >> 5;
+	for (s = y0 >> 2; s <= (y1 - 1) >> 2 && s < NSTRIP; s++) {
+		if (dlo[s] > c0)
+			dlo[s] = c0;
+		if (dhi[s] < c1)
+			dhi[s] = c1;
+	}
 }
 
 void
@@ -300,8 +326,10 @@ markall()
 {
 	int s;
 
-	for (s = PFY >> 2; s < NSTRIP; s++)
-		dirty[s] = 1;
+	for (s = PFY >> 2; s < NSTRIP; s++) {
+		dlo[s] = 0;
+		dhi[s] = RW - 1;
+	}
 }
 
 /* screen y of a global y */
@@ -318,14 +346,17 @@ track(n, y0, y1, key)
 int n, y0, y1;
 long key;
 {
-	if (y0 == sl_y0[n] && y1 == sl_y1[n] && key == sl_key[n])
+	if (y0 == sl_y0[n] && y1 == sl_y1[n] && key == sl_key[n] &&
+	    tk_x0 == sl_x0[n] && tk_x1 == sl_x1[n])
 		return;
 	if (sl_y1[n] > sl_y0[n])
-		mark(sl_y0[n], sl_y1[n]);
+		markx(sl_y0[n], sl_y1[n], sl_x0[n], sl_x1[n]);
 	if (y1 > y0)
-		mark(y0, y1);
+		markx(y0, y1, tk_x0, tk_x1);
 	sl_y0[n] = y0;
 	sl_y1[n] = y1;
+	sl_x0[n] = tk_x0;
+	sl_x1[n] = tk_x1;
 	sl_key[n] = key;
 }
 
@@ -360,7 +391,8 @@ int y0, n, sx, sy, si;
 	r1 = y0 + n - sy;
 	if (r1 > 32)
 		r1 = 32;
-	if (r0 >= r1 || sx <= -32 || sx >= GK_W)
+	if (r0 >= r1 || sx <= -32 || sx >= GK_W ||
+	    sx + 40 <= cl_lo || sx >= cl_hi)
 		return;
 	col = sx >> 3;
 	if (sx < 0)
@@ -448,14 +480,35 @@ int ty;
 
 /* AND a scanline with a repeating 32-bit pattern (the flood) */
 void
-rowand(d, m)
+rowand(d, m, k)
 register GKL *d;
 register GKL m;
+register int k;
 {
-	register int k;
-
-	for (k = 32; k > 0; k--)
+	for (; k > 0; k--)
 		*d++ &= m;
+}
+
+/* k words of a scanline from tile pointers p[], row ty of each */
+void
+rowspan(d, p, ty, k)
+register GKL *d;
+register GKL **p;
+int ty;
+register int k;
+{
+	for (; k > 0; k--)
+		*d++ = (*p++)[ty];
+}
+
+/* k words from the band buffer to the screen */
+void
+rowcopy(d, s, k)
+register GKL *d, *s;
+register int k;
+{
+	for (; k > 0; k--)
+		*d++ = *s++;
 }
 
 /* a rope from global (ax, ay) to (bx, by): two lit pixels a row */
@@ -513,8 +566,8 @@ struct ent *e;
 
 /* compose scanlines y0 .. y0+n-1 of the playfield into bbuf */
 void
-compose(y0, n)
-int y0, n;
+compose(y0, n, lo, hi)
+int y0, n, lo, hi;
 {
 	int r, py, tr, ty, c, ri, i, k;
 	struct ent *e;
@@ -523,29 +576,36 @@ int y0, n;
 	long gy, d;
 
 	ri = rm_r * cv_w + rm_c;
+	cl_lo = lo * TS;
+	cl_hi = hi * TS + TS;
 	tr = -1;
 	for (r = 0; r < n; r++) {
 		py = y0 + r - PFY;
 		row = (GKL *)(bbuf + r * GK_PITCH);
 		if ((py >> 5) != tr) {
 			tr = py >> 5;
-			for (c = 0; c < RW; c++)
+			for (c = lo; c <= hi; c++)
 				tp[c] = (GKL *)tilew +
 				    tilebm(cmap[ri][tr][c], c, tr) * 32;
 		}
 		ty = py & 31;
-		rowtile(row, tp, ty);
+		if (lo == 0 && hi == RW - 1)
+			rowtile(row, tp, ty);
+		else
+			rowspan(row + lo, tp + lo, ty, hi - lo + 1);
 		/* flood water */
 		gy = (long)py + vw_y;
 		if (gy >= wlev) {
 			d = gy - wlev;
 			if (d < 2) {
 				/* the surface: a two-row wave */
-				rowand(row, ((frame >> 2) + d) & 1 ?
-				    0xC33CC33CL : 0x3CC33CC3L);
-			} else if ((d & 7) == 4) {
-				rowand(row, (d >> 3) & 1 ?
-				    0xFF81FF81L : 0x81FF81FFL);
+				rowand(row + lo, ((frame >> 2) + d) & 1 ?
+				    0xC33CC33CL : 0x3CC33CC3L, hi - lo + 1);
+			} else if ((gy & 7) == 4) {
+				/* hatching fixed to the rock, so only the
+				   surface rows change as the water rises */
+				rowand(row + lo, (gy >> 3) & 1 ?
+				    0xFF81FF81L : 0x81FF81FFL, hi - lo + 1);
 			}
 		}
 	}
@@ -630,21 +690,33 @@ psprite()
 void
 flush()
 {
-	int s, t;
+	int s, t, lo, hi, n, r;
 
 	s = PFY >> 2;
 	while (s < NSTRIP) {
-		if (!dirty[s]) {
+		if (dlo[s] > dhi[s]) {
 			s++;
 			continue;
 		}
+		/* a band: up to 8 dirty strips, never across row 512 */
+		lo = dlo[s];
+		hi = dhi[s];
 		t = s;
-		while (t < NSTRIP && dirty[t] && t - s < 8) {
-			dirty[t] = 0;
+		while (t < NSTRIP && dlo[t] <= dhi[t] && t - s < 8 &&
+		    (t == s || (t & 127) != 0)) {
+			if (dlo[t] < lo)
+				lo = dlo[t];
+			if (dhi[t] > hi)
+				hi = dhi[t];
+			dlo[t] = RW;
+			dhi[t] = -1;
 			t++;
 		}
-		compose(s * 4, (t - s) * 4);
-		gk_band(s * 4, (t - s) * 4, bbuf);
+		compose(s * 4, (t - s) * 4, lo, hi);
+		n = hi - lo + 1;
+		for (r = 0; r < (t - s) * 4; r++)
+			rowcopy((GKL *)gk_row(s * 4 + r) + lo,
+			    (GKL *)(bbuf + r * GK_PITCH) + lo, n);
 		s = t;
 	}
 }
@@ -1574,13 +1646,16 @@ trackall()
 	struct ent *e;
 
 	sy = scry(p_y - 32);
+	TX(p_x - 16, p_x + 24);
 	track(0, sy, sy + 32, (long)p_x * 64 + psprite() +
 	    ((p_inv && (frame & 2)) ? 32L : 0L));
+	TX(p_x - 48, p_x + 56);
 	if (crew_on)
 		track(1, sy - 4, sy + 60, (long)p_x * 64 + p_st * 4 +
 		    (p_anim & 1) + (p_face > 0 ? 2 : 0));
 	else
 		track(1, 0, 0, 0L);
+	TX(imin(p_x, pt_x) - 20, imax(p_x, pt_x) + 28);
 	if (pt_on)
 		track(2, scry(pt_y - 2), scry(p_y - 30) + 2,
 		    (long)pt_x * 4096 + pt_y);
@@ -1589,12 +1664,14 @@ trackall()
 	if (p_st == ST_ROPE) {
 		y0 = scry(r_ay);
 		y1 = scry(p_y - 30) + 2;
+		TX(imin(p_x, r_ax) - 4, imax(p_x, r_ax) + 6);
 		track(3, y0, y1, (long)p_x * 4096 + p_y);
 	} else
 		track(3, 0, 0, 0L);
 	for (i = 0; i < nent; i++) {
 		e = &ents[i];
 		sy = scry(e->e_y);
+		TX(e->e_x - 4, e->e_x + 44);
 		switch (e->e_t) {
 		case 0:
 			track(4 + i, 0, 0, 0L);
@@ -1621,6 +1698,47 @@ trackall()
 	if (wlev >= (long)vw_y - 8 && wlev < (long)vw_y + RPH + 8 &&
 	    ((frame & 3) == 0 || w_ct == 0))
 		mark(scry((int)wlev) - 1, scry((int)wlev) + 3);
+}
+
+#ifdef GKHOST
+/* host check: a full repaint must not change any playfield pixel */
+void
+redrawchk()
+{
+	static char snap[GK_PITCH * GK_H];
+	int y, k, bad;
+
+	for (y = PFY; y < GK_H; y++)
+		for (k = 0; k < GK_PITCH; k++)
+			snap[y * GK_PITCH + k] = gk_row(y)[k];
+	markall();
+	flush();
+	bad = 0;
+	for (y = PFY; y < GK_H; y++)
+		for (k = 0; k < GK_PITCH; k++)
+			if (snap[y * GK_PITCH + k] != gk_row(y)[k]) {
+				if (bad < 3)
+					fprintf(stderr, "STALE f%ld row %d byte %d\n",
+					    frame, y, k);
+				bad++;
+			}
+	if (bad)
+		fprintf(stderr, "STALE f%ld %d bytes\n", frame, bad);
+}
+#endif
+
+int
+imin(a, b)
+int a, b;
+{
+	return a < b ? a : b;
+}
+
+int
+imax(a, b)
+int a, b;
+{
+	return a > b ? a : b;
 }
 
 /* returns 1 cavern done, 0 out of lives, 2 crew lost, -1 quit */
@@ -1667,6 +1785,8 @@ playcave()
 				sl_y0[4 + i] = sl_y0[4 + nent - 1];
 				sl_y1[4 + i] = sl_y1[4 + nent - 1];
 				sl_key[4 + i] = sl_key[4 + nent - 1];
+				sl_x0[4 + i] = sl_x0[4 + nent - 1];
+				sl_x1[4 + i] = sl_x1[4 + nent - 1];
 				sl_y0[4 + nent - 1] = sl_y1[4 + nent - 1] = 0;
 				nent--;
 				i--;
@@ -1719,6 +1839,10 @@ playcave()
 			enterroom();
 		trackall();
 		flush();
+#ifdef GKHOST
+		if (getenv("GKCHECK"))
+			redrawchk();
+#endif
 		hudchk();
 #ifdef GKHOST
 		if (frame % 5 == 0)
@@ -1789,6 +1913,10 @@ char *argv[];
 				shr_t[c][r] = r >> c;
 				shl_t[c][r] = (r << (8 - c)) & 0xFF;
 			}
+	}
+	for (c = 0; c < NSTRIP; c++) {
+		dlo[c] = RW;
+		dhi[c] = -1;
 	}
 	hiscore = 0;
 	if (bench) {

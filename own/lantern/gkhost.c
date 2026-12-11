@@ -34,6 +34,11 @@ void gh_band(int y, int n, char *buf)
 	memcpy(fb + y * GK_PITCH, buf, n * GK_PITCH);
 }
 
+char *gh_row(int y)
+{
+	return (char *)fb + y * GK_PITCH;
+}
+
 void gh_shot(char *name);
 static void dump(const char *name)
 {

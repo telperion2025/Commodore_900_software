@@ -105,6 +105,7 @@ static struct sgttyb gk_sg0;     /* console modes to restore */
 int gh_open();
 void gh_band();
 int gh_poll();
+char *gh_row();
 #endif
 
 int
@@ -128,8 +129,37 @@ char *buf;
 #ifdef GKHOST
 	gh_band(y, n, buf);
 #else
-	lseek(gk_mfd, FB_BASE + (long)y * GK_PITCH, 0);
-	write(gk_mfd, buf, n * GK_PITCH);
+	{
+		register GKL *d, *s;
+		register int k;
+
+		/* straight into the mapped bitmap, a row at a time (a row
+		   never crosses the 0x3A/0x3B segment boundary) */
+		s = (GKL *)buf;
+		while (n-- > 0) {
+			d = (GKL *)gk_row(y++);
+			for (k = GK_PITCH / 4; k > 0; k--)
+				*d++ = *s++;
+		}
+	}
+#endif
+}
+
+/*
+ * The address of scanline y in the frame buffer. Coherent maps the
+ * hi-res bitmap into every process as segments 0x3A (rows 0-511) and
+ * 0x3B (rows 512-799), so a game can draw without /dev/mem.
+ */
+char *
+gk_row(y)
+int y;
+{
+#ifdef GKHOST
+	return gh_row(y);
+#else
+	if (y < 512)
+		return (char *)(0x3A000000L + (long)y * GK_PITCH);
+	return (char *)(0x3B000000L + (long)(y - 512) * GK_PITCH);
 #endif
 }
 

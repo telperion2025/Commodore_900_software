@@ -35,7 +35,8 @@
 
 int gk_open();     /* () -> 0 ok, -1 no /dev/mem */
 void gk_close();   /* () restore the console, stop the key reader */
-void gk_band();    /* (y, nrows, buf) write nrows whole scanlines */
+void gk_band();
+char *gk_row();     /* (y) address of scanline y in the frame buffer */    /* (y, nrows, buf) write nrows whole scanlines */
 void gk_fill();    /* (y, nrows, byte) fill scanlines with a byte */
 int gk_kopen();    /* () raw keys + reader child; 0 ok */
 int gk_poll();     /* (buf, max) -> number of key bytes, never blocks */
