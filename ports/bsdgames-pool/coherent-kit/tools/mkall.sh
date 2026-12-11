@@ -19,6 +19,7 @@ do
 		tmo 300 sh smoke.sh >smoke.log 2>&1
 		echo "$g smoke $?" >>$R
 	fi
+	rm -f *.o
 done
 cd $top
 echo "mkall end" >>$R
