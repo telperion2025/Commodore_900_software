@@ -14,37 +14,52 @@
 /	  o: four output rows at pitch 128 (64 bytes each, word aligned)
 /	Each pixel pair (a, b) makes k = a * 256 + b, and comb_[r][k] (four
 /	4113-byte tables, crplat.c) is the dithered output byte for row r.
-/	Two pairs per pass, one word store per output row.
+/	Two pairs per pass, one word store per output row. Most passes
+/	repeat the last one's pairs (a floor row, a wall's flat shade), so
+/	the eight table reads happen only when the pairs change.
+/	  rr2 source, rr12 output, r11 count, r4 pair being built,
+/	  r8/r4 this pass's pairs, r10/r5 the last pass's, r0 r1 r6 r7 out
 	.globl	dline_
 dline_:
-	dec	r15, $4
-	ldm	(rr14), r6, $2
-	ldl	rr2, rr14(8)
-	ldl	rr4, rr14(12)
-	ld	r6, rr14(16)
+	dec	r15, $16
+	ldm	(rr14), r6, $8
+	ldl	rr2, rr14(20)
+	ldl	rr12, rr14(24)
+	ld	r11, rr14(28)
+	clr	r10
+	com	r10
 L1:
-	ldb	rh1, (rr2)
-	ldb	rl1, rr2(80)
-	ldb	rh7, rr2(160)
-	ldb	rl7, rr2(240)
+	ldb	rh4, (rr2)
+	ldb	rl4, rr2(80)
+	ld	r8, r4
+	ldb	rh4, rr2(160)
+	ldb	rl4, rr2(240)
 	add	r3, $320
-	ldb	rh0, comb_(r1)
-	ldb	rl0, comb_(r7)
-	ld	(rr4), r0
-	ldb	rh0, comb_+4113(r1)
-	ldb	rl0, comb_+4113(r7)
-	ld	rr4(128), r0
-	ldb	rh0, comb_+8226(r1)
-	ldb	rl0, comb_+8226(r7)
-	ld	rr4(256), r0
-	ldb	rh0, comb_+12339(r1)
-	ldb	rl0, comb_+12339(r7)
-	ld	rr4(384), r0
-	inc	r5, $2
-	dec	r6, $1
+	cp	r4, r5
+	jr	ne, L2
+	cp	r8, r10
+	jr	eq, L3
+L2:
+	ld	r5, r4
+	ld	r10, r8
+	ldb	rh0, comb_(r8)
+	ldb	rl0, comb_(r4)
+	ldb	rh1, comb_+4113(r8)
+	ldb	rl1, comb_+4113(r4)
+	ldb	rh6, comb_+8226(r8)
+	ldb	rl6, comb_+8226(r4)
+	ldb	rh7, comb_+12339(r8)
+	ldb	rl7, comb_+12339(r4)
+L3:
+	ld	(rr12), r0
+	ld	rr12(128), r1
+	ld	rr12(256), r6
+	ld	rr12(384), r7
+	inc	r13, $2
+	dec	r11, $1
 	jr	ne, L1
-	ldm	r6, (rr14), $2
-	inc	r15, $4
+	ldm	r6, (rr14), $8
+	inc	r15, $16
 	ret	un
 
 /	vfill(x, y0, y1, v): pixels y0..y1 of column x get shade v.
