@@ -21,8 +21,14 @@ int ytop[VW], ybot[VW];
 static int qsec[MAXQ], qxa[MAXQ], qxb[MAXQ];
 static char csh[VH], fsh[VH];   /* ceiling and floor shade per row */
 
+/*
+ * Column fills. On the C900 these are Z8000 assembly in crblit.s
+ * (vfill_, tfill_); the C versions below are the host preview's and
+ * the reference for what the assembly does.
+ */
+#ifdef HOST
 /* fill rows y0..y1 of column x with shade v */
-static void
+void
 vfill(x, y0, y1, v)
 int x, y0, y1, v;
 {
@@ -40,7 +46,7 @@ int x, y0, y1, v;
 }
 
 /* rows y0..y1 of column x from a per-row shade table */
-static void
+void
 tfill(x, y0, y1, t)
 int x, y0, y1;
 char *t;
@@ -58,6 +64,10 @@ char *t;
 		p += VW;
 	} while (--n);
 }
+#else
+void vfill();
+void tfill();
+#endif
 
 static int
 clampsh(v)

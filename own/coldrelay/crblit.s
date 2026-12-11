@@ -38,3 +38,53 @@ L1:
 	ldm	r6, (rr14), $2
 	inc	r15, $4
 	ret	un
+
+/	vfill(x, y0, y1, v): rows y0..y1 of column x of the shade
+/	buffer (scr_, 128 bytes a row) get shade v. Arguments are words
+/	at 4, 6, 8, 10 above the stack pointer. Only r0-r3 are used.
+	.globl	vfill_
+vfill_:
+	ld	r0, rr14(8)
+	ld	r1, rr14(6)
+	sub	r0, r1
+	inc	r0, $1
+	jr	le, V9
+	sla	r1, $7
+	ld	r2, rr14(4)
+	add	r1, r2
+	ldl	rr2, scr_
+	add	r3, r1
+	ld	r1, rr14(10)
+V1:
+	ldb	(rr2), rl1
+	add	r3, $128
+	dec	r0, $1
+	jr	ne, V1
+V9:
+	ret	un
+
+/	tfill(x, y0, y1, t): rows y0..y1 of column x get t[y], t a
+/	pointer (long, at 10) to a per-row shade table.
+	.globl	tfill_
+tfill_:
+	ld	r0, rr14(8)
+	ld	r1, rr14(6)
+	sub	r0, r1
+	inc	r0, $1
+	jr	le, T9
+	ldl	rr4, rr14(10)
+	add	r5, r1
+	sla	r1, $7
+	ld	r2, rr14(4)
+	add	r1, r2
+	ldl	rr2, scr_
+	add	r3, r1
+T1:
+	ldb	rl1, (rr4)
+	inc	r5, $1
+	ldb	(rr2), rl1
+	add	r3, $128
+	dec	r0, $1
+	jr	ne, T1
+T9:
+	ret	un
