@@ -107,10 +107,11 @@ int strcmp();
 /* ------------------------------------------------------------ state */
 UW pfw[LW * LH / 2];            /* logical playfield (word aligned) */
 #define pf ((char *)pfw)
-UW cbw[CHBYTES / 2];            /* blit chunk: 2*CHROWS screen rows */
+UW cbw[1024];                   /* status bar / clear buffer, 2 KB */
 UW dblt[256];                   /* byte -> doubled word, memory order */
 char dbhi[256], dblo[256];      /* byte -> doubled word, high and low */
 UW dbx[256];                    /* byte -> doubled word, as a value */
+char shrt[8 * 256], shlt[8 * 256];  /* b >> sh, b << (8 - sh) per shift */
 UW ringw[64 * 32];              /* tile rows, indexed by world row & 63 */
 #define ring ((char *)ringw)
 char tflag[NTILE];
@@ -429,7 +430,7 @@ int b;
 
 int mktabs()
 {
-	int i;
+	int i, j;
 	UW w;
 
 	for (i = 0; i < 256; i++) {
@@ -438,6 +439,10 @@ int mktabs()
 		w = ((w >> 8) | (w << 8)) & 0xFFFF;     /* store big-endian */
 #endif
 		dblt[i] = w;
+		for (j = 0; j < 8; j++) {
+			shrt[j * 256 + i] = (i >> j) & 0xFF;
+			shlt[j * 256 + i] = (i << (8 - j)) & 0xFF;
+		}
 		w = expand(i);
 		dbx[i] = w;
 		dbhi[i] = (w >> 8) & 0xFF;
@@ -470,7 +475,11 @@ char tlut[8 * 32];              /* tile id -> pixels, per tile line */
 UW fwl[8 * 32];                 /* tile id -> doubled pixels, per line */
 int tphase = -1;
 int ncnt;                       /* 4-byte groups per asm call */
-int dblit(), trow(), frow();     /* fbasm.s (C versions for HOST) */
+int dblit(), trow(), frow(), sprows();  /* fbasm.s (C for HOST) */
+UW *spsrc;                      /* sprows: sprite words (mask, gfx) */
+char *spdst, *spshr, *spshl;    /* first playfield byte, shift tables */
+int spnw, spskip, spend;        /* words a row, row skip, end offset */
+UW *spendp;
 
 #ifdef HOST
 int dblit()
@@ -498,6 +507,37 @@ int frow()
 	o2 = o1 + 64;
 	for (j = 0; j < ncnt * 4; j++)
 		*o1++ = *o2++ = frlut[*s++ & 0xFF];
+	return 0;
+}
+
+int sprows()
+{
+	register UW *d;
+	register char *o;
+	int c, mh, ml, gh, gl, m, g;
+
+	d = spsrc;
+	o = spdst;
+	while (d != spendp) {
+		for (c = 0; c < spnw; c++) {
+			mh = (d[0] >> 8) & 0xFF;
+			ml = d[0] & 0xFF;
+			gh = (d[1] >> 8) & 0xFF;
+			gl = d[1] & 0xFF;
+			d += 2;
+			m = spshr[mh];
+			g = spshr[gh];
+			o[0] = (o[0] & ~m) | g;
+			m = spshl[mh] | spshr[ml];
+			g = spshl[gh] | spshr[gl];
+			o[1] = (o[1] & ~m) | g;
+			m = spshl[ml];
+			g = spshl[gl];
+			o[2] = (o[2] & ~m) | g;
+			o += 2;
+		}
+		o += spskip;
+	}
 	return 0;
 }
 
@@ -816,6 +856,28 @@ int id, x, y;
 	d = &sprd[sprofs[id]];
 	sh = x & 7;
 	bx = TCOL(x);
+	if (bx >= 0 && bx + 2 * nw < LW) {
+		/* whole rows on the playfield: the assembly path */
+		r = 0;
+		if (y < 0) {
+			r = -y;
+			d += 2 * nw * r;
+		}
+		if (y + h > LH)
+			h = LH - y;
+		if (r >= h)
+			return 0;
+		spsrc = d;
+		spendp = d + 2 * nw * (h - r);
+		spend = (int)((long)spendp & 0xFFFFL);
+		spdst = &pf[(y + r) * LW + bx];
+		spshr = &shrt[sh << 8];
+		spshl = &shlt[sh << 8];
+		spnw = nw;
+		spskip = LW - 2 * nw;
+		sprows();
+		return 0;
+	}
 	for (r = 0; r < h; r++) {
 		yy = y + r;
 		if (yy < 0 || yy >= LH) {
@@ -2424,7 +2486,7 @@ char *fnname[] = {
 	"upfire", "upbul", "shoot", "lob", "upplayer", "scroll", "trickle",
 	"drawall", "upexp", "hiload", "hisave", "waitkey", "nament", "title",
 	"clrstage", "stagein", "dokey", "autop", "play", "banners", "pfsync",
-	"render", "game", "dblit", "trow", "frow"
+	"render", "game", "dblit", "trow", "frow", "sprows"
 };
 
 int addrs(pg)
@@ -2514,8 +2576,8 @@ char *argv[];
 			blitall();
 		for (i = 0; i < bencht; i++)
 			drawtiles();
-		for (i = 0; i < benchw * (LH / CHROWS); i++)
-			fbwrite(FB_BASE + (long)PFTOP * PITCH, (char *)cbw, CHBYTES);
+		for (i = 0; i < benchw * 48; i++)
+			fbwrite(FB_BASE + (long)PFTOP * PITCH, (char *)cbw, 2048);
 		printf("firebreak bench done\n");
 		exit(0);
 	}

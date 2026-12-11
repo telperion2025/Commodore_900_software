@@ -64,10 +64,12 @@ High scores are kept in `/usr/games/firebreak.hi`.
 - Rows with no sprite or text on them go straight from the tile map to
   the screen; only rows with sprites are composed in the playfield
   bitmap first.
-- `fbasm.s` holds the three hot loops in Z8000 assembly: the tile-row
-  renderer, the map-to-screen row and the pixel-doubling blit. Each
-  reads four bytes at once, looks them up with based-indexed loads and
-  stores four or eight bytes at a time.
+- `fbasm.s` holds the hot loops in Z8000 assembly: the tile-row
+  renderer, the map-to-screen row, the pixel-doubling blit and masked
+  sprite drawing (shifted through per-shift byte tables instead of
+  shift instructions). The row loops read four bytes at once, look
+  them up with based-indexed loads and store four or eight bytes at a
+  time.
 - Keys: the console goes to RAW mode and a forked reader process blocks
   on it, appending keys to a small ring file that the game polls each
   frame, so the game loop never waits for the keyboard.

@@ -113,3 +113,65 @@ L301:
 	ldm	r6, (rr14), $8
 	add	r15, $16
 	ret	un
+
+/ sprows: masked sprite rows into the playfield. spsrc_ walks the
+/ sprite's (mask, gfx) word pairs; each word lands on three playfield
+/ bytes from spdst_ on, shifted right by the sprite's x & 7 through the
+/ byte tables spshr_ (b >> sh) and spshl_ (b << 8 - sh): byte = (byte
+/ & ~mask) | gfx. spnw_ words a row, then spskip_ bytes to the next
+/ row; done when the source offset reaches spend_.
+	.globl	sprows_
+sprows_:
+	sub	r15, $16
+	ldm	(rr14), r6, $8
+	ldl	rr10, spsrc_
+	ldl	rr8, spdst_
+	ldl	rr6, spshr_
+	ldl	rr12, spshl_
+	clr	r1
+L401:
+	ld	r0, spnw_
+L402:
+	ldl	rr2, (rr10)
+	inc	r11, $4
+	ldb	rl1, rh2
+	ldb	rh4, r1(rr6)
+	ldb	rl1, rh3
+	ldb	rl4, r1(rr6)
+	ldb	rl5, (rr8)
+	comb	rh4
+	andb	rl5, rh4
+	orb	rl5, rl4
+	ldb	(rr8), rl5
+	ldb	rl1, rh2
+	ldb	rh4, r1(rr12)
+	ldb	rl1, rl2
+	ldb	rh5, r1(rr6)
+	orb	rh4, rh5
+	ldb	rl1, rh3
+	ldb	rl4, r1(rr12)
+	ldb	rl1, rl3
+	ldb	rh5, r1(rr6)
+	orb	rl4, rh5
+	ldb	rl5, rr8(1)
+	comb	rh4
+	andb	rl5, rh4
+	orb	rl5, rl4
+	ldb	rr8(1), rl5
+	ldb	rl1, rl2
+	ldb	rh4, r1(rr12)
+	ldb	rl1, rl3
+	ldb	rl4, r1(rr12)
+	ldb	rl5, rr8(2)
+	comb	rh4
+	andb	rl5, rh4
+	orb	rl5, rl4
+	ldb	rr8(2), rl5
+	inc	r9, $2
+	djnz	r0, L402
+	add	r9, spskip_
+	cp	r11, spend_
+	jr	ne, L401
+	ldm	r6, (rr14), $8
+	add	r15, $16
+	ret	un
