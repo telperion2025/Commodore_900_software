@@ -192,10 +192,12 @@ char	*fgetln __P((FILE *, int *));
  * err(3) family. K&R has no variable arguments: up to six arguments
  * after the format are passed through (missing ones are harmless).
  */
+#ifndef C900_LIB
 void	err __P((int, char *, ...));
 void	errx __P((int, char *, ...));
 void	warn __P((char *, ...));
 void	warnx __P((char *, ...));
+#endif
 
 extern	int	errno;
 

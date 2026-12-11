@@ -3,6 +3,7 @@
  * Part of libc900.a (C900 software campaign, BSD games for Coherent).
  * K&R C throughout: Coherent cc has no prototypes. int is 16 bits.
  */
+#define	C900_LIB
 #include "c900.h"
 
 char *

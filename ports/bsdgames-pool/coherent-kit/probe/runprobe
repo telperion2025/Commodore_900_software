@@ -32,12 +32,33 @@ make >>$L 2>&1
 echo "== sh features" >>$L
 for g in a b; do echo "loop $g" >>$L; done
 x=abc
-case $x in a*) echo "case ok" >>$L;; esac
+case $x in
+a*)
+	echo "case ok" >>$L
+	;;
+esac
 test -f rt.c && echo "test ok" >>$L
 echo "== terminal" >>$L
 echo "TERM=$TERM" >>$L
 ls -l /etc/termcap /dev/console /dev/tty >>$L 2>&1
 stty >>$L 2>&1
+echo "== pass-through" >>$L
+cc pt.c >>$L 2>&1 && ./l.out >>$L 2>&1
+echo "== libc900" >>$L
+cd ../lib
+cc -c -O compat.c >>../probe/$L 2>&1
+echo "compat status $?" >>../probe/$L
+cc -c -O curses.c >>../probe/$L 2>&1
+echo "curses status $?" >>../probe/$L
+ar rc libc900.a compat.o curses.o >>../probe/$L 2>&1
+ranlib libc900.a >>../probe/$L 2>&1
+cp libc900.a /usr/lib/libc900.a
+cp c900.h curses.h /usr/include
+ls -l libc900.a compat.o curses.o >>../probe/$L 2>&1
+cd ../probe
+cc cur.c -lc900 >>$L 2>&1
+mv l.out cur
+ls -l cur >>$L 2>&1
 echo "== vt" >>$L
 cc vt.c >>$L 2>&1
 mv l.out vt
