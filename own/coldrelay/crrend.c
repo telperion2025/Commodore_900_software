@@ -470,15 +470,39 @@ int *qtail;
 	}
 }
 
+#ifdef HOST
+/* every column open; rinit_ in crblit.s */
 void
-render()
+rinit()
 {
-	int x, w, s, head, tail, vis, wend;
+	int x;
 
 	for (x = 0; x < vw; x++) {
 		ytop[x] = 0;
 		ybot[x] = vh - 1;
 	}
+}
+
+/* anything still open (queue or visit cap hit) goes black; rfin_ */
+void
+rfin()
+{
+	int x;
+
+	for (x = 0; x < vw; x++)
+		if (ytop[x] <= ybot[x])
+			vfill(x, ytop[x], ybot[x], 0);
+}
+#endif
+void rinit();
+void rfin();
+
+void
+render()
+{
+	int x, w, s, head, tail, vis, wend;
+
+	rinit();
 	if (++fno == 0) {               /* wrapped: no stale matches */
 		for (x = 0; x < MAXVERT; x++)
 			vfr[x] = 0;
@@ -500,8 +524,5 @@ render()
 			wall(s, w, qxa[head], qxb[head], &tail);
 		head++;
 	}
-	/* anything still open (queue or visit cap hit) goes black */
-	for (x = 0; x < vw; x++)
-		if (ytop[x] <= ybot[x])
-			vfill(x, ytop[x], ybot[x], 0);
+	rfin();
 }

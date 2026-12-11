@@ -550,3 +550,45 @@ LD2:
 	divl	rr0, rr4
 	ldl	rr0, rr2
 	ret	un
+
+/	rinit(): every column's window open, rows 0..vh-1.
+	.globl	rinit_
+rinit_:
+	ld	r0, vw_
+	ldl	rr2, $ytop_
+	ldl	rr4, $ybot_
+	ld	r1, vh_
+	dec	r1, $1
+RI1:
+	clr	(rr2)
+	ld	(rr4), r1
+	inc	r3, $2
+	inc	r5, $2
+	dec	r0, $1
+	jr	ne, RI1
+	ret	un
+
+/	rfin(): columns still open after the walls (a visit cap hit) go
+/	black.
+	.globl	rfin_
+rfin_:
+	dec	r15, $12
+	ldm	(rr14), r6, $6
+	ld	r7, vw_
+	ldl	rr10, scr_
+	clr	r8
+RF1:
+	ld	r4, ytop_(r8)
+	ld	r5, ybot_(r8)
+	cp	r4, r5
+	jr	gt, RF2
+	clr	r1
+	calr	FILLV
+RF2:
+	add	r11, $80
+	inc	r8, $2
+	dec	r7, $1
+	jr	ne, RF1
+	ldm	r6, (rr14), $6
+	inc	r15, $12
+	ret	un
