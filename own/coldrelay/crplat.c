@@ -138,11 +138,12 @@ int y, n;
 void
 plblit()
 {
-	register short *s;
+	register char *s;
 	register char *o;
 	register int i, k;
 	char *c0, *c1, *c2, *c3;
 	int ly, oy;
+	short pair;
 
 	c0 = comb[0];
 	c1 = comb[1];
@@ -150,12 +151,15 @@ plblit()
 	c3 = comb[3];
 	oy = 0;
 	for (ly = 0; ly < VH; ly++) {
-		s = (short *)(scr + (ly << 7));
+		s = scr + ly;
 		o = BANDP(oy) + OUT_X / 8;
 		if (plmode & 1) {
 #ifdef HOST
 			for (i = 0; i < OUT_W / 8; i++) {
-				k = *s++;
+				((char *)&pair)[0] = s[0];
+				((char *)&pair)[1] = s[VH];
+				k = pair;
+				s += 2 * VH;
 				o[0] = c0[k];
 				o[FB_PITCH] = c1[k];
 				o[2 * FB_PITCH] = c2[k];

@@ -49,6 +49,7 @@ extern char fogtab[];           /* 256: shade loss by 1/z index */
 extern char frow[];             /* VH: floor/ceiling loss by row */
 
 /* shade buffer and clip arrays (crrend.c) */
+#define COL(x) (((x) << 6) + ((x) << 4))   /* x * VH: column-major */
 extern char *scr;               /* word aligned: the blit reads pairs */
 extern int ytop[], ybot[];
 

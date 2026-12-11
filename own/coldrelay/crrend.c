@@ -8,7 +8,8 @@
  * sector behind it is queued. Each logical pixel is written once.
  *
  * Output is a shade buffer (0 black .. 16 white) that crplat.c turns
- * into ordered dither. Interpolation across a wall is linear in
+ * into ordered dither. It is stored column by column (COL(x) + y), so
+ * the column fills that are most of the work run along memory. Interpolation across a wall is linear in
  * screen x with 8 fraction bits: the projected top and bottom edges
  * of a wall are straight lines, and 1/z is linear in screen x.
  */
@@ -19,7 +20,10 @@ char *scr = (char *)scrbuf;
 int ytop[VW], ybot[VW];
 
 static int qsec[MAXQ], qxa[MAXQ], qxb[MAXQ];
-static char csh[VH], fsh[VH];   /* ceiling and floor shade per row */
+/* ceiling and floor shade per row; word aligned for tfill's word copy */
+static int cshw[VH / 2], fshw[VH / 2];
+#define csh ((char *)cshw)
+#define fsh ((char *)fshw)
 
 /*
  * Column fills. On the C900 these are Z8000 assembly in crblit.s
@@ -38,11 +42,10 @@ int x, y0, y1, v;
 	n = y1 - y0 + 1;
 	if (n <= 0)
 		return;
-	p = scr + (y0 << 7) + x;
-	do {
-		*p = v;
-		p += VW;
-	} while (--n);
+	p = scr + COL(x) + y0;
+	do
+		*p++ = v;
+	while (--n);
 }
 
 /* rows y0..y1 of column x from a per-row shade table */
@@ -57,12 +60,11 @@ char *t;
 	n = y1 - y0 + 1;
 	if (n <= 0)
 		return;
-	p = scr + (y0 << 7) + x;
+	p = scr + COL(x) + y0;
 	t += y0;
-	do {
-		*p = *t++;
-		p += VW;
-	} while (--n);
+	do
+		*p++ = *t++;
+	while (--n);
 }
 #else
 void vfill();
@@ -224,9 +226,9 @@ int *qtail;
 					vfill(x, cy, fy, edge ? 0 : sh);
 					if (!edge) {
 						if ((int)(yc >> 8) == cy)
-							scr[(cy << 7) + x] = 0;
+							scr[COL(x) + cy] = 0;
 						if ((int)(yf >> 8) == fy)
-							scr[(fy << 7) + x] = 0;
+							scr[COL(x) + fy] = 0;
 					}
 				}
 				ytop[x] = VH;
@@ -240,7 +242,7 @@ int *qtail;
 						ncy = fy + 1;
 					vfill(x, cy, ncy - 1, edge ? 0 : sh);
 					if (ncy - 1 >= cy)
-						scr[((ncy - 1) << 7) + x] = 0;
+						scr[COL(x) + ncy - 1] = 0;
 				} else
 					ncy = cy;
 				/* lower step: their floor down to ours */
@@ -249,7 +251,7 @@ int *qtail;
 						nfy = ncy - 1;
 					vfill(x, nfy + 1, fy, edge ? 0 : sh);
 					if (nfy + 1 <= fy)
-						scr[((nfy + 1) << 7) + x] = 0;
+						scr[COL(x) + nfy + 1] = 0;
 				} else
 					nfy = fy;
 				ytop[x] = ncy;
