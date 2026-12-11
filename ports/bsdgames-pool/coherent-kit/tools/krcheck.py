@@ -82,7 +82,7 @@ def gcc_pass(files, incs):
             f]
         p = subprocess.run(cmd, capture_output=True, text=True)
         for ln in p.stderr.splitlines():
-            if ': error:' in ln:
+            if 'error:' in ln:
                 errors.append(ln)
             elif ': warning:' in ln:
                 if any(r.search(ln) for r in IGNORE):
