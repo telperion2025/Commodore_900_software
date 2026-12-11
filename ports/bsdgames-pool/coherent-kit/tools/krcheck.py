@@ -352,6 +352,11 @@ def lint_pass(files):
                 if len(sigs) >= 4 and sigs[-4].v == 'time' and sigs[-3].v == '(' \
                         and sigs[-2].v in ('0', '0L') and t.v == ')':
                     err(f, line, 'time(0): a 2-byte 0 where a 4-byte pointer is expected; use time((long *) 0)')
+                # (int) random(): libc900's random() is a 31-bit long; the
+                # cast keeps the low 16 bits, which can be negative
+                if len(sigs) >= 4 and sigs[-4].v == '(' and sigs[-3].v in ('int', 'short') \
+                        and sigs[-2].v == ')' and t.v == 'random':
+                    err(f, line, '(int) random(): 16 bits of a 31-bit long, can be negative; cast the result of the %')
                 if len(sigs) >= 3 and sigs[-3].v == '(' and sigs[-2].v == 'sig_t' and t.v == ')':
                     err(f, line, '(sig_t) cast: Coherent sig_t is unsigned, not a handler pointer')
             if t.k == 'pp':

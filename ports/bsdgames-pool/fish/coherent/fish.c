@@ -424,7 +424,7 @@ nrandom(n)
 	int n;
 {
 
-	return((int)random() % n);
+	return((int)(random() % n));	/* not (int)random(): 16 bits, can go negative */
 }
 
 static void
