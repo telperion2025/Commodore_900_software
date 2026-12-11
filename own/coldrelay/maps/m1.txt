@@ -5,6 +5,11 @@
 # Shared edges between sectors become portals automatically.
 
 v a 0 0
+v a1 0 128
+v a2 0 256
+# control booth seen through a window in the west wall
+v bk1 -192 128
+v bk2 -192 256
 v b 384 0
 v c 384 128
 v d 384 256
@@ -27,14 +32,22 @@ v r 512 128
 v s 512 256
 v t 576 128
 v u 576 256
-# tall hall
+# pillared hall, split into four convex sectors around the pillar
 v w 576 448
 v x 896 448
 v y 896 -64
 v z 576 -64
+v h1 704 448
+v h2 704 224
+v h3 704 160
+v h4 704 -64
+v h5 768 448
+v h6 768 224
+v h7 768 160
+v h8 768 -64
 
 # 0 intake room
-s 0 128 13  h g f e d c b a
+s 0 128 13  h g f e d c b a a1 a2
 # 1 angled corridor
 s 0 96 10   g i j f
 # 2 pump room, one step down
@@ -43,7 +56,13 @@ s -32 160 8 l m n j i k
 s 16 144 12 d q o c
 s 32 160 12 q s r o
 s 48 176 12 s u t r
-# 6 tall hall
-s 48 256 15 w x y z t u
+# 6..9 pillared hall: west aisle, raised dais north of the pillar,
+# sunken east aisle, south aisle
+s 48 256 15 w h1 h2 h3 h4 z t u
+s 64 256 14 h1 h5 h6 h2
+s 16 200 11 h5 x y h8 h7 h6
+s 48 256 15 h3 h7 h8 h4
+# 10 control booth behind the window: sill 32, lintel 96
+s 32 96 6   bk2 a2 a1 bk1
 
 p 192 96 256 0
