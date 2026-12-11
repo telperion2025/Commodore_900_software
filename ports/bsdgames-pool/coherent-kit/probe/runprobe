@@ -46,6 +46,7 @@ echo "== pass-through" >>$L
 cc pt.c >>$L 2>&1 && ./l.out >>$L 2>&1
 echo "== libc900" >>$L
 cd ../lib
+cp c900.h curses.h /usr/include
 cc -c -O compat.c >>../probe/$L 2>&1
 echo "compat status $?" >>../probe/$L
 cc -c -O curses.c >>../probe/$L 2>&1
@@ -59,7 +60,14 @@ cd ../probe
 cc cur.c -lc900 >>$L 2>&1
 mv l.out cur
 ls -l cur >>$L 2>&1
+echo "== float" >>$L
+cc fl.c >>$L 2>&1 && ./l.out >>$L 2>&1
+echo "float status $?" >>$L
+cc fl.c -lm >>$L 2>&1 && ./l.out >>$L 2>&1
+echo "float -lm status $?" >>$L
 echo "== vt" >>$L
 cc vt.c >>$L 2>&1
 mv l.out vt
+cc vt2.c >>$L 2>&1
+mv l.out vt2
 echo "== probe end" >>$L

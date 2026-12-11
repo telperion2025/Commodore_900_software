@@ -23,7 +23,6 @@ int main()
 	u = 65535;
 	printf("unsigned 65535 > 0: %d, -1 < u: %d\n", u > 0, -1 < u);
 	printf("rand: %d %d %d\n", rand(), rand(), rand());
-	printf("double: %f %e %g\n", 3.25, 1234.5, 0.001);
 	printf("ld %ld lu %lu x %x o %o\n", 123456789L, 3000000000L, 255, 8);
 	printf("%5s|%-5s|%05d|%.2s|%c\n", "ab", "cd", 42, "xyz", 'q');
 	printf("locals distinct after 14 chars: %d (want 3)\n", abcdefghijklmn1 + abcdefghijklmn2);

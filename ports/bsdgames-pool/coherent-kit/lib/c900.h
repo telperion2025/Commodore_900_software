@@ -19,8 +19,13 @@
 #include <stdio.h>
 #include <ctype.h>
 
+/* C900_KR: the host gate's view of the code exactly as Coherent cc sees it */
 #ifdef __STDC__
+#ifndef C900_KR
 #define	__P(x)	x
+#else
+#define	__P(x)	()
+#endif
 #else
 #define	__P(x)	()
 #define	const

@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""krcheck.py - host-side gate for C sources meant for Coherent 0.7.3 cc.
+
+Coherent's cc (C900, Z8001) is K&R C with void and enum. The in-emulator
+dialect probe pinned what it rejects; this gate finds those constructs on
+the host, plus the K&R bugs a 16-bit-int machine punishes, before the slow
+in-emulator build:
+
+  1. gcc with Coherent's own headers and full prototypes (c900.h's __P),
+     -Wtraditional-conversion: every call whose arguments K&R would pass
+     differently (an int where a long or a pointer is expected, ...).
+  2. pycparser on the K&R view (C900_KR: __P() empty): ANSI definitions,
+     prototypes, '...', calls through function pointers written f() or
+     p->f() (cc: "call of non function"), 'void *'.
+  3. a token lint of the source: string concatenation, \\x escapes, U
+     suffixes, #elif, defined(), # and ## in macros.
+  4. a link check: every undefined symbol must come from Coherent's libc
+     or libm, from libc900, or from the program's own files.
+
+usage: krcheck.py [-I DIR]... [--lib] FILE.c...   (exit 1 on any error)
+  --lib  the files are a library: skip the undefined-symbol check
+"""
+import os, re, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+KIT = os.path.dirname(HERE)
+SYSROOT = os.path.join(KIT, 'sysroot', 'include')
+LIBDIR = os.path.join(KIT, 'lib')
+sys.path.insert(0, HERE)
+import unansi   # the lexer
+
+errors = []
+warnings = []
+
+def err(f, line, msg):
+    errors.append(f'{f}:{line}: error: {msg}')
+
+def warn(f, line, msg):
+    warnings.append(f'{f}:{line}: warning: {msg}')
+
+def base_flags(incs):
+    return ['-std=gnu89', '-fno-builtin', '-fno-stack-protector', '-nostdinc', '-I', SYSROOT,
+            '-I', LIBDIR] + sum([['-I', d] for d in incs], []) + \
+           ['-Dreadonly=', '-Dz8001', '-DCOHERENT']
+
+# ------------------------------------------------------------- 1. gcc
+IGNORE = [
+    re.compile(r'as unsigned due to prototype'),
+    re.compile(r'as signed due to prototype'),
+    re.compile(r'array subscript has type .char.'),
+    re.compile(r'conflicting types for built-in'),
+    re.compile(r'\[-Wunused'),
+    re.compile(r'\[-Wparentheses\]'),
+    re.compile(r'\[-Wmissing-braces\]'),
+    re.compile(r'control reaches end of non-void'),
+    re.compile(r'return type defaults to .int.'),
+    re.compile(r'\[-Wimplicit-int\]'),
+    re.compile(r'\[-Wpointer-sign\]'),
+    re.compile(r'\[-Wdangling-else\]'),
+    re.compile(r'\[-Wmisleading-indentation\]'),
+    re.compile(r'discards .const. qualifier'),
+    re.compile(r'\[-Wdiscarded-qualifiers\]'),
+    re.compile(r'\[-Wincompatible-pointer-types-discards-qualifiers\]'),
+    re.compile(r'\[-Wstringop'),
+    re.compile(r'\[-Wformat-truncation'),
+    re.compile(r'\[-Wformat-overflow'),
+    re.compile(r'\[-Wchar-subscripts\]'),
+    re.compile(r'\[-Wcomment\]'),
+]
+ERRORISH = re.compile(r'traditional-conversion|'
+                      r'int-conversion|incompatible-pointer-types|'
+                      r'int-to-pointer|pointer-to-int|\[-Wformat\]|'
+                      r'too few arguments|too many arguments|'
+                      r'-Wreturn-type|uninitialized|-Woverflow')
+
+def gcc_pass(files, incs):
+    for f in files:
+        cmd = ['gcc'] + base_flags(incs) + [
+            '-fsyntax-only', '-Wall', '-Wextra', '-Wno-sign-compare',
+            '-Wno-unused-parameter', '-Wno-missing-field-initializers',
+            '-Wtraditional-conversion', '-Woverflow',
+            f]
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        for ln in p.stderr.splitlines():
+            if ': error:' in ln:
+                errors.append(ln)
+            elif ': warning:' in ln:
+                if any(r.search(ln) for r in IGNORE):
+                    continue
+                (errors if ERRORISH.search(ln) else warnings).append(ln)
+
+# --------------------------------------------------------- 2. pycparser
+def kr_view(f, incs):
+    cmd = ['gcc', '-E', '-DC900_KR', '-D__attribute__(x)='] + base_flags(incs) + [f]
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    if p.returncode:
+        return None
+    return p.stdout
+
+def ast_pass(files, incs):
+    try:
+        from pycparser import c_parser, c_ast
+    except ImportError:
+        warnings.append('pycparser not installed: AST checks skipped')
+        return
+    for f in files:
+        src = kr_view(f, incs)
+        if src is None:
+            continue
+        try:
+            ast = c_parser.CParser().parse(src, f)
+        except Exception as e:
+            err(f, 0, f'pycparser could not parse the K&R view: {e}')
+            continue
+        funcs, fptrs = set(), set()
+
+        class V(c_ast.NodeVisitor):
+            def visit_FuncDef(self, n):
+                funcs.add(n.decl.name)
+                fd = n.decl.type
+                if isinstance(fd, c_ast.FuncDecl) and fd.args is not None \
+                        and n.param_decls is None and fd.args.params and \
+                        not (len(fd.args.params) == 1 and _is_void(fd.args.params[0])):
+                    if any(isinstance(p, (c_ast.Decl, c_ast.Typename))
+                           for p in fd.args.params):
+                        err(_file(n), _line(n), f'ANSI definition of {n.decl.name}()')
+                self.generic_visit(n)
+
+            def visit_Decl(self, n):
+                t = n.type
+                if isinstance(t, c_ast.FuncDecl):
+                    funcs.add(n.name)
+                    if _from_source(n, f) and t.args is not None and t.args.params \
+                            and any(isinstance(p, (c_ast.Decl, c_ast.Typename))
+                                    for p in t.args.params):
+                        if not (len(t.args.params) == 1 and _is_void(t.args.params[0])):
+                            err(_file(n), _line(n), f'prototype for {n.name}() (use __P)')
+                d = t
+                while isinstance(d, (c_ast.PtrDecl, c_ast.ArrayDecl)):
+                    d = d.type
+                if isinstance(t, (c_ast.PtrDecl, c_ast.ArrayDecl)) and \
+                        _has_func(t) and n.name:
+                    fptrs.add(n.name)
+                if _from_source(n, f) and _void_ptr(t):
+                    err(_file(n), _line(n), f"'void *' in the declaration of {n.name}")
+                self.generic_visit(n)
+
+            def visit_EllipsisParam(self, n):
+                if _from_source(n, f):
+                    err(_file(n), _line(n), "'...' (variable arguments)")
+
+            def visit_FuncCall(self, n):
+                nm = n.name
+                if _from_source(n, f):
+                    if isinstance(nm, c_ast.StructRef):
+                        err(_file(n), _line(n), 'call through a struct member '
+                            f'{_expr(nm)}() - cc needs (*{_expr(nm)})()')
+                    elif isinstance(nm, c_ast.ID) and nm.name in fptrs \
+                            and nm.name not in funcs:
+                        err(_file(n), _line(n), f'call through pointer {nm.name}() - '
+                            f'cc needs (*{nm.name})()')
+                    elif isinstance(nm, c_ast.ArrayRef):
+                        err(_file(n), _line(n), 'call through an array element '
+                            f'{_expr(nm)}() - cc needs (*{_expr(nm)})()')
+                self.generic_visit(n)
+
+            def visit_Cast(self, n):
+                if _from_source(n, f) and _void_ptr(n.to_type.type):
+                    err(_file(n), _line(n), "cast to 'void *'")
+                self.generic_visit(n)
+
+            def visit_Switch(self, n):
+                self.generic_visit(n)
+
+        V().visit(ast)
+
+def _is_void(p):
+    from pycparser import c_ast
+    t = getattr(p, 'type', None)
+    return isinstance(t, c_ast.TypeDecl) and \
+        isinstance(t.type, c_ast.IdentifierType) and t.type.names == ['void']
+
+def _has_func(t):
+    from pycparser import c_ast
+    while t is not None and not isinstance(t, c_ast.TypeDecl):
+        if isinstance(t, c_ast.FuncDecl):
+            return True
+        t = getattr(t, 'type', None)
+    return False
+
+def _void_ptr(t):
+    from pycparser import c_ast
+    while isinstance(t, (c_ast.ArrayDecl, c_ast.FuncDecl)):
+        t = t.type
+    if isinstance(t, c_ast.PtrDecl):
+        u = t.type
+        return isinstance(u, c_ast.TypeDecl) and \
+            isinstance(u.type, c_ast.IdentifierType) and u.type.names == ['void']
+    return False
+
+def _file(n): return n.coord.file if n.coord else '?'
+def _line(n): return n.coord.line if n.coord else 0
+def _from_source(n, f):
+    return n.coord is not None and os.path.abspath(n.coord.file).startswith(
+        os.path.dirname(os.path.abspath(f)))
+
+def _expr(n):
+    from pycparser import c_generator
+    return c_generator.CGenerator().visit(n)
+
+# ------------------------------------------------------------ 3. lint
+def lint_pass(files):
+    for f in files:
+        src = open(f, encoding='latin1').read()
+        toks = unansi.lex(src)
+        line = 1
+        last_sig = None
+        for t in toks:
+            if t.k == 'pp':
+                s = t.v.strip()
+                if re.match(r'#\s*elif\b', s):
+                    err(f, line, '#elif (cc: illegal control line)')
+                if re.search(r'\bdefined\b', s) and re.match(r'#\s*(el)?if\b', s):
+                    err(f, line, 'defined() (Coherent cpp crashes)')
+                if re.match(r'#\s*define\b', s) and re.search(r'##|[^\'"]#\s*[A-Za-z_]', s[7:]):
+                    err(f, line, '# or ## in a macro (cc: illegal # construct)')
+            elif t.k == 'str':
+                if last_sig is not None and last_sig.k == 'str':
+                    err(f, line, 'adjacent string literals (cc does not concatenate)')
+                if '\\x' in t.v:
+                    err(f, line, '\\x escape (cc: use octal)')
+            elif t.k == 'chr' and '\\x' in t.v:
+                err(f, line, '\\x escape (cc: use octal)')
+            elif t.k == 'num' and re.fullmatch(r'(0[xX][0-9a-fA-F]+|\d+)[lL]*[uU][lLuU]*', t.v):
+                err(f, line, f'unsigned suffix in {t.v}')
+            elif t.k == 'num' and re.fullmatch(r'\d+|0[xX][0-9a-fA-F]+', t.v):
+                v = int(t.v, 16) if t.v.lower().startswith('0x') else \
+                    int(t.v, 8) if t.v.startswith('0') else int(t.v)
+                if v > 32767 and not t.v.lower().startswith('0x'):
+                    warn(f, line, f'constant {t.v} does not fit a 16-bit int (add L)')
+                elif v > 0xffff:
+                    warn(f, line, f'constant {t.v} does not fit 16 bits (add L)')
+            elif t.k == 'id' and t.v in ('const', 'volatile', 'signed') and \
+                    not f.endswith('c900.h'):
+                pass   # c900.h defines these away for cc
+            if t.k not in ('ws', 'comment'):
+                last_sig = t
+            line += t.v.count('\n')
+
+# ------------------------------------------------------------ 4. link
+def defined_and_undefined(objs):
+    d, u = set(), set()
+    for o in objs:
+        p = subprocess.run(['nm', o], capture_output=True, text=True)
+        for ln in p.stdout.splitlines():
+            parts = ln.split()
+            if len(parts) == 2 and parts[0] == 'U':
+                u.add(parts[1])
+            elif len(parts) == 3 and parts[1] in 'TDBCRGS':
+                d.add(parts[2])
+    return d, u
+
+def link_pass(files, incs, is_lib):
+    tmp = tempfile.mkdtemp()
+    objs = []
+    for f in files:
+        o = os.path.join(tmp, os.path.basename(f) + '.o')
+        p = subprocess.run(['gcc', '-c', '-w', '-O0', '-o', o] + base_flags(incs) + [f],
+                           capture_output=True, text=True)
+        if p.returncode == 0:
+            objs.append(o)
+    libobjs = []
+    for f in ('compat.c', 'curses.c'):
+        o = os.path.join(tmp, 'lib_' + f + '.o')
+        subprocess.run(['gcc', '-c', '-w', '-o', o] + base_flags([]) +
+                       [os.path.join(LIBDIR, f)], capture_output=True)
+        libobjs.append(o)
+    d, u = defined_and_undefined(objs)
+    ld, _ = defined_and_undefined(libobjs)
+    libc = set(open(os.path.join(KIT, 'sysroot', 'libc-symbols.txt')).read().split())
+    # external names: Coherent's loader keeps 15 characters (+ '_')
+    seen = {}
+    for s in sorted(d | u):
+        k = s[:15]
+        if k in seen and seen[k] != s:
+            err('link', 0, f'external names {seen[k]} and {s} are the same in '
+                'their first 15 characters')
+        seen[k] = s
+    if is_lib:
+        return
+    for s in sorted(u - d - ld - libc):
+        err('link', 0, f'undefined symbol {s} (not in Coherent libc/libm, '
+            'libc900 or the program)')
+
+def main():
+    args = sys.argv[1:]
+    incs, files, is_lib = [], [], False
+    while args:
+        a = args.pop(0)
+        if a == '-I':
+            incs.append(args.pop(0))
+        elif a.startswith('-I'):
+            incs.append(a[2:])
+        elif a == '--lib':
+            is_lib = True
+        else:
+            files.append(a)
+    if not files:
+        raise SystemExit(__doc__)
+    gcc_pass(files, incs)
+    ast_pass(files, incs)
+    lint_pass(files)
+    link_pass(files, incs, is_lib)
+    for w in warnings:
+        print(w)
+    for e in errors:
+        print(e)
+    print(f'krcheck: {len(files)} file(s), {len(errors)} error(s), '
+          f'{len(warnings)} warning(s)')
+    sys.exit(1 if errors else 0)
+
+if __name__ == '__main__':
+    main()
