@@ -105,6 +105,7 @@ static struct sgttyb gk_sg0;     /* console modes to restore */
 int gh_open();
 void gh_band();
 int gh_poll();
+void gk_tslow();
 char *gh_row();
 #endif
 
@@ -398,7 +399,9 @@ int rows, x, y;
 char *s;
 int sc, ink;
 {
-	int c, r, b, bits, i, j;
+	int c, r, b, bits, i, k, sh, yy;
+	long w, m;
+	char *p;
 
 	for (; *s; s++, x += 6 * sc) {
 		c = *s & 0x7F;
@@ -406,16 +409,61 @@ int sc, ink;
 			c -= 32;
 		if (c < 32 || c > 95)
 			c = '?';
+		if (sc > 4 || x < 0 || x + 5 * sc + 8 > GK_W) {
+			gk_tslow(buf, rows, x, y, c, sc, ink);
+			continue;
+		}
+		sh = x & 7;
 		for (r = 0; r < 7; r++) {
 			bits = gk_font[(c - 32) * 7 + r];
-			for (b = 0; b < 5; b++) {
-				if (!(bits & (0x10 >> b)))
+			if (bits == 0)
+				continue;
+			/* the row of the glyph, sc times wider, left-aligned
+			   in a 32-bit word and then moved to x's bit */
+			w = 0L;
+			m = 1L << 31;
+			for (b = 0; b < 5; b++)
+				for (k = 0; k < sc; k++) {
+					if (bits & (0x10 >> b))
+						w |= m;
+					m = (m >> 1) & 0x7FFFFFFFL;
+				}
+			for (k = 0; k < sh; k++)
+				w = (w >> 1) & 0x7FFFFFFFL;
+			for (i = 0; i < sc; i++) {
+				yy = y + r * sc + i;
+				if (yy < 0 || yy >= rows)
 					continue;
-				for (i = 0; i < sc; i++)
-					for (j = 0; j < sc; j++)
-						gk_pix(buf, rows, x + b * sc + j,
-						    y + r * sc + i, ink);
+				p = buf + yy * GK_PITCH + (x >> 3);
+				for (k = 0; k < 4; k++) {
+					b = (int)(w >> (24 - 8 * k)) & 0xFF;
+					if (ink)
+						p[k] |= b;
+					else
+						p[k] &= ~b;
+				}
 			}
+		}
+	}
+}
+
+/* one character pixel by pixel (big scales and the screen edges) */
+void
+gk_tslow(buf, rows, x, y, c, sc, ink)
+char *buf;
+int rows, x, y, c, sc, ink;
+{
+	int r, b, bits, i, j;
+
+	for (r = 0; r < 7; r++) {
+		bits = gk_font[(c - 32) * 7 + r];
+		for (b = 0; b < 5; b++) {
+			if (!(bits & (0x10 >> b)))
+				continue;
+			for (i = 0; i < sc; i++)
+				for (j = 0; j < sc; j++)
+					gk_pix(buf, rows, x + b * sc + j,
+					    y + r * sc + i, ink);
 		}
 	}
 }

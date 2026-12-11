@@ -66,6 +66,10 @@ void rowtile();
 void rowand();
 void rowspan();
 void rowcopy();
+void rowfill();
+void gauge();
+void bandtile();
+void bandcopy();
 void markx();
 
 /* ------------------------------------------------------------ state */
@@ -501,6 +505,54 @@ register int k;
 		*d++ = (*p++)[ty];
 }
 
+/* n rows of k words from tile pointers p[], rows ty.. of each */
+void
+bandtile(d, p, ty, n, k)
+GKL *d;
+GKL **p;
+int ty, n, k;
+{
+	register GKL *dd, **pp;
+	register int j, t;
+
+	for (; n > 0; n--, ty++, d += GK_PITCH / 4) {
+		dd = d;
+		pp = p;
+		t = ty;
+		for (j = k; j > 0; j--)
+			*dd++ = (*pp++)[t];
+	}
+}
+
+/* n rows of k words, band buffer to screen (one segment: rows are
+   GK_PITCH apart in both) */
+void
+bandcopy(d, s, n, k)
+GKL *d, *s;
+int n, k;
+{
+	register GKL *dd, *ss;
+	register int j;
+
+	for (; n > 0; n--, d += GK_PITCH / 4, s += GK_PITCH / 4) {
+		dd = d;
+		ss = s;
+		for (j = k; j > 0; j--)
+			*dd++ = *ss++;
+	}
+}
+
+/* k words set to v */
+void
+rowfill(d, v, k)
+register GKL *d;
+register GKL v;
+register int k;
+{
+	for (; k > 0; k--)
+		*d++ = v;
+}
+
 /* k words from the band buffer to the screen */
 void
 rowcopy(d, s, k)
@@ -578,24 +630,32 @@ int y0, n, lo, hi;
 	ri = rm_r * cv_w + rm_c;
 	cl_lo = lo * TS;
 	cl_hi = hi * TS + TS;
-	tr = -1;
-	for (r = 0; r < n; r++) {
+	/* the tiles, one run of rows per tile row */
+	for (r = 0; r < n; r += k) {
 		py = y0 + r - PFY;
-		row = (GKL *)(bbuf + r * GK_PITCH);
-		if ((py >> 5) != tr) {
-			tr = py >> 5;
-			for (c = lo; c <= hi; c++)
-				tp[c] = (GKL *)tilew +
-				    tilebm(cmap[ri][tr][c], c, tr) * 32;
-		}
+		tr = py >> 5;
 		ty = py & 31;
+		k = 32 - ty;
+		if (k > n - r)
+			k = n - r;
+		for (c = lo; c <= hi; c++)
+			tp[c] = (GKL *)tilew +
+			    tilebm(cmap[ri][tr][c], c, tr) * 32;
 		if (lo == 0 && hi == RW - 1)
-			rowtile(row, tp, ty);
+			for (i = 0; i < k; i++)
+				rowtile((GKL *)(bbuf + (r + i) * GK_PITCH), tp,
+				    ty + i);
 		else
-			rowspan(row + lo, tp + lo, ty, hi - lo + 1);
-		/* flood water */
-		gy = (long)py + vw_y;
-		if (gy >= wlev) {
+			bandtile((GKL *)(bbuf + r * GK_PITCH) + lo, tp + lo, ty,
+			    k, hi - lo + 1);
+	}
+	/* flood water */
+	if ((long)(y0 + n - PFY) + vw_y > wlev)
+		for (r = 0; r < n; r++) {
+			gy = (long)(y0 + r - PFY) + vw_y;
+			if (gy < wlev)
+				continue;
+			row = (GKL *)(bbuf + r * GK_PITCH);
 			d = gy - wlev;
 			if (d < 2) {
 				/* the surface: a two-row wave */
@@ -608,7 +668,6 @@ int y0, n, lo, hi;
 				    0xFF81FF81L : 0x81FF81FFL, hi - lo + 1);
 			}
 		}
-	}
 
 	/* ropes */
 	for (i = 0; i < nhr; i++)
@@ -690,7 +749,7 @@ psprite()
 void
 flush()
 {
-	int s, t, lo, hi, n, r;
+	int s, t, lo, hi;
 
 	s = PFY >> 2;
 	while (s < NSTRIP) {
@@ -713,10 +772,8 @@ flush()
 			t++;
 		}
 		compose(s * 4, (t - s) * 4, lo, hi);
-		n = hi - lo + 1;
-		for (r = 0; r < (t - s) * 4; r++)
-			rowcopy((GKL *)gk_row(s * 4 + r) + lo,
-			    (GKL *)(bbuf + r * GK_PITCH) + lo, n);
+		bandcopy((GKL *)gk_row(s * 4) + lo, (GKL *)bbuf + lo,
+		    (t - s) * 4, hi - lo + 1);
 		s = t;
 	}
 }
@@ -727,10 +784,8 @@ void
 hud()
 {
 	char num[12];
-	int i, g, x;
 
-	for (i = 0; i < GK_PITCH * 32; i++)
-		bbuf[i] = 0xFF;
+	rowfill((GKL *)bbuf, -1L, GK_PITCH * 8);
 	if (msg_t > 0) {
 		gk_text(bbuf, 32, (GK_W - gk_tlen(msg, 2)) / 2, 9, msg, 2, 0);
 	} else {
@@ -749,30 +804,54 @@ hud()
 		if (crew_on)
 			gk_text(bbuf, 32, 560, 9, "CREW", 2, 0);
 		gk_text(bbuf, 32, 640, 9, "FLOOD", 2, 0);
-		/* gauge: how far below Wren the water is (full = safe) */
-		gk_hbar(bbuf, 32, 712, 1007, 8, 0);
-		gk_hbar(bbuf, 32, 712, 1007, 23, 0);
-		for (i = 8; i <= 23; i++) {
-			gk_pix(bbuf, 32, 712, i, 0);
-			gk_pix(bbuf, 32, 1007, i, 0);
-		}
-		g = hd_wg;
-		for (i = 11; i <= 20; i++)
-			if (g > 0)
-				gk_hbar(bbuf, 32, 715, 715 + g, i, 0);
-		if (g < 60 && (frame & 2))
-			for (x = 715; x < 1005; x += 8)
-				gk_pix(bbuf, 32, x, 15, 0);
+		gauge();
 	}
 	gk_hbar(bbuf, 32, 0, GK_W - 1, 30, 0);
 	gk_band(0, 32, bbuf);
+}
+
+/* the flood gauge, into bbuf: how far below Wren the water is */
+void
+gauge()
+{
+	int i, g, x;
+
+	gk_hbar(bbuf, 32, 712, 1007, 8, 0);
+	gk_hbar(bbuf, 32, 712, 1007, 23, 0);
+	for (i = 8; i <= 23; i++) {
+		gk_pix(bbuf, 32, 712, i, 0);
+		gk_pix(bbuf, 32, 1007, i, 0);
+	}
+	g = hd_wg;
+	for (i = 11; i <= 20; i++)
+		if (g > 0)
+			gk_hbar(bbuf, 32, 715, 715 + g, i, 0);
+	if (g < 60 && (frame & 2))
+		for (x = 715; x < 1005; x += 8)
+			gk_pix(bbuf, 32, x, 15, 0);
+}
+
+/* redraw only the gauge (bytes 88..127 of rows 8..23) */
+void
+hudg()
+{
+	int y, k;
+	char *d, *s;
+
+	for (y = 8; y <= 23; y++)
+		for (k = 88; k < GK_PITCH; k++)
+			bbuf[y * GK_PITCH + k] = 0xFF;
+	gauge();
+	for (y = 8; y <= 23; y++)
+		rowcopy((GKL *)(gk_row(y) + 88), (GKL *)(bbuf + y * GK_PITCH + 88),
+		    (GK_PITCH - 88) / 4);
 }
 
 void
 hudchk()
 {
 	long d;
-	int g;
+	int g, gch;
 
 	d = wlev - (long)p_y;
 	if (d < 0)
@@ -780,9 +859,9 @@ hudchk()
 	g = (int)(d / 4L);
 	if (g > 289)
 		g = 289;
-	if (score != hd_sc || lives != hd_lv || pitons != hd_pt ||
-	    g / 4 != hd_wg / 4 || (g < 60 && (frame & 1) == 0))
+	if (score != hd_sc || lives != hd_lv || pitons != hd_pt)
 		hd_dirty = 1;
+	gch = g / 4 != hd_wg / 4 || (g < 60 && (frame & 1) == 0);
 	hd_wg = g;
 	if (msg_t > 0) {
 		msg_t--;
@@ -795,7 +874,8 @@ hudchk()
 		hd_pt = pitons;
 		hud();
 		hd_dirty = 0;
-	}
+	} else if (gch && msg_t == 0)
+		hudg();
 }
 
 /* ------------------------------------------------------------ text screens */
