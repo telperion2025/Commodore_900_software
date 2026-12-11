@@ -122,6 +122,7 @@ int camy;                       /* world y (px) of the playfield top */
 char rdirty[LH];                /* playfield rows to redraw this frame */
 char rover[LH];                 /* rows with sprites or text this frame */
 char rlo[LH], rhi[LH];          /* dirty 4-byte column groups (0-15) */
+int rdmin = 0, rdmax = LH - 1;  /* bounds of the dirty rows */
 int fusing;                     /* blit clean tile rows straight from the map */
 int nofuse;                     /* host check: render through pf only */
 int alwaysfull;                 /* host check: redraw every row */
@@ -562,6 +563,10 @@ int y, h;
 		y = 0;
 	if (e > LH)
 		e = LH;
+	if (y < rdmin)
+		rdmin = y;
+	if (e - 1 > rdmax)
+		rdmax = e - 1;
 	for (; y < e; y++) {
 		rdirty[y] = 1;
 		rlo[y] = 0;
@@ -589,6 +594,10 @@ int y, h, c0, c1;
 		return 0;
 	c0 >>= 2;
 	c1 >>= 2;
+	if (y < rdmin)
+		rdmin = y;
+	if (e - 1 > rdmax)
+		rdmax = e - 1;
 	for (; y < e; y++)
 		if (!rdirty[y]) {
 			rdirty[y] = 1;
@@ -634,7 +643,7 @@ int blitpf()
 
 	if (fullr)
 		markrows(0, LH);
-	for (r = 0; r < LH; r++) {
+	for (r = rdmin; r <= rdmax; r++) {
 		if (!rdirty[r])
 			continue;
 		rdirty[r] = 0;
@@ -653,7 +662,10 @@ int blitpf()
 			dbdst = FBROW(PFTOP + r * 2) + c;
 			dblit();
 		}
+		rover[r] = 0;
 	}
+	rdmin = LH;
+	rdmax = -1;
 	fullr = 0;
 	return 0;
 }
@@ -819,6 +831,16 @@ char *s;
 				rover[r] = 1;
 		return 0;
 	}
+	if (fusing) {
+		/* in a game frame: nothing to do unless a row under it is
+		   being redrawn */
+		e = y + 8 * sc + 2;
+		for (r = y - 3; r < e; r++)
+			if (r >= 0 && r < LH && rdirty[r])
+				break;
+		if (r >= e)
+			return 0;
+	}
 	n = strlen(s);
 	bx = (LW - n * sc) / 2;
 	for (r = y - 3; r < y + 8 * sc + 2; r++)
@@ -917,7 +939,7 @@ int drawtiles()
 		tphase = i;
 		tables();
 	}
-	for (sy = 0; sy < LH; sy++) {
+	for (sy = rdmin; sy <= rdmax; sy++) {
 		if (!rdirty[sy] || (fusing && !rover[sy]))
 			continue;
 		wy = camy + sy;
@@ -2386,8 +2408,6 @@ int render()
 	banners();
 	blitpf();
 	fusing = 0;
-	for (i = 0; i < LH; i++)
-		rover[i] = 0;
 	for (i = 0; i < nsp; i++) {
 		lspy[i] = spy[i];
 		lsph[i] = sph[i];
