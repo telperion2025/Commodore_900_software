@@ -233,7 +233,8 @@ def convert(src, path='?'):
                 continue
             is_name = pv is not None and pv.k == 'id' and pv.v not in NOT_FUNCS \
                 and pv.v not in TYPE_WORDS
-            is_fp = pv is not None and pv.v == ')'   # (*name)(params)
+            is_fp = pv is not None and pv.v == ')' and \
+                paren_starts_with_star(toks, prev)        # (*name)(params)
             if (is_name or is_fp) and (is_typed_list(inner, typedefs) or
                                        not nonblank(inner)):
                 if depth == 0 and is_name and nv is not None and nv.v == '{':
@@ -256,6 +257,19 @@ def convert(src, path='?'):
 
 def nonblank(inner):
     return any(t.k not in ('ws', 'comment') for t in inner)
+
+def paren_starts_with_star(toks, close_idx):
+    """toks[close_idx] is ')': does its group begin with '*' ?"""
+    d = 0
+    for j in range(close_idx, -1, -1):
+        if toks[j].k == 'punct' and toks[j].v in ')]}':
+            d += 1
+        elif toks[j].k == 'punct' and toks[j].v in '([{':
+            d -= 1
+            if d == 0:
+                k = sig(toks, j + 1)
+                return k < close_idx and toks[k].v == '*'
+    return False
 
 def paren_is_abstract_ptr(toks, close_idx):
     """toks[close_idx] is ')': is the group '(*)' or '( * )'?"""

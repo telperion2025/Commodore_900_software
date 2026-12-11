@@ -51,7 +51,7 @@ static QE qlist;
 static int catone, cattwo, tflag;
 static u_int qsize;
 
-char	*appdstr  __P((char *, char *, size_t));
+char	*appdstr  __P((char *, char *, int));
 void	 downcase  __P((char *));
 void	 g_err () ;
 void	 get_cats  __P((char *, char *));
@@ -111,7 +111,7 @@ get_file(file)
 {
 	FILE *fp;
 	QE *qp;
-	size_t len;
+	int len;		/* C900: fgetln takes an int *, int is 16 bits */
 	char *lp;
 
 	if ((fp = fopen(file, "r")) == NULL)
@@ -157,7 +157,7 @@ show_index()
 			if (!rxp_compile(s))
 				g_err("%s", rxperr);
 			if ((p = rxp_expand()) != '\0')
-				 __P((void))fprintf(pf, "%s ", p);
+				(void)fprintf(pf, "%s ", p);
 		}
 		(void)fprintf(pf, "\n");
 	}
@@ -207,7 +207,7 @@ quiz()
 {
 	QE *qp;
 	int i;
-	size_t len;
+	int len;		/* C900: fgetln takes an int *, int is 16 bits */
 	u_int guesses, rights, wrongs;
 	int next;
 	char *answer, *s, *t, question[LINE_SZ];
@@ -304,7 +304,7 @@ char *
 appdstr(s, tp, len)
 	char *s;
 	char *tp;
-	size_t len;
+	int len;		/* C900: fgetln takes an int *, int is 16 bits */
 {
 	char *mp, *sp;
 	char *m;
@@ -335,7 +335,7 @@ score(r, w, g)
 {
 	(void)printf("Rights %d, wrongs %d,", r, w);
 	if (g)
-		 __P((void))printf(" extra guesses %d,", g);
+		(void)printf(" extra guesses %d,", g);
 	(void)printf(" score %d%%\n", (r + w + g) ? r * 100 / (r + w + g) : 0);
 }
 

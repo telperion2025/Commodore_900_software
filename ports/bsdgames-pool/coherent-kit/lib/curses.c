@@ -5,6 +5,13 @@
  * Cells are chars: the low seven bits are the character, bit 0200 is
  * standout. curscr holds what the terminal shows; wrefresh() compares a
  * window with it and sends cursor addressing plus the changed cells.
+ *
+ * The C900 console understands only part of the VT100 set (pinned by
+ * the in-emulator escape probe): ESC [ r ; c H (1-based), ESC [ n A/B/C/D,
+ * ESC [ L and ESC [ M (insert/delete line) and backspace. Clear screen,
+ * erase-in-line and attributes (ESC [ 7 m) are not understood, so this
+ * curses clears with delete-line, erases by writing spaces, and shows
+ * standout text as normal text.
  */
 #define	C900_LIB
 #include "curses.h"
@@ -60,10 +67,7 @@ static void
 setattr(a)
 	int a;
 {
-	if (a == tattr)
-		return;
-	outs(a ? "\033[7m" : "\033[m");
-	tattr = a;
+	tattr = a;		/* the C900 console has no attributes */
 }
 
 static WINDOW *
@@ -486,7 +490,11 @@ blankscreen()
 	register int i;
 
 	setattr(0);
-	outs("\033[H\033[J");
+	/* no clear-screen sequence: delete every line from the top (the
+	   console has more rows than LINES, so delete a few extra) */
+	outs("\033[H");
+	for (i = 0; i < LINES + 12; i++)
+		outs("\033[M");
 	ty = tx = 0;
 	for (i = 0; i < LINES; i++)
 		memset(curscr->_y[i], ' ', COLS);
@@ -528,9 +536,6 @@ wrefresh(w)
 			if (wl[x] == sl[x])
 				continue;
 			sx = w->_begx + x;
-			/* the last cell of the screen would scroll a VT100 */
-			if (sy == LINES - 1 && sx == COLS - 1)
-				continue;
 			if (ty != sy || tx != sx)
 				cup(sy, sx);
 			setattr(wl[x] & 0200);

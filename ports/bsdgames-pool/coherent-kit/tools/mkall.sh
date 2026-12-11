@@ -14,9 +14,9 @@ do
 	s=$?
 	make install >>build.log 2>&1
 	echo "$g make $s install $?" >>$R
-	if test -f smoke.in
+	if test -f smoke.sh
 	then
-		./$g <smoke.in >smoke.log 2>&1
+		sh smoke.sh >smoke.log 2>&1
 		echo "$g smoke $?" >>$R
 	fi
 done

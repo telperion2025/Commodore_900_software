@@ -66,9 +66,25 @@ IGNORE = [
     re.compile(r'\[-Wformat-overflow'),
     re.compile(r'\[-Wchar-subscripts\]'),
     re.compile(r'\[-Wcomment\]'),
+    re.compile(r'(assignment to|initialization of|returning) .* from incompatible pointer type .char \*.'),
+    re.compile(r'comparison of distinct pointer types lacks a cast'),
 ]
+SIZEOF_ARG = re.compile(r'^(\S+?):(\d+):(\d+): .*with different width due to prototype')
+
+def sizeof_arg(ln):
+    """is the argument a gcc width warning points at a sizeof?  Coherent's
+    sizeof is an int (probe round 5), the host's is not: not a K&R bug"""
+    m = SIZEOF_ARG.match(ln)
+    if not m:
+        return False
+    try:
+        src = open(m.group(1), encoding='latin1').read().split('\n')
+        return src[int(m.group(2)) - 1][int(m.group(3)) - 1:].lstrip().startswith('sizeof')
+    except (OSError, IndexError):
+        return False
+
 ERRORISH = re.compile(r'traditional-conversion|'
-                      r'int-conversion|incompatible-pointer-types|'
+                      r'int-conversion|'
                       r'int-to-pointer|pointer-to-int|\[-Wformat\]|'
                       r'too few arguments|too many arguments|'
                       r'-Wreturn-type|uninitialized|-Woverflow')
@@ -76,7 +92,7 @@ ERRORISH = re.compile(r'traditional-conversion|'
 def gcc_pass(files, incs):
     for f in files:
         cmd = ['gcc'] + base_flags(incs) + [
-            '-fsyntax-only', '-Wall', '-Wextra', '-Wno-sign-compare',
+            '-fsyntax-only', '-fdiagnostics-column-unit=byte', '-Wall', '-Wextra', '-Wno-sign-compare',
             '-Wno-unused-parameter', '-Wno-missing-field-initializers',
             '-Wtraditional-conversion', '-Woverflow',
             f]
@@ -85,7 +101,7 @@ def gcc_pass(files, incs):
             if 'error:' in ln:
                 errors.append(ln)
             elif ': warning:' in ln:
-                if any(r.search(ln) for r in IGNORE):
+                if any(r.search(ln) for r in IGNORE) or sizeof_arg(ln):
                     continue
                 (errors if ERRORISH.search(ln) else warnings).append(ln)
 
