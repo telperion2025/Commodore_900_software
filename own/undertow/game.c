@@ -289,12 +289,15 @@ static int play()
 
 /* a full-view text card; waits for space (or q: returns 0) */
 extern char *titletext[], *deadtext[], *wintext[];
+extern char **floortext[];
 
 static int card(t)
 char **t;
 {
 	int y, k;
 
+	while (pollkey() >= 0)
+		;
 	fbclear();
 	bigtext(24, t[0]);
 	for (y = 64; *++t; y += 14)
@@ -373,6 +376,10 @@ char *argv[];
 	score = 0;
 	r = 1;
 	for (level = 0; level < nlevels() && r == 1; level++) {
+		if (!card(floortext[level])) {
+			r = 2;
+			break;
+		}
 		loadlevel(level);
 		keys = 0;
 		plclear();
