@@ -1,0 +1,1149 @@
+== ports/bsdgames-pool/adventure/coherent/crc.c
+In file included from ports/bsdgames-pool/adventure/coherent/crc.c:39:
+ports/bsdgames-pool/adventure/coherent/hdr.h:57:10: fatal error: c900.h: No such file or directory
+   57 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/adventure/coherent/done.c
+ports/bsdgames-pool/adventure/coherent/done.c:42:10: fatal error: c900.h: No such file or directory
+   42 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/adventure/coherent/init.c
+ports/bsdgames-pool/adventure/coherent/init.c:44:10: fatal error: c900.h: No such file or directory
+   44 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/adventure/coherent/io.c
+In file included from ports/bsdgames-pool/adventure/coherent/io.c:40:
+ports/bsdgames-pool/adventure/coherent/hdr.h:57:10: fatal error: c900.h: No such file or directory
+   57 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/adventure/coherent/main.c
+ports/bsdgames-pool/adventure/coherent/main.c:42:10: fatal error: c900.h: No such file or directory
+   42 | #include <c900.h>       /* was <sys/file.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/adventure/coherent/save.c
+ports/bsdgames-pool/adventure/coherent/save.c:40:10: fatal error: c900.h: No such file or directory
+   40 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/adventure/coherent/setup.c
+ports/bsdgames-pool/adventure/coherent/setup.c:52:10: fatal error: c900.h: No such file or directory
+   52 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/adventure/coherent/subr.c
+ports/bsdgames-pool/adventure/coherent/subr.c:41:10: fatal error: c900.h: No such file or directory
+   41 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/adventure/coherent/vocab.c
+ports/bsdgames-pool/adventure/coherent/vocab.c:42:10: fatal error: c900.h: No such file or directory
+   42 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/adventure/coherent/wizard.c
+ports/bsdgames-pool/adventure/coherent/wizard.c:42:10: fatal error: c900.h: No such file or directory
+   42 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/atc/coherent/coh.c
+In file included from ports/bsdgames-pool/atc/coherent/coh.c:7:
+ports/bsdgames-pool/atc/coherent/include.h:45:10: fatal error: c900.h: No such file or directory
+   45 | #include <c900.h>       /* was <sys/time.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/atc/coherent/extern.c
+In file included from ports/bsdgames-pool/atc/coherent/extern.c:46:
+ports/bsdgames-pool/atc/coherent/include.h:45:10: fatal error: c900.h: No such file or directory
+   45 | #include <c900.h>       /* was <sys/time.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/atc/coherent/graphics.c
+ports/bsdgames-pool/atc/coherent/graphics.c:46:10: fatal error: c900.h: No such file or directory
+   46 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/atc/coherent/input.c
+ports/bsdgames-pool/atc/coherent/input.c:46:10: fatal error: c900.h: No such file or directory
+   46 | #include <c900.h>       /* was <sys/wait.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/atc/coherent/list.c
+In file included from ports/bsdgames-pool/atc/coherent/list.c:46:
+ports/bsdgames-pool/atc/coherent/include.h:45:10: fatal error: c900.h: No such file or directory
+   45 | #include <c900.h>       /* was <sys/time.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/atc/coherent/log.c
+ports/bsdgames-pool/atc/coherent/log.c:47:10: fatal error: c900.h: No such file or directory
+   47 | #include <c900.h>       /* was <err.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/atc/coherent/main.c
+ports/bsdgames-pool/atc/coherent/main.c:47:10: fatal error: c900.h: No such file or directory
+   47 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/atc/coherent/tunable.c
+== ports/bsdgames-pool/atc/coherent/update.c
+ports/bsdgames-pool/atc/coherent/update.c:45:10: fatal error: c900.h: No such file or directory
+   45 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/allow.c
+In file included from ports/bsdgames-pool/backgammon/coherent/allow.c:34:
+ports/bsdgames-pool/backgammon/coherent/back.h:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <termios.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/board.c
+ports/bsdgames-pool/backgammon/coherent/board.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>       /* was <string.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/check.c
+In file included from ports/bsdgames-pool/backgammon/coherent/check.c:34:
+ports/bsdgames-pool/backgammon/coherent/back.h:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <termios.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/data.c
+In file included from ports/bsdgames-pool/backgammon/coherent/data.c:34:
+ports/bsdgames-pool/backgammon/coherent/tutor.h:1:10: fatal error: c900.h: No such file or directory
+    1 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/extra.c
+ports/bsdgames-pool/backgammon/coherent/extra.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/fancy.c
+ports/bsdgames-pool/backgammon/coherent/fancy.c:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <string.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/init.c
+ports/bsdgames-pool/backgammon/coherent/init.c:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <termios.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/main.c
+ports/bsdgames-pool/backgammon/coherent/main.c:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <termcap.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/move.c
+ports/bsdgames-pool/backgammon/coherent/move.c:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/odds.c
+In file included from ports/bsdgames-pool/backgammon/coherent/odds.c:34:
+ports/bsdgames-pool/backgammon/coherent/back.h:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <termios.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/one.c
+ports/bsdgames-pool/backgammon/coherent/one.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/save.c
+ports/bsdgames-pool/backgammon/coherent/save.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>       /* was <fcntl.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/subs.c
+ports/bsdgames-pool/backgammon/coherent/subs.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/table.c
+ports/bsdgames-pool/backgammon/coherent/table.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/teach.c
+ports/bsdgames-pool/backgammon/coherent/teach.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <string.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/text.c
+In file included from ports/bsdgames-pool/backgammon/coherent/text.c:33:
+ports/bsdgames-pool/backgammon/coherent/back.h:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <termios.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/ttext1.c
+In file included from ports/bsdgames-pool/backgammon/coherent/ttext1.c:34:
+ports/bsdgames-pool/backgammon/coherent/back.h:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <termios.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/ttext2.c
+In file included from ports/bsdgames-pool/backgammon/coherent/ttext2.c:33:
+ports/bsdgames-pool/backgammon/coherent/back.h:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <termios.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/tutor.c
+ports/bsdgames-pool/backgammon/coherent/tutor.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/backgammon/coherent/version.c
+== ports/bsdgames-pool/battlestar/coherent/battlestar.c
+In file included from ports/bsdgames-pool/battlestar/coherent/battlestar.c:42:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/command1.c
+ports/bsdgames-pool/battlestar/coherent/command1.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/command2.c
+In file included from ports/bsdgames-pool/battlestar/coherent/command2.c:34:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/command3.c
+In file included from ports/bsdgames-pool/battlestar/coherent/command3.c:34:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/command4.c
+In file included from ports/bsdgames-pool/battlestar/coherent/command4.c:34:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/command5.c
+In file included from ports/bsdgames-pool/battlestar/coherent/command5.c:34:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/command6.c
+ports/bsdgames-pool/battlestar/coherent/command6.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <sys/time.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/command7.c
+In file included from ports/bsdgames-pool/battlestar/coherent/command7.c:34:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/cypher.c
+In file included from ports/bsdgames-pool/battlestar/coherent/cypher.c:34:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/dayfile.c
+In file included from ports/bsdgames-pool/battlestar/coherent/dayfile.c:34:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/dayobjs.c
+In file included from ports/bsdgames-pool/battlestar/coherent/dayobjs.c:34:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/fly.c
+ports/bsdgames-pool/battlestar/coherent/fly.c:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/getcom.c
+In file included from ports/bsdgames-pool/battlestar/coherent/getcom.c:35:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/globals.c
+In file included from ports/bsdgames-pool/battlestar/coherent/globals.c:34:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/init.c
+ports/bsdgames-pool/battlestar/coherent/init.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/misc.c
+In file included from ports/bsdgames-pool/battlestar/coherent/misc.c:34:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/nightfile.c
+In file included from ports/bsdgames-pool/battlestar/coherent/nightfile.c:34:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/nightobjs.c
+In file included from ports/bsdgames-pool/battlestar/coherent/nightobjs.c:34:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/parse.c
+ports/bsdgames-pool/battlestar/coherent/parse.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/room.c
+In file included from ports/bsdgames-pool/battlestar/coherent/room.c:34:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/save.c
+ports/bsdgames-pool/battlestar/coherent/save.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>       /* was <fcntl.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/battlestar/coherent/words.c
+In file included from ports/bsdgames-pool/battlestar/coherent/words.c:34:
+ports/bsdgames-pool/battlestar/coherent/externs.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/canfield/coherent/canfield.c
+ports/bsdgames-pool/canfield/coherent/canfield.c:49:10: fatal error: c900.h: No such file or directory
+   49 | #include <c900.h>       /* was <fcntl.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/canfield/coherent/cfscores.c
+ports/bsdgames-pool/canfield/coherent/cfscores.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <fcntl.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/cribbage/coherent/cards.c
+ports/bsdgames-pool/cribbage/coherent/cards.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/cribbage/coherent/crib.c
+ports/bsdgames-pool/cribbage/coherent/crib.c:37:10: fatal error: c900.h: No such file or directory
+   37 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/cribbage/coherent/extern.c
+In file included from ports/bsdgames-pool/cribbage/coherent/extern.c:37:
+ports/bsdgames-pool/cribbage/coherent/cribbage.h:1:10: fatal error: c900.h: No such file or directory
+    1 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/cribbage/coherent/instr.c
+ports/bsdgames-pool/cribbage/coherent/instr.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>       /* was <sys/wait.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/cribbage/coherent/io.c
+ports/bsdgames-pool/cribbage/coherent/io.c:38:10: fatal error: c900.h: No such file or directory
+   38 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/cribbage/coherent/score.c
+ports/bsdgames-pool/cribbage/coherent/score.c:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/cribbage/coherent/support.c
+ports/bsdgames-pool/cribbage/coherent/support.c:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <string.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/fish/coherent/fish.c
+ports/bsdgames-pool/fish/coherent/fish.c:41:10: fatal error: c900.h: No such file or directory
+   41 | #include <c900.h>       /* was <fcntl.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/gomoku/coherent/bdinit.c
+ports/bsdgames-pool/gomoku/coherent/bdinit.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/gomoku/coherent/bdisp.c
+ports/bsdgames-pool/gomoku/coherent/bdisp.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/gomoku/coherent/main.c
+ports/bsdgames-pool/gomoku/coherent/main.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/gomoku/coherent/makemove.c
+ports/bsdgames-pool/gomoku/coherent/makemove.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/gomoku/coherent/pickmove.c
+ports/bsdgames-pool/gomoku/coherent/pickmove.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/gomoku/coherent/stoc.c
+ports/bsdgames-pool/gomoku/coherent/stoc.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/hangman/coherent/endgame.c
+In file included from ports/bsdgames-pool/hangman/coherent/endgame.c:34:
+ports/bsdgames-pool/hangman/coherent/hangman.h:40:10: fatal error: c900.h: No such file or directory
+   40 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/hangman/coherent/extern.c
+In file included from ports/bsdgames-pool/hangman/coherent/extern.c:34:
+ports/bsdgames-pool/hangman/coherent/hangman.h:40:10: fatal error: c900.h: No such file or directory
+   40 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/hangman/coherent/getguess.c
+ports/bsdgames-pool/hangman/coherent/getguess.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>       /* was <sys/ttydefaults.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/hangman/coherent/getword.c
+In file included from ports/bsdgames-pool/hangman/coherent/getword.c:34:
+ports/bsdgames-pool/hangman/coherent/hangman.h:40:10: fatal error: c900.h: No such file or directory
+   40 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/hangman/coherent/main.c
+In file included from ports/bsdgames-pool/hangman/coherent/main.c:35:
+ports/bsdgames-pool/hangman/coherent/hangman.h:40:10: fatal error: c900.h: No such file or directory
+   40 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/hangman/coherent/playgame.c
+In file included from ports/bsdgames-pool/hangman/coherent/playgame.c:34:
+ports/bsdgames-pool/hangman/coherent/hangman.h:40:10: fatal error: c900.h: No such file or directory
+   40 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/hangman/coherent/prdata.c
+In file included from ports/bsdgames-pool/hangman/coherent/prdata.c:34:
+ports/bsdgames-pool/hangman/coherent/hangman.h:40:10: fatal error: c900.h: No such file or directory
+   40 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/hangman/coherent/prman.c
+In file included from ports/bsdgames-pool/hangman/coherent/prman.c:34:
+ports/bsdgames-pool/hangman/coherent/hangman.h:40:10: fatal error: c900.h: No such file or directory
+   40 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/hangman/coherent/prword.c
+In file included from ports/bsdgames-pool/hangman/coherent/prword.c:34:
+ports/bsdgames-pool/hangman/coherent/hangman.h:40:10: fatal error: c900.h: No such file or directory
+   40 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/hangman/coherent/setup.c
+ports/bsdgames-pool/hangman/coherent/setup.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/mille/coherent/comp.c
+In file included from ports/bsdgames-pool/mille/coherent/comp.c:34:
+ports/bsdgames-pool/mille/coherent/mille.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/uio.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/mille/coherent/end.c
+In file included from ports/bsdgames-pool/mille/coherent/end.c:34:
+ports/bsdgames-pool/mille/coherent/mille.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/uio.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/mille/coherent/extern.c
+In file included from ports/bsdgames-pool/mille/coherent/extern.c:34:
+ports/bsdgames-pool/mille/coherent/mille.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/uio.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/mille/coherent/init.c
+In file included from ports/bsdgames-pool/mille/coherent/init.c:34:
+ports/bsdgames-pool/mille/coherent/mille.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/uio.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/mille/coherent/mille.c
+In file included from ports/bsdgames-pool/mille/coherent/mille.c:37:
+ports/bsdgames-pool/mille/coherent/mille.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/uio.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/mille/coherent/misc.c
+ports/bsdgames-pool/mille/coherent/misc.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>       /* was <sys/file.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/mille/coherent/move.c
+ports/bsdgames-pool/mille/coherent/move.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>       /* was <termios.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/mille/coherent/print.c
+ports/bsdgames-pool/mille/coherent/print.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/mille/coherent/roll.c
+In file included from ports/bsdgames-pool/mille/coherent/roll.c:34:
+ports/bsdgames-pool/mille/coherent/mille.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/uio.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/mille/coherent/save.c
+ports/bsdgames-pool/mille/coherent/save.c:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/uio.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/mille/coherent/types.c
+In file included from ports/bsdgames-pool/mille/coherent/types.c:34:
+ports/bsdgames-pool/mille/coherent/mille.h:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <sys/uio.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/mille/coherent/varpush.c
+ports/bsdgames-pool/mille/coherent/varpush.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <paths.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/monop/coherent/cards.c
+ports/bsdgames-pool/monop/coherent/cards.c:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/monop/coherent/execute.c
+ports/bsdgames-pool/monop/coherent/execute.c:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/monop/coherent/getinp.c
+ports/bsdgames-pool/monop/coherent/getinp.c:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/monop/coherent/houses.c
+ports/bsdgames-pool/monop/coherent/houses.c:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/monop/coherent/jail.c
+ports/bsdgames-pool/monop/coherent/jail.c:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/monop/coherent/misc.c
+ports/bsdgames-pool/monop/coherent/misc.c:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/monop/coherent/monop.c
+ports/bsdgames-pool/monop/coherent/monop.c:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/monop/coherent/morg.c
+ports/bsdgames-pool/monop/coherent/morg.c:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/monop/coherent/print.c
+ports/bsdgames-pool/monop/coherent/print.c:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/monop/coherent/prop.c
+ports/bsdgames-pool/monop/coherent/prop.c:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/monop/coherent/rent.c
+ports/bsdgames-pool/monop/coherent/rent.c:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/monop/coherent/roll.c
+ports/bsdgames-pool/monop/coherent/roll.c:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/monop/coherent/spec.c
+ports/bsdgames-pool/monop/coherent/spec.c:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/monop/coherent/trade.c
+ports/bsdgames-pool/monop/coherent/trade.c:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <sys/cdefs.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/phantasia/coherent/fight.c
+ports/bsdgames-pool/phantasia/coherent/fight.c:8:10: fatal error: c900.h: No such file or directory
+    8 | #include <c900.h>       /* was <string.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/phantasia/coherent/gamesupport.c
+ports/bsdgames-pool/phantasia/coherent/gamesupport.c:8:10: fatal error: c900.h: No such file or directory
+    8 | #include <c900.h>       /* was <string.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/phantasia/coherent/interplayer.c
+ports/bsdgames-pool/phantasia/coherent/interplayer.c:8:10: fatal error: c900.h: No such file or directory
+    8 | #include <c900.h>       /* was <string.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/phantasia/coherent/io.c
+ports/bsdgames-pool/phantasia/coherent/io.c:8:10: fatal error: c900.h: No such file or directory
+    8 | #include <c900.h>       /* was <string.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/phantasia/coherent/main.c
+ports/bsdgames-pool/phantasia/coherent/main.c:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <string.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/phantasia/coherent/misc.c
+ports/bsdgames-pool/phantasia/coherent/misc.c:8:10: fatal error: c900.h: No such file or directory
+    8 | #include <c900.h>       /* was <string.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/phantasia/coherent/phantglobs.c
+ports/bsdgames-pool/phantasia/coherent/phantglobs.c:7:10: fatal error: c900.h: No such file or directory
+    7 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/phantasia/coherent/setup.c
+In file included from ports/bsdgames-pool/phantasia/coherent/setup.c:7:
+ports/bsdgames-pool/phantasia/coherent/include.h:14:10: fatal error: c900.h: No such file or directory
+   14 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/quiz/coherent/quiz.c
+ports/bsdgames-pool/quiz/coherent/quiz.c:44:10: fatal error: c900.h: No such file or directory
+   44 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/quiz/coherent/rxp.c
+ports/bsdgames-pool/quiz/coherent/rxp.c:59:10: fatal error: c900.h: No such file or directory
+   59 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/robots/coherent/extern.c
+In file included from ports/bsdgames-pool/robots/coherent/extern.c:34:
+ports/bsdgames-pool/robots/coherent/robots.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/robots/coherent/flush_in.c
+In file included from ports/bsdgames-pool/robots/coherent/flush_in.c:34:
+ports/bsdgames-pool/robots/coherent/robots.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/robots/coherent/init_field.c
+In file included from ports/bsdgames-pool/robots/coherent/init_field.c:34:
+ports/bsdgames-pool/robots/coherent/robots.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/robots/coherent/main.c
+ports/bsdgames-pool/robots/coherent/main.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/robots/coherent/make_level.c
+In file included from ports/bsdgames-pool/robots/coherent/make_level.c:34:
+ports/bsdgames-pool/robots/coherent/robots.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/robots/coherent/move.c
+ports/bsdgames-pool/robots/coherent/move.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>       /* was <sys/ttydefaults.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/robots/coherent/move_robs.c
+ports/bsdgames-pool/robots/coherent/move_robs.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/robots/coherent/play_level.c
+In file included from ports/bsdgames-pool/robots/coherent/play_level.c:34:
+ports/bsdgames-pool/robots/coherent/robots.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/robots/coherent/query.c
+In file included from ports/bsdgames-pool/robots/coherent/query.c:34:
+ports/bsdgames-pool/robots/coherent/robots.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/robots/coherent/rnd_pos.c
+ports/bsdgames-pool/robots/coherent/rnd_pos.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/robots/coherent/score.c
+In file included from ports/bsdgames-pool/robots/coherent/score.c:34:
+ports/bsdgames-pool/robots/coherent/robots.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/assorted.c
+ports/bsdgames-pool/sail/coherent/assorted.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/dr_1.c
+ports/bsdgames-pool/sail/coherent/dr_1.c:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/dr_2.c
+ports/bsdgames-pool/sail/coherent/dr_2.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>       /* was <string.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/dr_3.c
+ports/bsdgames-pool/sail/coherent/dr_3.c:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/dr_4.c
+In file included from ports/bsdgames-pool/sail/coherent/dr_4.c:34:
+ports/bsdgames-pool/sail/coherent/externs.h:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <stdarg.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/dr_5.c
+In file included from ports/bsdgames-pool/sail/coherent/dr_5.c:33:
+ports/bsdgames-pool/sail/coherent/externs.h:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <stdarg.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/dr_main.c
+In file included from ports/bsdgames-pool/sail/coherent/driver.h:32,
+                 from ports/bsdgames-pool/sail/coherent/dr_main.c:34:
+ports/bsdgames-pool/sail/coherent/externs.h:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <stdarg.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/game.c
+In file included from ports/bsdgames-pool/sail/coherent/game.c:34:
+ports/bsdgames-pool/sail/coherent/externs.h:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <stdarg.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/globals.c
+In file included from ports/bsdgames-pool/sail/coherent/globals.c:34:
+ports/bsdgames-pool/sail/coherent/externs.h:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <stdarg.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/lo_main.c
+In file included from ports/bsdgames-pool/sail/coherent/lo_main.c:40:
+ports/bsdgames-pool/sail/coherent/externs.h:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <stdarg.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/main.c
+In file included from ports/bsdgames-pool/sail/coherent/main.c:35:
+ports/bsdgames-pool/sail/coherent/externs.h:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <stdarg.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/misc.c
+ports/bsdgames-pool/sail/coherent/misc.c:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <sys/file.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/parties.c
+In file included from ports/bsdgames-pool/sail/coherent/parties.c:34:
+ports/bsdgames-pool/sail/coherent/externs.h:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <stdarg.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/pl_1.c
+ports/bsdgames-pool/sail/coherent/pl_1.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <sys/wait.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/pl_2.c
+In file included from ports/bsdgames-pool/sail/coherent/player.h:35,
+                 from ports/bsdgames-pool/sail/coherent/pl_2.c:33:
+ports/bsdgames-pool/sail/coherent/externs.h:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <stdarg.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/pl_3.c
+In file included from ports/bsdgames-pool/sail/coherent/player.h:35,
+                 from ports/bsdgames-pool/sail/coherent/pl_3.c:33:
+ports/bsdgames-pool/sail/coherent/externs.h:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <stdarg.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/pl_4.c
+In file included from ports/bsdgames-pool/sail/coherent/player.h:35,
+                 from ports/bsdgames-pool/sail/coherent/pl_4.c:34:
+ports/bsdgames-pool/sail/coherent/externs.h:32:10: fatal error: c900.h: No such file or directory
+   32 | #include <c900.h>       /* was <stdarg.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/pl_5.c
+ports/bsdgames-pool/sail/coherent/pl_5.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>       /* was <string.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/pl_6.c
+ports/bsdgames-pool/sail/coherent/pl_6.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/pl_7.c
+ports/bsdgames-pool/sail/coherent/pl_7.c:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <sys/ttydefaults.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/pl_main.c
+ports/bsdgames-pool/sail/coherent/pl_main.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <sys/wait.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/sync.c
+ports/bsdgames-pool/sail/coherent/sync.c:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <sys/file.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/sail/coherent/version.c
+== ports/bsdgames-pool/snake/coherent/snake.c
+ports/bsdgames-pool/snake/coherent/snake.c:45:10: fatal error: c900.h: No such file or directory
+   45 | #include <c900.h>       /* was <sys/param.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/snake/coherent/snscore.c
+ports/bsdgames-pool/snake/coherent/snscore.c:36:10: fatal error: c900.h: No such file or directory
+   36 | #include <c900.h>       /* was <err.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/abandon.c
+In file included from ports/bsdgames-pool/trek/coherent/abandon.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/attack.c
+In file included from ports/bsdgames-pool/trek/coherent/attack.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/autover.c
+In file included from ports/bsdgames-pool/trek/coherent/autover.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/capture.c
+ports/bsdgames-pool/trek/coherent/capture.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/cgetc.c
+In file included from ports/bsdgames-pool/trek/coherent/cgetc.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/check_out.c
+In file included from ports/bsdgames-pool/trek/coherent/check_out.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/checkcond.c
+In file included from ports/bsdgames-pool/trek/coherent/checkcond.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/compkl.c
+ports/bsdgames-pool/trek/coherent/compkl.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/computer.c
+ports/bsdgames-pool/trek/coherent/computer.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/damage.c
+In file included from ports/bsdgames-pool/trek/coherent/damage.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/damaged.c
+In file included from ports/bsdgames-pool/trek/coherent/damaged.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/dcrept.c
+In file included from ports/bsdgames-pool/trek/coherent/dcrept.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/destruct.c
+In file included from ports/bsdgames-pool/trek/coherent/destruct.c:34:
+ports/bsdgames-pool/trek/coherent/getpar.h:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/dock.c
+In file included from ports/bsdgames-pool/trek/coherent/dock.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/dumpgame.c
+ports/bsdgames-pool/trek/coherent/dumpgame.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>       /* was <fcntl.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/dumpme.c
+In file included from ports/bsdgames-pool/trek/coherent/dumpme.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/dumpssradio.c
+In file included from ports/bsdgames-pool/trek/coherent/dumpssradio.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/events.c
+In file included from ports/bsdgames-pool/trek/coherent/events.c:34:
+ports/bsdgames-pool/trek/coherent/getpar.h:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/externs.c
+In file included from ports/bsdgames-pool/trek/coherent/externs.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/getcodi.c
+In file included from ports/bsdgames-pool/trek/coherent/getcodi.c:34:
+ports/bsdgames-pool/trek/coherent/getpar.h:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/getpar.c
+ports/bsdgames-pool/trek/coherent/getpar.c:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/help.c
+In file included from ports/bsdgames-pool/trek/coherent/help.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/impulse.c
+In file included from ports/bsdgames-pool/trek/coherent/impulse.c:34:
+ports/bsdgames-pool/trek/coherent/getpar.h:33:10: fatal error: c900.h: No such file or directory
+   33 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/initquad.c
+In file included from ports/bsdgames-pool/trek/coherent/initquad.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/kill.c
+In file included from ports/bsdgames-pool/trek/coherent/kill.c:33:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/klmove.c
+In file included from ports/bsdgames-pool/trek/coherent/klmove.c:33:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/lose.c
+In file included from ports/bsdgames-pool/trek/coherent/lose.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/lrscan.c
+In file included from ports/bsdgames-pool/trek/coherent/lrscan.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/main.c
+In file included from ports/bsdgames-pool/trek/coherent/main.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/move.c
+In file included from ports/bsdgames-pool/trek/coherent/move.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/nova.c
+In file included from ports/bsdgames-pool/trek/coherent/nova.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/out.c
+In file included from ports/bsdgames-pool/trek/coherent/out.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/phaser.c
+In file included from ports/bsdgames-pool/trek/coherent/phaser.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/play.c
+ports/bsdgames-pool/trek/coherent/play.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/ram.c
+In file included from ports/bsdgames-pool/trek/coherent/ram.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/ranf.c
+In file included from ports/bsdgames-pool/trek/coherent/ranf.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/rest.c
+In file included from ports/bsdgames-pool/trek/coherent/rest.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/schedule.c
+In file included from ports/bsdgames-pool/trek/coherent/schedule.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/score.c
+In file included from ports/bsdgames-pool/trek/coherent/score.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/setup.c
+In file included from ports/bsdgames-pool/trek/coherent/setup.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/setwarp.c
+In file included from ports/bsdgames-pool/trek/coherent/setwarp.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/shield.c
+In file included from ports/bsdgames-pool/trek/coherent/shield.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/snova.c
+In file included from ports/bsdgames-pool/trek/coherent/snova.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/srscan.c
+In file included from ports/bsdgames-pool/trek/coherent/srscan.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/systemname.c
+In file included from ports/bsdgames-pool/trek/coherent/systemname.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/torped.c
+ports/bsdgames-pool/trek/coherent/torped.c:34:10: fatal error: c900.h: No such file or directory
+   34 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/utility.c
+ports/bsdgames-pool/trek/coherent/utility.c:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdarg.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/visual.c
+In file included from ports/bsdgames-pool/trek/coherent/visual.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/warp.c
+In file included from ports/bsdgames-pool/trek/coherent/warp.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/trek/coherent/win.c
+In file included from ports/bsdgames-pool/trek/coherent/win.c:34:
+ports/bsdgames-pool/trek/coherent/trek.h:35:10: fatal error: c900.h: No such file or directory
+   35 | #include <c900.h>       /* was <stdbool.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/worm/coherent/worm.c
+ports/bsdgames-pool/worm/coherent/worm.c:43:10: fatal error: c900.h: No such file or directory
+   43 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/wump/coherent/wump.c
+gate result: 1
