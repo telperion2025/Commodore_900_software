@@ -435,25 +435,15 @@ int y0, n, sx, sy, si;
 	col = sx >> 3;
 	if (sx < 0)
 		col = -((-sx + 7) >> 3);
-	sh = sx - col * 8;
+	sh = sx & 7;
 	if (col < 0 || col + 4 >= GK_PITCH) {
 		blitslow(buf, y0, r0, r1, col, sh, sy, si);
 		return;
 	}
-	sp = (unsigned char *)g_spr + si * 256 + r0 * 8;
-	row = buf + (sy + r0 - y0) * GK_PITCH + col;
+	/* every shift, 0 included, goes through the assembly loop */
+	sp = (unsigned char *)g_spr + (si << 8) + (r0 << 3);
+	row = buf + ((sy + r0 - y0) << 7) + col;
 	r = r1 - r0;
-	if (sh == 0) {
-		for (; r > 0; r--) {
-			row[0] = (row[0] | sp[0]) & ~sp[4];
-			row[1] = (row[1] | sp[1]) & ~sp[5];
-			row[2] = (row[2] | sp[2]) & ~sp[6];
-			row[3] = (row[3] | sp[3]) & ~sp[7];
-			sp += 8;
-			row += GK_PITCH;
-		}
-		return;
-	}
 	bl_sp = sp;
 	bl_row = row;
 	bl_tab = sh_t[sh];

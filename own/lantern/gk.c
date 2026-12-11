@@ -102,6 +102,9 @@ static struct sgttyb gk_sg0;     /* console modes to restore */
 #endif
 
 void gk_tslow();
+static long gk_ex[4][32];
+static int gk_exok;
+static void gk_exinit();
 
 #ifdef GKHOST
 int gh_open();
@@ -400,9 +403,13 @@ int rows, x, y;
 char *s;
 int sc, ink;
 {
-	int c, r, b, bits, i, k, sh, yy;
-	long w, m;
+	int c, r, bits, i, sh, yy;
+	long w;
 	char *p;
+	int wb[4];
+
+	if (!gk_exok)
+		gk_exinit();
 
 	for (; *s; s++, x += 6 * sc) {
 		c = *s & 0x7F;
@@ -419,33 +426,65 @@ int sc, ink;
 			bits = gk_font[(c - 32) * 7 + r];
 			if (bits == 0)
 				continue;
-			/* the row of the glyph, sc times wider, left-aligned
-			   in a 32-bit word and then moved to x's bit */
-			w = 0L;
-			m = 1L << 31;
-			for (b = 0; b < 5; b++)
-				for (k = 0; k < sc; k++) {
-					if (bits & (0x10 >> b))
-						w |= m;
-					m = (m >> 1) & 0x7FFFFFFFL;
-				}
-			for (k = 0; k < sh; k++)
-				w = (w >> 1) & 0x7FFFFFFFL;
+			/* the glyph row, sc times wider, left-aligned in a
+			   32-bit word, then moved to x's bit */
+			w = gk_ex[sc - 1][bits & 31] >> sh;
+			if (sh)
+				w &= 0x7FFFFFFFL >> (sh - 1);
+#ifdef GKHOST
+			wb[0] = (int)(w >> 24) & 0xFF;
+			wb[1] = (int)(w >> 16) & 0xFF;
+			wb[2] = (int)(w >> 8) & 0xFF;
+			wb[3] = (int)w & 0xFF;
+#else
+			{
+				char *q;
+
+				q = (char *)&w;      /* the Z8000 is big-endian */
+				wb[0] = q[0];
+				wb[1] = q[1];
+				wb[2] = q[2];
+				wb[3] = q[3];
+			}
+#endif
 			for (i = 0; i < sc; i++) {
 				yy = y + r * sc + i;
 				if (yy < 0 || yy >= rows)
 					continue;
 				p = buf + yy * GK_PITCH + (x >> 3);
-				for (k = 0; k < 4; k++) {
-					b = (int)(w >> (24 - 8 * k)) & 0xFF;
-					if (ink)
-						p[k] |= b;
-					else
-						p[k] &= ~b;
+				if (ink) {
+					p[0] |= wb[0]; p[1] |= wb[1];
+					p[2] |= wb[2]; p[3] |= wb[3];
+				} else {
+					p[0] &= ~wb[0]; p[1] &= ~wb[1];
+					p[2] &= ~wb[2]; p[3] &= ~wb[3];
 				}
 			}
 		}
 	}
+}
+
+/* gk_ex[sc - 1][bits]: a 5-bit glyph row widened sc times, left-aligned */
+
+static void
+gk_exinit()
+{
+	int sc, bits, b, k;
+	long w, m;
+
+	for (sc = 1; sc <= 4; sc++)
+		for (bits = 0; bits < 32; bits++) {
+			w = 0L;
+			m = 0x40000000L;        /* bit 30: keep the sign clear */
+			for (b = 0; b < 5; b++)
+				for (k = 0; k < sc; k++) {
+					if (bits & (0x10 >> b))
+						w |= m;
+					m >>= 1;
+				}
+			gk_ex[sc - 1][bits] = w << 1;
+		}
+	gk_exok = 1;
 }
 
 /* one character pixel by pixel (big scales and the screen edges) */
