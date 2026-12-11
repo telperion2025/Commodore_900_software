@@ -29,6 +29,10 @@ for g in "$@"; do
   echo "$g" >> "$out/games"
 done
 find "$out" -name '*.o' -delete
+# Coherent sh parses the words of a ':' comment line: a quote or a
+# parenthesis there is a syntax error
+badc=$(grep -n "^:.*['\"\`()]" "$out/mkall" "$out"/*/smoke.sh 2>/dev/null || true)
+[ -z "$badc" ] || { echo "stage: quote or parenthesis in a : comment line: $badc" >&2; exit 1; }
 bad=$(find "$out" -exec basename {} \; | awk 'length > 14')
 [ -z "$bad" ] || { echo "stage: names over 14 chars: $bad" >&2; exit 1; }
 echo "staged $(cat "$out/games" | wc -l) game(s) in $out ($(du -sk "$out" | cut -f1) KB)"

@@ -38,6 +38,44 @@ license headers retained in every file.
 
 Full canon vendored: tiers 1-4 complete (19 games).
 
+## Building on the C900 under Coherent 0.7.3
+
+Every game has a `coherent/` directory with K&R sources for Coherent's
+`cc`, a Makefile for Coherent's `make`, and a `smoke.sh` play test. The
+shared support library, libc900 (BSD string and stdio helpers, random,
+getopt, a VT100 curses), lives in `coherent-kit/lib/`.
+
+1. Lay the tree out on the host:
+   `coherent-kit/tools/stage.sh OUT fish quiz ...` copies `kit/`, one
+   directory per game and the `mkall` driver into `OUT`. Every name fits
+   Coherent's 14-character limit.
+2. Get it onto the C900, for example on Coherent floppies
+   (`tools/cofs_pack.py` in the Commodore_900_V3 repo packs a directory
+   into a floppy image; the bsdgames CI keeps its source floppies as job
+   outputs), then `cpdir` each directory into `/usr/src/bsdgames`.
+3. Build libc900 once, as root:
+   `cd /usr/src/bsdgames/kit; make install` (installs `/usr/lib/libc900.a`,
+   `c900.h` and `curses.h` in `/usr/include`, and `/bin/tmo`).
+4. Build and install a game: `cd ../GAME; make; make install`. Games go
+   in `/usr/games`, their data and score files in `/usr/games/lib`.
+   Or run `sh mkall GAME...` from `/usr/src/bsdgames` to build several and
+   play-test each one, with a line per game in `results.log`.
+
+Disk space: the root filesystem the Coherent install makes is 10149
+blocks (about 5 MB) and has about 3 MB free, while all 18 source trees
+take 2.7 MB. Build a few games at a time and delete each tree once it is
+installed (`sh mkall -c GAME...` does that, keeping only the logs).
+
+Notes:
+- `cc` has no `-o`: the Makefiles do `mv l.out GAME`.
+- Games that compute in floating point (trek, snake, battlestar, sail,
+  phantasia) link with `cc -f ... -lm`.
+- adventure and phantasia build their data files inside Coherent in a
+  first stage (`setup`), so the binary records match the C900's layout.
+- atc's grammar goes through Coherent's `yacc`; its scanner is hand
+  written (there is no usable lex library).
+- wump is left out on purpose.
+
 ## macOS quick start
 
 ```sh

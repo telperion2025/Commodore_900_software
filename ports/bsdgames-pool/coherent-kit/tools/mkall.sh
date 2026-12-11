@@ -3,7 +3,7 @@
 : line per game in results.log.
 :   sh mkall              every game listed in ./games
 :   sh mkall GAME...      just those games
-:   sh mkall -c GAME...   and then delete each game's files but its logs,
+:   sh mkall -c GAME...   and then delete the files of each game but its logs,
 :                         for a root filesystem too small to hold every
 :                         source tree at once - the CI build does this
 top=`pwd`
