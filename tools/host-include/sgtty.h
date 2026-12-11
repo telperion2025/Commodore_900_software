@@ -18,4 +18,8 @@ struct sgttyb {
 #define RAWOUT	0x0040
 #define RAW	(RAWIN|RAWOUT)
 #define B1200	9
+/* Coherent's header makes these macros (#define with arguments), so
+   ports must not declare them; the host stand-in supplies them. */
+int gtty();
+int stty();
 #endif

@@ -26,8 +26,6 @@ int write();
 int close();
 void exit();
 int atoi();
-int gtty();
-int stty();
 
 /* 16x16 arrow, one word per row, MSB = leftmost pixel */
 static unsigned arrow[16] = {
