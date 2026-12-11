@@ -419,7 +419,7 @@ makecombo2(ocbp, osp, off, s)
 	struct combostr *ncbp;
 	int f, r, d, c;
 	int baseB, fcnt, emask, n;
-	long bmask;
+	int bmask;
 	union comboval ocb, fcb;
 	struct combostr **scbpp, *fcbp;
 
@@ -439,12 +439,12 @@ makecombo2(ocbp, osp, off, s)
 	     * Also skip blocked frames (BFLAG) and frames that are <1,x>
 	     * since combining another frame with it isn't valid.
 	     */
-	    bmask = (BFLAG | FFLAG | MFLAG) << r;
+	    bmask = (FFLAG | MFLAG) << r;
 	    fsp = osp;
 	    for (f = 0; f < 5; f++, fsp -= d) {		/* for each frame */
 		if (fsp->s_occ == BORDER)
 		    break;
-		if (fsp->s_flg & bmask)
+		if ((fsp->s_flg & bmask) || (fsp->s_bflg & (BFLAG << r)))
 		    continue;
 
 		/* don't include frames of the wrong color */
@@ -1356,7 +1356,7 @@ markcombo(ocbp)
 	int s, d, m, i;
 	int nframes;
 	int r, n, flg;
-	long cmask, omask;
+	int cmask, omask;
 
 	/* should never happen but check anyway */
 	if ((nframes = ocbp->c_nframes) >= MAXDEPTH)
@@ -1469,8 +1469,7 @@ clearcombo(cbp, open)
 {
 	struct spotstr *sp;
 	struct combostr *tcbp;
-	int d, n;
-	long mask;
+	int d, n, mask;
 
 	for (; tcbp = cbp->c_link[1]; cbp = cbp->c_link[0]) {
 		clearcombo(tcbp, cbp->c_flg & C_OPEN_1);

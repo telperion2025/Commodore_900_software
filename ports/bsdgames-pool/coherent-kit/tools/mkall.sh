@@ -4,6 +4,7 @@
 top=`pwd`
 R=$top/results.log
 echo "mkall start" >$R
+df >>$R 2>&1
 cd $top/kit
 make install >build.log 2>&1
 echo "kit status $?" >>$R
@@ -22,4 +23,5 @@ do
 	rm -f *.o
 done
 cd $top
+df >>$R 2>&1
 echo "mkall end" >>$R

@@ -438,7 +438,7 @@ top:
 		goto top;
 	case 'p':
 		sp = &board[i = g_ctos(fmtbuf + 1)];
-		sprintf(fmtbuf, "V %s %x/%d %d %x/%d %d %d %lx", g_stoc(i),
+		sprintf(fmtbuf, "V %s %x/%d %d %x/%d %d %d %x", g_stoc(i),
 			sp->s_combo[BLACK].s, sp->s_level[BLACK],
 			sp->s_nforce[BLACK],
 			sp->s_combo[WHITE].s, sp->s_level[WHITE],

@@ -206,7 +206,8 @@ struct	elist {
 struct	spotstr {
 	short		s_occ;		/* color of occupant */
 	short		s_wval;		/* weighted value */
-	long		s_flg;		/* flags for graph walks (20 bits: long) */
+	unsigned	s_flg;		/* flags for graph walks */
+	unsigned	s_bflg;		/* Coherent: BFLAG group (bits 16-19 upstream) */
 	struct combostr	*s_frame[4];	/* level 1 combo for frame[dir] */
 	union comboval	s_fval[2][4];	/* combo value for [color][frame] */
 	union comboval	s_combo[2];	/* minimum combo value for BLK & WHT */
@@ -217,17 +218,21 @@ struct	spotstr {
 	int		dummy[2];	/* XXX */
 };
 
-/* flag values for s_flg */
-#define CFLAG		0x000001L	/* frame is part of a combo */
-#define CFLAGALL	0x00000FL	/* all frame directions marked */
-#define IFLAG		0x000010L	/* legal intersection point */
-#define IFLAGALL	0x0000F0L	/* any intersection points? */
-#define FFLAG		0x000100L	/* frame is part of a <1,x> combo */
-#define FFLAGALL	0x000F00L	/* all force frames */
-#define MFLAG		0x001000L	/* frame has already been seen */
-#define MFLAGALL	0x00F000L	/* all frames seen */
-#define BFLAG		0x010000L	/* frame intersects border or dead */
-#define BFLAGALL	0x0F0000L	/* all frames dead */
+/*
+ * flag values for s_flg. Coherent port: int is 16 bits, so the BFLAG
+ * group (0x010000 upstream) lives in its own word, s_bflg (a long
+ * s_flg made cc2 fail with "asmgen" in makemove.c).
+ */
+#define CFLAG		0x0001	/* frame is part of a combo */
+#define CFLAGALL	0x000F	/* all frame directions marked */
+#define IFLAG		0x0010	/* legal intersection point */
+#define IFLAGALL	0x00F0	/* any intersection points? */
+#define FFLAG		0x0100	/* frame is part of a <1,x> combo */
+#define FFLAGALL	0x0F00	/* all force frames */
+#define MFLAG		0x1000	/* frame has already been seen */
+#define MFLAGALL	0xF000	/* all frames seen */
+#define BFLAG		0x1	/* in s_bflg: frame intersects border or dead */
+#define BFLAGALL	0xF	/* in s_bflg: all frames dead */
 
 /*
  * This structure is used to store overlap information between frames.

@@ -69,7 +69,7 @@ makemove(us, mv)
 	union comboval *cp1;
 	int i, f, r, d, n;
 	int space, val;
-	long bmask;
+	int bmask;
 
 	/* check for end of game */
 	if (mv == RESIGN)
@@ -96,7 +96,7 @@ makemove(us, mv)
 	    for (f = 5; --f >= 0; fsp -= d) {		/* for each frame */
 		if (fsp->s_occ == BORDER)
 		    goto nextr;
-		if (fsp->s_flg & bmask)
+		if (fsp->s_bflg & bmask)
 		    continue;
 
 		/* remove this frame from the sorted list of frames */
@@ -131,7 +131,7 @@ makemove(us, mv)
 			sp->s_wval -= val;
 		    else {
 			/* this frame is now blocked, adjust values */
-			fsp->s_flg |= bmask;
+			fsp->s_bflg |= bmask;
 			fsp->s_fval[BLACK][r].s = MAXCOMBO;
 			fsp->s_fval[WHITE][r].s = MAXCOMBO;
 			while (--i >= 0) {

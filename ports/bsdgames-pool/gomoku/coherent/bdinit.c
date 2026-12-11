@@ -57,7 +57,8 @@ bdinit(bp)
 	sp = bp;
 	for (i = BSZ2; --i >= 0; sp++) {
 		sp->s_occ = BORDER;		/* top border */
-		sp->s_flg = BFLAGALL;
+		sp->s_flg = 0;
+		sp->s_bflg = BFLAGALL;
 	}
 
 	/* fill entire board with EMPTY spots */
@@ -67,10 +68,11 @@ bdinit(bp)
 		for (i = 0; ++i < BSZ1; sp++) {		/* for each column */
 			sp->s_occ = EMPTY;
 			sp->s_flg = 0;
+			sp->s_bflg = 0;
 			sp->s_wval = 0;
 			if (j < 5) {
 				/* directions 1, 2, 3 are blocked */
-				sp->s_flg |= (BFLAG << 1) | (BFLAG << 2) |
+				sp->s_bflg |= (BFLAG << 1) | (BFLAG << 2) |
 					(BFLAG << 3);
 				sp->s_fval[BLACK][1].s = MAXCOMBO;
 				sp->s_fval[BLACK][2].s = MAXCOMBO;
@@ -97,7 +99,7 @@ bdinit(bp)
 			}
 			if (i > (BSZ - 4)) {
 				/* directions 0, 1 are blocked */
-				sp->s_flg |= BFLAG | (BFLAG << 1);
+				sp->s_bflg |= BFLAG | (BFLAG << 1);
 				sp->s_fval[BLACK][0].s = MAXCOMBO;
 				sp->s_fval[BLACK][1].s = MAXCOMBO;
 				sp->s_fval[WHITE][0].s = MAXCOMBO;
@@ -106,7 +108,7 @@ bdinit(bp)
 				sp->s_fval[BLACK][0].s = 0x500;
 				sp->s_fval[WHITE][0].s = 0x500;
 				/* if direction 1 is not blocked */
-				if (!(sp->s_flg & (BFLAG << 1))) {
+				if (!(sp->s_bflg & (BFLAG << 1))) {
 					sp->s_fval[BLACK][1].s = 0x500;
 					sp->s_fval[WHITE][1].s = 0x500;
 				}
@@ -115,11 +117,11 @@ bdinit(bp)
 				sp->s_fval[WHITE][0].s = 0x401;
 				if (i < 5) {
 					/* direction 3 is blocked */
-					sp->s_flg |= (BFLAG << 3);
+					sp->s_bflg |= (BFLAG << 3);
 					sp->s_fval[BLACK][3].s = MAXCOMBO;
 					sp->s_fval[WHITE][3].s = MAXCOMBO;
 				} else if (i == 5 &&
-				    !(sp->s_flg & (BFLAG << 3))) {
+				    !(sp->s_bflg & (BFLAG << 3))) {
 					sp->s_fval[BLACK][3].s = 0x500;
 					sp->s_fval[WHITE][3].s = 0x500;
 				}
@@ -128,7 +130,7 @@ bdinit(bp)
 			 * Allocate a frame structure for non blocked frames.
 			 */
 			for (r = 4; --r >= 0; ) {
-				if (sp->s_flg & (BFLAG << r))
+				if (sp->s_bflg & (BFLAG << r))
 					continue;
 				cbp->c_combo.s = sp->s_fval[BLACK][r].s;
 				cbp->c_vertex = sp - board;
@@ -139,13 +141,15 @@ bdinit(bp)
 			}
 		}
 		sp->s_occ = BORDER;		/* left & right border */
-		sp->s_flg = BFLAGALL;
+		sp->s_flg = 0;
+		sp->s_bflg = BFLAGALL;
 	}
 
 	/* mark the borders as such */
 	for (i = BSZ1; --i >= 0; sp++) {
 		sp->s_occ = BORDER;		/* bottom border */
-		sp->s_flg = BFLAGALL;
+		sp->s_flg = 0;
+		sp->s_bflg = BFLAGALL;
 	}
 
 	sortframes[BLACK] = (struct combostr *)0;
