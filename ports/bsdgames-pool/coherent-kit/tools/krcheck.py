@@ -38,8 +38,10 @@ def err(f, line, msg):
 def warn(f, line, msg):
     warnings.append(f'{f}:{line}: warning: {msg}')
 
+DEFS = []   # -DNAME[=V] from the command line
+
 def base_flags(incs):
-    return ['-std=gnu89', '-fno-builtin', '-fno-stack-protector', '-fno-pic', '-nostdinc', '-I', SYSROOT,
+    return DEFS + ['-std=gnu89', '-fno-builtin', '-fno-stack-protector', '-fno-pic', '-nostdinc', '-I', SYSROOT,
             '-I', LIBDIR] + sum([['-I', d] for d in incs], []) + \
            ['-Dreadonly=', '-Dz8001', '-DCOHERENT']
 
@@ -339,6 +341,8 @@ def main():
             incs.append(args.pop(0))
         elif a.startswith('-I'):
             incs.append(a[2:])
+        elif a.startswith('-D'):
+            DEFS.append(a)
         elif a == '--lib':
             is_lib = True
         else:

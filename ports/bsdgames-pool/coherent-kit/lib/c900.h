@@ -212,6 +212,10 @@ void	setprogname __P((char *));
 int	gethostname __P((char *, int));
 int	usleep __P((long));
 int	ftime();
+/* termcap stand-ins in libc900 (they report no entry) */
+extern	short	ospeed;
+int	tgetent(), tgetnum(), tgetflag(), tputs();
+char	*tgetstr(), *tgoto();
 int	stat();
 void	setpwent();		/* <sys/stat.h> declares only the struct */
 int	fstat();
