@@ -31,6 +31,8 @@
  * $DragonFly: src/games/backgammon/backgammon/version.c,v 1.2 2003/06/17 04:25:22 dillon Exp $
  */
 
+#include <c900.h>
+
 const char	*const message[] = {
 	"Last updated on Saturday, January 11, 1986.",
 	0

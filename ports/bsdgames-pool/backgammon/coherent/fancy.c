@@ -713,9 +713,9 @@ getcaps(s)
 	char ***cap;		/* pointer to cap string */
 	char   *bufp;		/* pointer to cap buffer */
 	char    tentry[1024];	/* temporary uncoded caps buffer */
-	char listr[] = "li";
-	char costr[] = "co";
-	char pcstr[] = "pc";
+	static char listr[] = "li";
+	static char costr[] = "co";
+	static char pcstr[] = "pc";
 
 	tgetent(tentry, s);	/* get uncoded termcap entry */
 

@@ -251,7 +251,7 @@ extern	const char	pdir[];
 
 extern	const int     dd[4];
 extern	struct	spotstr	board[BAREA];		/* info for board */
-extern	struct	combostr frames[FAREA];		/* storage for single frames */
+extern	struct	combostr *frames;		/* storage for single frames: FAREA, from calloc */
 extern	struct	combostr *sortframes[2];	/* sorted, non-empty frames */
 extern	int	movelog[BSZ * BSZ];		/* history of moves */
 extern	int	movenum;

@@ -445,7 +445,7 @@ tradingpost()
 			    ROLL(Circle * 20.0, 40.0), (drandom() < 0.5) ? "him" : "her");
 			altercoordinates(0.0, 0.0, A_FAR);
 			Player.p_energy /= 2.0;
-			++Player.p_sin;
+			(Player.p_sin += 1.0);
 			more(23);
 			return;
 		} else if (dishonest) {

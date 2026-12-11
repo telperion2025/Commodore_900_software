@@ -109,7 +109,7 @@ struct text ltext[LOCSIZ];	/* long loc description */
 struct text stext[LOCSIZ];	/* short loc descriptions */
 
 struct travlist {		/* direcs & conditions of travel */
-	struct travlist *next;	/* ptr to next list entry */
+	struct travlist *next;	/* ptr to next list ent */
 	int conditions;		/* m in writeup (newloc / 1000) */
 	int tloc;		/* n in writeup (newloc % 1000) */
 	int tverb;		/* the verb that takes you there */
@@ -169,8 +169,8 @@ void crc_start __P((void));
 int dark __P((void));
 void datime __P((int *d, int *t));
 char *decr __P((const char *, const char *, const char *, const char *, const char *));
-void die __P((int entry));
-void done __P((int entry));
+void die __P((int ent));
+void done __P((int ent));
 void drop __P((int object, int where));
 void dstroy __P((int));
 int fdwarf __P((void));

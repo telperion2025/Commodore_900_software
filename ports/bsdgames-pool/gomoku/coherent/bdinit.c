@@ -62,7 +62,9 @@ bdinit(bp)
 	}
 
 	/* fill entire board with EMPTY spots */
-	memset(frames, 0, sizeof(frames));
+	/* frames comes from calloc: no sizeof (Coherent port) */
+	for (cbp = frames, i = FAREA; --i >= 0; cbp++)
+		memset((char *)cbp, 0, sizeof(struct combostr));
 	cbp = frames;
 	for (j = 0; ++j < BSZ1; sp++) {			/* for each row */
 		for (i = 0; ++i < BSZ1; sp++) {		/* for each column */

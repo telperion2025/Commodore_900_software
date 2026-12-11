@@ -404,11 +404,15 @@ next()
 	if (people <= 0 || windspeed == 7) {
 		struct ship *s;
 		struct ship *bestship = NULL;
-		float net, best = 0.0;
+		double net, best = 0.0;
+		int pts, spec;
 		foreachship(s) {
 			if (*s->file->captain)
 				continue;
-			net = (float)s->file->points / s->specs->pts;
+			/* cc1: "more than 20 stores" on the one-line form */
+			pts = s->file->points;
+			spec = s->specs->pts;
+			net = (double)pts / spec;
 			if (net > best) {
 				best = net;
 				bestship = s;
@@ -417,7 +421,7 @@ next()
 		if (best > 0.0) {
 			char *p = getenv("WOTD");
 			if (p == NULL) {
-				char buf[6] = "Driver";
+				static char buf[7] = "Driver";
 				p = buf;
 			}
 			if (islower(*p))

@@ -1137,13 +1137,13 @@ awardtreasure()
 						Player.p_virgin = TRUE;
 					else {
 						Player.p_experience += 2000.0 * Circle;
-						++Player.p_sin;
+						(Player.p_sin += 1.0);
 					}
 					break;
 
 				case 3:
 					addstr("You've discovered some athelas!\n");
-					--Player.p_poison;
+					(Player.p_poison -= 1.0);
 					break;
 				}
 				break;

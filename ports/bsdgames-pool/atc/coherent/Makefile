@@ -8,7 +8,7 @@ OBJS=	extern.o graphics.o input.o list.o log.o main.o tunable.o \
 HDRS=	include.h def.h struct.h extern.h tunable.h pathnames.h
 
 atc: $(OBJS)
-	cc $(OBJS) -lc900
+	cc -f $(OBJS) -lc900 -lm
 	mv l.out atc
 
 y.tab.c: grammar.y

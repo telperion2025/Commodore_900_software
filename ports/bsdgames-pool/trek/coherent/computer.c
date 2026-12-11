@@ -116,7 +116,7 @@ computer(v)
 		return;
 	while (1) {
 		r = getcodpar("\nRequest", Cputab);
-		switch ((long)r->value) {
+		switch ((int)(long)r->value) {	/* cc: no switch on a long */
 
 		  case 1:			/* star chart */
 			printf("Computer record of galaxy for all long range sensor scans\n\n");

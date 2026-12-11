@@ -96,17 +96,17 @@ score()
 	return (scor);
 }
 
-/* entry=1 means goto 13000 */	/* game is over */
-/* entry=2 means goto 20000 */	/* 3=19000 */
+/* ent=1 means goto 13000 */	/* game is over */
+/* ent=2 means goto 20000 */	/* 3=19000 */
 void
-done(entry)
-	int entry;
+done(ent)
+	int ent;
 {
 	int i, sc;
 
-	if (entry == 1)
+	if (ent == 1)
 		mspeak(1);
-	if (entry == 3)
+	if (ent == 3)
 		rspeak(136);
 	printf("\n\n\nYou scored %d out of a ", (sc = score()));
 	printf("possible %d using %d turns.\n", mxscor, turns);
@@ -134,12 +134,12 @@ done(entry)
 
 /* label 90 */
 void
-die(entry)
-	int entry;
+die(ent)
+	int ent;
 {
 	int i;
 
-	if (entry != 99) {
+	if (ent != 99) {
 		rspeak(23);
 		oldlc2 = loc;
 	}

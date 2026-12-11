@@ -66,7 +66,12 @@ const char	pdir[4]		= "-\\|/";
 char	fmtbuf[128];
 
 struct	spotstr	board[BAREA];		/* info for board */
-struct	combostr frames[FAREA];		/* storage for all frames */
+/*
+ * Coherent port: FAREA frames are more static data than the linker will
+ * place in one object (Ld: "frames_: undefined"), so they come from
+ * calloc in main.
+ */
+struct	combostr *frames;		/* storage for all frames */
 struct	combostr *sortframes[2];	/* sorted list of non-empty frames */
 int	movelog[BSZ * BSZ];		/* log of all the moves */
 int	movenum;			/* current move number */
@@ -134,6 +139,11 @@ main(argc, argv)
 	if (interactive)
 		cursinit();		/* initialize curses */
 again:
+	if (frames == NULL &&
+	    (frames = (struct combostr *)calloc(FAREA, sizeof(struct combostr))) == NULL) {
+		fprintf(stderr, "gomoku: no memory for the frames\n");
+		exit(1);
+	}
 	bdinit(board);			/* initialize board contents */
 
 	if (interactive) {

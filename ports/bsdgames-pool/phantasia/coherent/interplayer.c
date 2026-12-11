@@ -302,7 +302,7 @@ battleplayer(foeplace)
 				if ((ch = getanswer("YN", FALSE)) == 'Y')
 					Player.p_virgin = TRUE;
 				else {
-					++Player.p_sin;
+					(Player.p_sin += 1.0);
 					Player.p_experience += 8000.0;
 				}
 			}
