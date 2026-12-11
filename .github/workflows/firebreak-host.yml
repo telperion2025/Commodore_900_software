@@ -1,0 +1,42 @@
+name: firebreak-host
+
+# Host gate for own/firebreak: the generated art matches its generator,
+# the game builds and plays under gcc (K&R, 16-bit-safe), and the fast
+# redraw paths draw exactly what a full redraw through the playfield
+# draws. The in-emulator build (Coherent cc, benchmark, play, shipped
+# disk) is Commodore_900_V3's firebreak workflow.
+
+on:
+  push:
+    paths: ['own/firebreak/**', '.github/workflows/firebreak-host.yml']
+  pull_request:
+    paths: ['own/firebreak/**', '.github/workflows/firebreak-host.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Art, build, demo and redraw equivalence
+        run: |
+          set -e -o pipefail
+          cd own/firebreak
+          python3 mkart.py | cmp - art.h
+          gcc -std=gnu89 -DHOST -w -o /tmp/fbhost firebreak.c
+          /tmp/fbhost -d 600
+          F="-d 1500 -G $(seq -f '-p %g' 37 47 1499 | tr '\n' ' ')"
+          mkdir -p /tmp/ga /tmp/gb /tmp/gc
+          (cd /tmp/ga && /tmp/fbhost $F > /dev/null)
+          (cd /tmp/gb && FBNOFUSE=1 /tmp/fbhost $F > /dev/null)
+          (cd /tmp/gc && FBNOFUSE=1 FBFULL=1 /tmp/fbhost $F > /dev/null)
+          n=0
+          for f in /tmp/ga/*.pbm; do
+            cmp "$f" "/tmp/gb/${f##*/}"
+            cmp "$f" "/tmp/gc/${f##*/}"
+            n=$((n + 1))
+          done
+          echo "host gate: $n frames, fast paths match full redraws"

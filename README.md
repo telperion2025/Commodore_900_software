@@ -52,6 +52,7 @@ own/          house software, clean-room
   reynard900/     FoxPro/xBase-class database (upstream C17)
   descartes900/   Lotus 1-2-3-class spreadsheet (full reimplementation)
   lifts_and_robots/  rotoscoped-feel 1-bit dithered platformer (working title)
+  firebreak/      original top-down run-and-gun (hi-res, Z8000 asm hot loops)
 pet900/       the PET emulator: whole-program Z8000 asm (~3k lines), PET 64K
               in one Z8001 segment; escalation path is a lazy 6502->Z8000
               recompiler (banana-lisa method on the friendliest CPU)
