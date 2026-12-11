@@ -19,7 +19,7 @@ for g in "$@"; do
   [ -d "$src" ] || { echo "stage: no $src" >&2; exit 1; }
   mkdir -p "$out/$g"
   cp -R "$src"/. "$out/$g/"
-  rm -f "$out/$g/EXTRA" "$out/$g/README.md"
+  rm -f "$out/$g/EXTRA" "$out/$g/KRCHECK" "$out/$g/README.md"
   if [ -f "$src/EXTRA" ]; then
     while read -r f; do
       [ -n "$f" ] || continue
