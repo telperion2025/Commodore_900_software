@@ -29,6 +29,38 @@ dline_:
 	ldl	rr2, rr14(20)
 	ldl	rr12, rr14(24)
 	ld	r11, rr14(28)
+	calr	DLC
+	ldm	r6, (rr14), $8
+	inc	r15, $16
+	ret	un
+
+/	dframe(s, o, n, rows): dline for every row of the view, o stepping
+/	four output rows (512 bytes) and s one logical row per row.
+	.globl	dframe_
+dframe_:
+	dec	r15, $16
+	ldm	(rr14), r6, $8
+	ld	r9, rr14(30)
+DF1:
+	ldl	rr2, rr14(20)
+	ldl	rr12, rr14(24)
+	ld	r11, rr14(28)
+	calr	DLC
+	ldl	rr2, rr14(20)
+	inc	r3, $1
+	ldl	rr14(20), rr2
+	ldl	rr2, rr14(24)
+	add	r3, $512
+	ldl	rr14(24), rr2
+	dec	r9, $1
+	jr	ne, DF1
+	ldm	r6, (rr14), $8
+	inc	r15, $16
+	ret	un
+
+/	DLC: the dline loop; rr2 source, rr12 output, r11 passes.
+/	Clobbers r0, r1, r4-r8, r10-r13, rr2.
+DLC:
 	clr	r10
 	com	r10
 L1:
@@ -61,8 +93,6 @@ L3:
 	inc	r13, $2
 	dec	r11, $1
 	jr	ne, L1
-	ldm	r6, (rr14), $8
-	inc	r15, $16
 	ret	un
 
 /	vfill(x, y0, y1, v): pixels y0..y1 of column x get shade v.

@@ -38,6 +38,7 @@ long lseek();
 int ioctl();
 #endif
 void dline();
+void dframe();
 void exit();
 
 static int memfd = -1;
@@ -172,6 +173,12 @@ plblit()
 	c1 = comb[1];
 	c2 = comb[2];
 	c3 = comb[3];
+#ifndef HOST
+	if (plmode == 5) {              /* the game's mode: one call */
+		dframe(scr, fbp + (unsigned)top * FB_PITCH + ox, vw / 4, vh);
+		return;
+	}
+#endif
 	oy = 0;
 	for (ly = 0; ly < vh; ly++) {
 		s = scr + ly;
