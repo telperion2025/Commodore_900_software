@@ -239,6 +239,9 @@ def lint_pass(files):
                 if len(sigs) >= 4 and sigs[-4].v == '(' and sigs[-3].v == 'void' \
                         and sigs[-2].v == ')' and (t.k == 'id' or t.v in ('(', '*')):
                     warn(f, line, '(void) cast (cc1 "no match" on pointer-valued calls: drop it)')
+                if len(sigs) >= 4 and sigs[-4].v == 'time' and sigs[-3].v == '(' \
+                        and sigs[-2].v in ('0', '0L') and t.v == ')':
+                    err(f, line, 'time(0): a 2-byte 0 where a 4-byte pointer is expected; use time((long *) 0)')
                 if len(sigs) >= 3 and sigs[-3].v == '(' and sigs[-2].v == 'sig_t' and t.v == ')':
                     err(f, line, '(sig_t) cast: Coherent sig_t is unsigned, not a handler pointer')
             if t.k == 'pp':

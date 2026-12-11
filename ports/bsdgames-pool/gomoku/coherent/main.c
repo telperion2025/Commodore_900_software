@@ -129,7 +129,7 @@ main(argc, argv)
 
 	if (!debug)
 #ifdef SVR4
-		srand(time(0));
+		srand((unsigned) time((long *) 0));
 #else
 		srandom((unsigned) time((long *) 0));
 #endif

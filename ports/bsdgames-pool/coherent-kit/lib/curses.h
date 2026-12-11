@@ -71,6 +71,8 @@ int	wdeleteln __P((WINDOW *));
 int	winsertln __P((WINDOW *));
 int	box __P((WINDOW *, int, int));
 int	touchwin __P((WINDOW *));
+int	overwrite __P((WINDOW *, WINDOW *));
+int	overlay __P((WINDOW *, WINDOW *));
 int	clearok __P((WINDOW *, int));
 int	leaveok __P((WINDOW *, int));
 int	scrollok __P((WINDOW *, int));

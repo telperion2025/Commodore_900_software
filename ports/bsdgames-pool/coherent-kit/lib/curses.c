@@ -428,6 +428,52 @@ touchwin(w)
 	return (OK);		/* refresh compares every cell anyway */
 }
 
+/*
+ * overlay/overwrite: copy src onto dst where they overlap on the
+ * screen; overlay leaves dst alone under blanks of src.
+ */
+static int	c9_copywin __P((WINDOW *, WINDOW *, int));
+
+static int
+c9_copywin(src, dst, blanks)
+	WINDOW *src, *dst;
+	int blanks;
+{
+	register int y, x;
+	int y0, y1, x0, x1;
+	char c;
+
+	y0 = src->_begy > dst->_begy ? src->_begy : dst->_begy;
+	x0 = src->_begx > dst->_begx ? src->_begx : dst->_begx;
+	y1 = src->_begy + src->_maxy;
+	if (dst->_begy + dst->_maxy < y1)
+		y1 = dst->_begy + dst->_maxy;
+	x1 = src->_begx + src->_maxx;
+	if (dst->_begx + dst->_maxx < x1)
+		x1 = dst->_begx + dst->_maxx;
+	for (y = y0; y < y1; y++)
+		for (x = x0; x < x1; x++) {
+			c = src->_y[y - src->_begy][x - src->_begx];
+			if (blanks || c != ' ')
+				dst->_y[y - dst->_begy][x - dst->_begx] = c;
+		}
+	return (OK);
+}
+
+int
+overwrite(src, dst)
+	WINDOW *src, *dst;
+{
+	return (c9_copywin(src, dst, 1));
+}
+
+int
+overlay(src, dst)
+	WINDOW *src, *dst;
+{
+	return (c9_copywin(src, dst, 0));
+}
+
 int
 clearok(w, b)
 	WINDOW *w;
