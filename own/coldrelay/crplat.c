@@ -31,6 +31,7 @@ int read();
 int write();
 int close();
 long lseek();
+void dline();
 void exit();
 
 static int memfd = -1;
@@ -46,8 +47,9 @@ static struct sgttyb sgsave;
    the big-endian Z8000; the table is built through the same read, so
    the host preview gets its own byte order right) */
 #define NCOMB   (16 * 256 + 17)
-static char comb[4][NCOMB];
-static char band[BAND][FB_PITCH];
+char comb[4][NCOMB];            /* global: crblit.s indexes it */
+static int bandw[BAND * FB_PITCH / 2];   /* word aligned for dline */
+#define BANDP(y) ((char *)bandw + (y) * FB_PITCH)
 
 static int bayer[4][4] = {
 	{ 0,  8,  2, 10},
@@ -91,9 +93,9 @@ int raw;
 	/* the band's side margins: a thin frame line either side */
 	for (y = 0; y < BAND; y++) {
 		for (a = 0; a < FB_PITCH; a++)
-			band[y][a] = 0;
-		band[y][OUT_X / 8 - 2] = 0x01;
-		band[y][(OUT_X + OUT_W) / 8 + 1] = 0x80;
+			BANDP(y)[a] = 0;
+		BANDP(y)[OUT_X / 8 - 2] = 0x01;
+		BANDP(y)[(OUT_X + OUT_W) / 8 + 1] = 0x80;
 	}
 	memfd = open(MEMDEV, 2);
 	if (memfd < 0) {
@@ -148,20 +150,25 @@ plblit()
 	oy = 0;
 	for (ly = 0; ly < VH; ly++) {
 		s = (short *)(scr + (ly << 7));
-		o = band[oy] + OUT_X / 8;
-		if (plmode & 1)
-		for (i = 0; i < OUT_W / 8; i++) {
-			k = *s++;
-			o[0] = c0[k];
-			o[FB_PITCH] = c1[k];
-			o[2 * FB_PITCH] = c2[k];
-			o[3 * FB_PITCH] = c3[k];
-			o++;
+		o = BANDP(oy) + OUT_X / 8;
+		if (plmode & 1) {
+#ifdef HOST
+			for (i = 0; i < OUT_W / 8; i++) {
+				k = *s++;
+				o[0] = c0[k];
+				o[FB_PITCH] = c1[k];
+				o[2 * FB_PITCH] = c2[k];
+				o[3 * FB_PITCH] = c3[k];
+				o++;
+			}
+#else
+			dline(s, o);
+#endif
 		}
 		oy += 4;
 		if (oy == BAND) {
 			if (plmode & 2)
-			plput(band[0], OUT_Y + ly * 4 + 4 - BAND, BAND);
+			plput(BANDP(0), OUT_Y + ly * 4 + 4 - BAND, BAND);
 			oy = 0;
 		}
 	}
@@ -175,12 +182,12 @@ plclr()
 
 	for (y = 0; y < BAND; y++)
 		for (a = 0; a < FB_PITCH; a++)
-			band[y][a] = 0;
+			BANDP(y)[a] = 0;
 	for (y = 0; y < 800; y += BAND)
-		plput(band[0], y, BAND);
+		plput(BANDP(0), y, BAND);
 	for (y = 0; y < BAND; y++) {
-		band[y][OUT_X / 8 - 2] = 0x01;
-		band[y][(OUT_X + OUT_W) / 8 + 1] = 0x80;
+		BANDP(y)[OUT_X / 8 - 2] = 0x01;
+		BANDP(y)[(OUT_X + OUT_W) / 8 + 1] = 0x80;
 	}
 }
 
