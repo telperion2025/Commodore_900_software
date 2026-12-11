@@ -298,6 +298,18 @@ waddstr(w, s)
 }
 
 int
+waddnstr(w, s, n)
+	register WINDOW *w;
+	register char *s;
+	int n;
+{
+	while (*s != '\0' && (n < 0 || n-- > 0))
+		if (waddch(w, *s++) == ERR)
+			return (ERR);
+	return (OK);
+}
+
+int
 werase(w)
 	register WINDOW *w;
 {

@@ -56,6 +56,7 @@ int	delwin __P((WINDOW *));
 int	wmove __P((WINDOW *, int, int));
 int	waddch __P((WINDOW *, int));
 int	waddstr __P((WINDOW *, char *));
+int	waddnstr __P((WINDOW *, char *, int));
 int	wclear __P((WINDOW *));
 int	werase __P((WINDOW *));
 int	wclrtoeol __P((WINDOW *));
@@ -118,6 +119,7 @@ int	wscanw __P((WINDOW *, char *, ...));
 
 #define	addch(c)		waddch(stdscr, c)
 #define	addstr(s)		waddstr(stdscr, s)
+#define	addnstr(s, n)		waddnstr(stdscr, s, n)
 #define	move(y, x)		wmove(stdscr, y, x)
 #define	clear()			wclear(stdscr)
 #define	erase()			werase(stdscr)

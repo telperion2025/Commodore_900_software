@@ -231,7 +231,14 @@ def lint_pass(files):
         toks = unansi.lex(src)
         line = 1
         last_sig = None
+        sigs = []
         for t in toks:
+            if t.k not in ('ws', 'comment'):
+                sigs.append(t)
+                # ( void ) <operand>: cc1 dies on it for pointer calls
+                if len(sigs) >= 4 and sigs[-4].v == '(' and sigs[-3].v == 'void' \
+                        and sigs[-2].v == ')' and (t.k == 'id' or t.v in ('(', '*')):
+                    warn(f, line, '(void) cast (cc1 "no match" on pointer-valued calls: drop it)')
             if t.k == 'pp':
                 s = t.v.strip()
                 if re.match(r'#\s*elif\b', s):

@@ -1,0 +1,4 @@
+: smoke run inside Coherent, output goes to smoke.log
+: batch mode: the program plays black, the moves come from smoke.in
+./gomoku -b <smoke.in
+echo gomoku status $?

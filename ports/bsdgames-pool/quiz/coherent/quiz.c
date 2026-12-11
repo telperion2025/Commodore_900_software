@@ -139,7 +139,7 @@ get_file(file)
 			++qsize;
 		}
 	}
-	(void)fclose(fp);
+	fclose(fp);
 }
 
 void
@@ -151,21 +151,21 @@ show_index()
 
 	if ((pf = popen(_PATH_PAGER, "w")) == NULL)
 		g_err("%s: %s", _PATH_PAGER, strerror(errno));
-	(void)fprintf(pf, "Subjects:\n\n");
+	fprintf(pf, "Subjects:\n\n");
 	for (qp = qlist.q_next; qp; qp = qp->q_next) {
 		for (s = next_cat(qp->q_text); s; s = next_cat(s)) {
 			if (!rxp_compile(s))
 				g_err("%s", rxperr);
 			if ((p = rxp_expand()) != '\0')
-				(void)fprintf(pf, "%s ", p);
+				fprintf(pf, "%s ", p);
 		}
-		(void)fprintf(pf, "\n");
+		fprintf(pf, "\n");
 	}
-	(void)fprintf(pf, "\n%s\n%s\n%s\n",
+	fprintf(pf, "\n%s\n%s\n%s\n",
 "For example, \"quiz victim killer\" prints a victim's name and you reply",
 "with the killer, and \"quiz killer victim\" works the other way around.",
 "Type an empty line to get the correct answer.");
-	(void)pclose(pf);
+	pclose(pf);
 }
 
 void
@@ -244,7 +244,7 @@ quiz()
 			qp->q_answered = TRUE;
 			continue;
 		}
-		(void)strcpy(question, t);
+		strcpy(question, t);
 		s = qp->q_text;
 		for (i = 0; i < cattwo - 1; i++)
 			s = next_cat(s);
@@ -256,7 +256,7 @@ quiz()
 			continue;
 		}
 		qp->q_asked = TRUE;
-		(void)printf("%s?\n", question);
+		printf("%s?\n", question);
 		for (;; ++guesses) {
 			if ((answer = fgetln(stdin, &len)) == NULL) {
 				score(rights, wrongs, guesses);
@@ -265,19 +265,19 @@ quiz()
 			answer[len - 1] = '\0';
 			downcase(answer);
 			if (rxp_match(answer)) {
-				(void)printf("Right!\n");
+				printf("Right!\n");
 				++rights;
 				qp->q_answered = TRUE;
 				break;
 			}
 			if (*answer == '\0') {
-				(void)printf("%s\n", t);
+				printf("%s\n", t);
 				++wrongs;
 				if (!tflag)
 					qp->q_answered = TRUE;
 				break;
 			}
-			(void)printf("What?\n");
+			printf("What?\n");
 		}
 	}
 	score(rights, wrongs, guesses);
@@ -333,10 +333,10 @@ score(r, w, g)
 	u_int w;
 	u_int g;
 {
-	(void)printf("Rights %d, wrongs %d,", r, w);
+	printf("Rights %d, wrongs %d,", r, w);
 	if (g)
-		(void)printf(" extra guesses %d,", g);
-	(void)printf(" score %d%%\n", (r + w + g) ? r * 100 / (r + w + g) : 0);
+		printf(" extra guesses %d,", g);
+	printf(" score %d%%\n", (r + w + g) ? r * 100 / (r + w + g) : 0);
 }
 
 void
@@ -353,7 +353,7 @@ downcase(p)
 void
 usage()
 {
-	(void)fprintf(stderr, "quiz [-t] [-i file] category1 category2\n");
+	fprintf(stderr, "quiz [-t] [-i file] category1 category2\n");
 	exit(1);
 }
 
@@ -363,8 +363,8 @@ g_err(fmt, va1, va2, va3, va4, va5, va6, va7, va8)
 	const char *fmt;
 	int va1, va2, va3, va4, va5, va6, va7, va8;
 {
-	(void)fprintf(stderr, "quiz: ");
-	(void)fprintf(stderr, fmt, va1, va2, va3, va4, va5, va6, va7, va8);
-	(void)fprintf(stderr, "\n");
+	fprintf(stderr, "quiz: ");
+	fprintf(stderr, fmt, va1, va2, va3, va4, va5, va6, va7, va8);
+	fprintf(stderr, "\n");
 	exit(1);
 }

@@ -51,6 +51,14 @@
 #define	EXIT_FAILURE	1
 #define	RAND_MAX	32767
 
+#define	STDIN_FILENO	0
+#define	STDOUT_FILENO	1
+#define	STDERR_FILENO	2
+#ifndef	CTRL
+#define	CTRL(c)		((c) & 037)
+#endif
+typedef	long	off_t;		/* not in Coherent's <sys/types.h> */
+
 #ifndef	SEEK_SET
 #define	SEEK_SET	0
 #define	SEEK_CUR	1

@@ -391,6 +391,11 @@ def main():
     res = '\n'.join(lines)
     res = fix_varargs(res)
     res = rename_local(res, src)
+    # cc1 dies ("no match, op=65") on a (void) cast of a pointer-valued
+    # call such as (void)strcpy(...); a discarded value needs no cast
+    res, n = re.subn(r'\(void\)\s*(?=[A-Za-z_*(])', '', res)
+    if n:
+        note(f'{n} (void) casts dropped (cc1 rejects them on pointer calls)')
     if '__P(' in res and '<c900.h>' not in res and 'c900.h' not in res:
         res = add_c900_include(res)
     open(sys.argv[2], 'w', encoding='latin1').write(res)

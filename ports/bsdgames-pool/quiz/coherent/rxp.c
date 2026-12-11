@@ -110,7 +110,7 @@ rxp__compile(s, first)
 	*rp++ = 0;
 	for (; *sp; ++sp) {
 		if (rp - rxpbuf >= RXP_LINE_SZ - 4) {
-			(void)snprintf(rxperr, sizeof(rxperr),
+			snprintf(rxperr, sizeof(rxperr),
 			    "regular expression too long %s", s);
 			return (FALSE);
 		}
@@ -152,7 +152,7 @@ rxp__compile(s, first)
 					*alt_ptr = rp - rxpbuf;
 				}
 				if (first) {
-					(void)snprintf(rxperr, sizeof(rxperr),
+					snprintf(rxperr, sizeof(rxperr),
 					    "unmatched alternator in regexp %s",
 					     s);
 					return (FALSE);
@@ -168,7 +168,7 @@ rxp__compile(s, first)
 		}
 	}
 	if (!first) {
-		(void)snprintf(rxperr, sizeof(rxperr),
+		snprintf(rxperr, sizeof(rxperr),
 		    "unmatched alternator in regexp %s", s);
 		return (FALSE);
 	}
