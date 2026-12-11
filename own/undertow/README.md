@@ -7,7 +7,7 @@ clockwork keepers to ring the bell that calls the boats in.
 
 ## Build (inside Coherent)
 
-    cc -O -i game.c render.c actor.c hud.c level.c data.c plat.c fill.s dda.s
+    cc -O -i game.c render.c actor.c hud.c level.c data.c plat.c fill.s dda.s blit.s
 
 or just `sh mk`.
 
@@ -33,8 +33,7 @@ segment. Run as root (it writes the screen through `/dev/mem`).
 - `fill.s` (hand-written Z8000) merges the two run lists that share a
   byte column and writes one byte per row. `render.c` keeps the same
   routine in C under `-DNOASM` for host builds.
-- The frame holds whole 128-byte screen rows, so `plat.c` sends it with
-  one `lseek` and one `write` to `/dev/mem` (physical 0x3E0000).
+- `blit.s` copies the view to the mapped bitmap, one LDIR a row.
 - `art/gen.py` writes `data.c` (textures, sprites, weapon, texts);
   `art/levels.py` checks the six maps (exit reachable, keys before
   locks) and writes `levels.inc`.
@@ -42,19 +41,19 @@ segment. Run as root (it writes the screen through `/dev/mem`).
 ## Cost per frame
 
 The view is 256x160 (`python3 art/setview.py 48 240` gives the old
-384x240; it rewrites `ray.h`, `dda.s` and `fill.s` together).
+384x240; it rewrites `ray.h`, `dda.s`, `fill.s` and `blit.s`
+together). The frame is drawn in memory and copied to the screen with
+one LDIR a row: Coherent maps the hi-res bitmap into every process as
+segments 0x3A/0x3B, so no `/dev/mem` write is needed.
+
 Estimated real Z8001 cycles a frame, from the cycle estimate in
 `tools/mzrun.pas` (Commodore_900_V3, `cyc` command; manual timing
 tables, no wait states):
 
-| view, detail      | cycles a frame | 6 MHz  | 10 MHz |
-|-------------------|---------------:|-------:|-------:|
-| 384x240, full     | 878K           | 6.8 fps| 11 fps |
-| 256x160, full     | 568K           | 10.6   | 17.6   |
-| 256x160, low      | 400K           | 15.0   | 25.0   |
-
-About 145K of each frame is the kernel copying the frame to the
-screen through `/dev/mem`; a program under Coherent can't avoid it.
+| view, detail      | cycles a frame | 6 MHz   | 10 MHz |
+|-------------------|---------------:|--------:|-------:|
+| 256x160, full     | 496K           | 12 fps  | 20 fps |
+| 256x160, low      | 319K           | 19 fps  | 31 fps |
 
 Coherent cc conventions this code relies on: int is 16 bits, pointers
 are 32-bit segmented, only `register` locals live in registers

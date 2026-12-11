@@ -1,1 +1,1 @@
-cc -O -i game.c render.c actor.c hud.c level.c data.c plat.c fill.s dda.s
+cc -O -i game.c render.c actor.c hud.c level.c data.c plat.c fill.s dda.s blit.s

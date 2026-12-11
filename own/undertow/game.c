@@ -311,7 +311,7 @@ char **t;
 	bigtext(VH >= 200 ? 24 : 4, t[0]);
 	for (y = VH >= 200 ? 64 : 26; *++t && y + 8 <= VH; y += VH >= 200 ? 14 : 11)
 		smalltext(y, *t);
-	plblit();
+	plblitw();
 	for (;;) {
 		k = pollkey();
 		if (k == ' ' || k == 'q') {

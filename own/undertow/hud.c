@@ -9,11 +9,9 @@
 #define HROWS	20
 #define HUD_Y	(SCR_Y + VH + 12)	/* status bar */
 #define MSG_Y	(SCR_Y - 32)		/* message line */
-#define FB_BASE 0x3E0000L
 
 long lseek();
 int write();
-extern int memfd;
 extern char *hudword[];		/* data.c: labels for the status bar */
 
 static unsigned char hbuf[HROWS][VWB];	/* the view's width only */
@@ -57,13 +55,9 @@ static putrows(y)
 int y;
 {
 	int i;
-	long off;
 
-	off = FB_BASE + (long)y * FBP + SCR_X;
-	for (i = 0; i < HROWS; i++, off += FBP) {
-		lseek(memfd, off, 0);
-		write(memfd, hbuf[i], VWB);
-	}
+	for (i = 0; i < HROWS; i++)
+		plrow(y + i, SCR_X, hbuf[i], VWB);
 }
 
 static char *num(n, s)

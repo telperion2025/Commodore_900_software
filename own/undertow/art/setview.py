@@ -9,8 +9,8 @@ nray = vwb * 2
 assert nray * 20 < 32768
 vals = {'NRAY': nray, 'VH': vh, 'VMID': vh // 2, 'HMAX': 4 * vh,
         'HSCALE': 74240 * vwb // 48, 'VWB': vwb, 'SCR_X': (128 - vwb) // 2,
-        'FBBACK': vh * 128 - 1}
-for f in ('dda.s', 'fill.s'):
+        'FBBACK': vh * 128 - 1, 'VWBW': vwb // 2, 'FBW': vh * 64}
+for f in ('dda.s', 'fill.s', 'blit.s'):
     s = open(f).read()
     for k, v in vals.items():
         s = re.sub(r'(?m)^%s\t= \d+$' % k, '%s\t= %d' % (k, v), s)
