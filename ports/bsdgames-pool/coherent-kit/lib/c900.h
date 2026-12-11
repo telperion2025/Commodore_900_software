@@ -59,6 +59,9 @@
 #endif
 typedef	long	off_t;
 typedef	int	pid_t;
+typedef	int	sig_atomic_t;
+typedef	int	uid_t;
+typedef	int	gid_t;
 #define	vfork	fork		/* Coherent: fork only */
 #define	_exit	exit		/* not in Coherent's <sys/types.h> */
 

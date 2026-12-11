@@ -257,7 +257,7 @@ def lint_pass(files):
                 if len(sigs) >= 3 and sigs[-3].v == '(' and sigs[-2].v == 'sig_t' and t.v == ')':
                     err(f, line, '(sig_t) cast: Coherent sig_t is unsigned, not a handler pointer')
             if t.k == 'pp':
-                s = t.v.strip()
+                s = re.sub(r'/\*.*?\*/', ' ', t.v, flags=re.S).strip()
                 if re.match(r'#\s*elif\b', s):
                     err(f, line, '#elif (cc: illegal control line)')
                 if re.search(r'\bdefined\b', s) and re.match(r'#\s*(el)?if\b', s):
@@ -351,7 +351,11 @@ def main():
         raise SystemExit(__doc__)
     gcc_pass(files, incs)
     ast_pass(files, incs)
-    lint_pass(files)
+    # the token lint also reads the program's own headers
+    hdrs = sorted({os.path.join(os.path.dirname(os.path.abspath(f)), h)
+                   for f in files for h in os.listdir(os.path.dirname(os.path.abspath(f)))
+                   if h.endswith('.h') and h not in ('c900.h', 'curses.h')})
+    lint_pass(files + [h for h in hdrs if h not in files])
     link_pass(files, incs, is_lib)
     for w in warnings:
         print(w)
