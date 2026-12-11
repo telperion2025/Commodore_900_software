@@ -1,31 +1,44 @@
-: Coherent cc dialect probe. Writes probe.log in the current directory.
+: Coherent cc dialect probe, round 2. Writes probe.log here.
 L=probe.log
 echo "== probe start" >$L
-for f in p*.c
+for f in fp.c ifs.c
 do
 	if cc -c $f >out.tmp 2>&1
 	then echo "$f OK" >>$L
 	else echo "$f FAIL" >>$L
 	fi
-	sed -n '1,6p' out.tmp >>$L
+	cat out.tmp >>$L
 done
 echo "== runtime" >>$L
-cc rt.c >>$L 2>&1
+rm -f l.out
+cc rt.c ext.c >out.tmp 2>&1
+echo "cc status $?" >>$L
+cat out.tmp >>$L
+ls -l l.out >>$L 2>&1
 ./l.out >>$L 2>&1
-echo "== ar + -l" >>$L
+echo "run status $?" >>$L
+echo "== -l from /usr/lib" >>$L
 cc -c libt.c >>$L 2>&1
 ar rc libpt.a libt.o >>$L 2>&1
 ranlib libpt.a >>$L 2>&1
-cc lmain.c libpt.a >>$L 2>&1 && ./l.out >>$L 2>&1
-echo "== -I option" >>$L
-mkdir inc
-echo "int incval = 7;" >inc/iv.h
-echo "#include <iv.h>" >ip.c
-cc -c -Iinc ip.c >>$L 2>&1 && echo "-I OK" >>$L
-echo "== -lpt via -L" >>$L
-cc lmain.c -L. -lpt >>$L 2>&1 && echo "-L/-l OK" >>$L
+cp libpt.a /usr/lib/libpt.a
+rm -f l.out
+cc lmain.c -lpt >>$L 2>&1
+./l.out >>$L 2>&1
 echo "== make" >>$L
-make >>$L 2>&1 && ./mtest >>$L 2>&1
-echo "== tools" >>$L
-ls -l /bin/yacc /bin/lex /bin/make /bin/ar /bin/ranlib /lib /usr/lib >>$L 2>&1
+cat /usr/lib/makemacros /usr/lib/makeactions >>$L
+make >>$L 2>&1
+./mtest >>$L 2>&1
+echo "== sh features" >>$L
+for g in a b; do echo "loop $g" >>$L; done
+x=abc
+case $x in a*) echo "case ok" >>$L;; esac
+test -f rt.c && echo "test ok" >>$L
+echo "== terminal" >>$L
+echo "TERM=$TERM" >>$L
+ls -l /etc/termcap /dev/console /dev/tty >>$L 2>&1
+stty >>$L 2>&1
+echo "== vt" >>$L
+cc vt.c >>$L 2>&1
+mv l.out vt
 echo "== probe end" >>$L
