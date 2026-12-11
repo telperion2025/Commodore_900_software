@@ -24,6 +24,7 @@ void plsync();
 
 int px, py, pz, pa, ps;
 extern int plmode;
+extern int wdbgon;
 
 #define MOVE    24
 #define TURN    32
@@ -148,6 +149,10 @@ char *argv[];
 	pa = pa0;
 	ps = ps0;
 	pz = sfloor[ps] + EYE;
+	if (mode == 'x') {              /* play, printing every wall */
+		wdbgon = 1;
+		mode = 'p';
+	}
 	plinit(mode == 'p');
 	plclr();
 	if (mode != 'p') {

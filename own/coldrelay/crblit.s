@@ -864,6 +864,10 @@ TL9:
 TH9:
 	ld	wca_, r10
 	ld	wcb_, r11
+	test	wdbgon_
+	jr	eq, WD1
+	calr	wdbg_
+WD1:
 	calr	wcol_
 /	queue the sector behind a portal
 	ld	r0, wn_

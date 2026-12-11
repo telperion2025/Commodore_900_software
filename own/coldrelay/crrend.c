@@ -13,6 +13,7 @@
  * screen x with 8 fraction bits: the projected top and bottom edges
  * of a wall are straight lines, and 1/z is linear in screen x.
  */
+#include <stdio.h>
 #include "cr.h"
 
 int scrbuf[VW * VH / 2];
@@ -86,6 +87,20 @@ int wca, wcb, wn, wlt, we1, we2, wsh, wedg;   /* not wxa/wxb: wall() has paramet
 int wpmsk, wprev, wseam, wtle, wthe;
 long wp1, wst;                  /* wall_'s scratch (crblit.s) */
 int wz, wdx, wt;
+
+/* debug (coldrelay x): each wall's parameter block, as wcol gets it,
+   so the C900's wall_ can be diffed against the host's wall() */
+int wdbgon;
+void
+wdbg()
+{
+	printf("W %d %d %d %d %d %d | %ld %ld %ld %ld %ld %ld %ld %ld %ld %ld",
+	    wca, wcb, wn, wlt, we1, we2, wyc, wycs, wyf, wyfs,
+	    wnyc, wnycs, wnyf, wnyfs, wiz, wizs);
+	printf(" | %d %ld %ld | %d %ld %ld | %d %ld %ld\n", wpmsk,
+	    wpmsk ? wuz : 0L, wpmsk ? wuzs : 0L, wtle, wtle ? wtl : 0L,
+	    wtle ? wtls : 0L, wthe, wthe ? wth : 0L, wthe ? wths : 0L);
+}
 char *wtab, *wtabc, *wtabf;
 void wcol();
 
@@ -474,6 +489,8 @@ int *qtail;
 	wlt = lt;
 	we1 = sx1 >= 0 && sx1 < vw ? (int)sx1 : -1;
 	we2 = sx2 - 1 >= 0 && sx2 - 1 < vw ? (int)(sx2 - 1) : -1;
+	if (wdbgon)
+		wdbg();
 	wcol();
 	if (n >= 0 && *qtail < MAXQ) {
 		qsec[*qtail] = n;
