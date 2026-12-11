@@ -185,22 +185,36 @@ int s;
 static long tx1, tz1, tx2, tz2;
 static long vsn, vcs;   /* view sine and cosine, Q14, set per frame */
 
+/* view-space vertices, transformed once per frame: most vertices end
+   two walls, and portal walls are seen from both sides */
+#define MAXVERT 256
+static int vfr[MAXVERT], fno;
+static long vtz[MAXVERT], vtx[MAXVERT];
+
 static void
 xform(a, b)
 int a, b;
 {
-	register long dx, dy, cs, sn;
+	register long dx, dy;
 
-	sn = vsn;
-	cs = vcs;
-	dx = vx[a] - px;
-	dy = vy[a] - py;
-	tz1 = (dx * cs + dy * sn) >> 14;
-	tx1 = (dx * sn - dy * cs) >> 14;
-	dx = vx[b] - px;
-	dy = vy[b] - py;
-	tz2 = (dx * cs + dy * sn) >> 14;
-	tx2 = (dx * sn - dy * cs) >> 14;
+	if (vfr[a] != fno) {
+		vfr[a] = fno;
+		dx = vx[a] - px;
+		dy = vy[a] - py;
+		vtz[a] = (dx * vcs + dy * vsn) >> 14;
+		vtx[a] = (dx * vsn - dy * vcs) >> 14;
+	}
+	if (vfr[b] != fno) {
+		vfr[b] = fno;
+		dx = vx[b] - px;
+		dy = vy[b] - py;
+		vtz[b] = (dx * vcs + dy * vsn) >> 14;
+		vtx[b] = (dx * vsn - dy * vcs) >> 14;
+	}
+	tz1 = vtz[a];
+	tx1 = vtx[a];
+	tz2 = vtz[b];
+	tx2 = vtx[b];
 }
 
 /* clip the wall to z >= NEARZ; 0 if nothing is left. u1/u2 are the
@@ -228,13 +242,26 @@ int len;
 	return 1;
 }
 
-/* a quantity linear in screen x, 8 fraction bits */
-static long
+/* a quantity linear in screen x, 8 fraction bits; and a long divide.
+   lstep_ and ldv_ in crblit.s use the Z8000's 16-bit DIV (about 107
+   cycles) when the quotient fits, DIVL (about 744) only when not. */
+#ifdef HOST
+long
 lstep(q1, q2, dxw)
 long q1, q2, dxw;
 {
 	return ((q2 - q1) << 8) / dxw;
 }
+
+long
+ldv(n, d)
+long n, d;
+{
+	return n / d;
+}
+#endif
+long lstep();
+long ldv();
 
 #ifdef HOST
 /*
@@ -362,8 +389,8 @@ int *qtail;
 	/* one divide per end: r = foc / z with 12 fraction bits; every
 	   projection is then a multiply (DIVL costs the Z8000 about 744
 	   cycles, MULTL about 282) */
-	r1 = (foc << 12) / tz1;
-	r2 = (foc << 12) / tz2;
+	r1 = ldv(foc << 12, tz1);
+	r2 = ldv(foc << 12, tz2);
 	sx1 = hw + lclamp((tx1 * r1) >> 12);
 	sx2 = hw + lclamp((tx2 * r2) >> 12);
 	if (sx1 >= sx2)
@@ -405,7 +432,7 @@ int *qtail;
 	wpmsk = -(spanel[s] << 2);
 	if (wpmsk) {
 		wuz = (u1 << 2) * (r1 >> 2);
-		wuzs = ((u2 << 2) * (r2 >> 2) - wuz) / dxw;
+		wuzs = ldv((u2 << 2) * (r2 >> 2) - wuz, dxw);
 		wuz += wuzs * t;
 	}
 	/* trim lines: strl above the floor, strh below the ceiling */
@@ -451,6 +478,11 @@ render()
 	for (x = 0; x < vw; x++) {
 		ytop[x] = 0;
 		ybot[x] = vh - 1;
+	}
+	if (++fno == 0) {               /* wrapped: no stale matches */
+		for (x = 0; x < MAXVERT; x++)
+			vfr[x] = 0;
+		fno = 1;
 	}
 	vsn = sintab[pa];
 	vcs = sintab[(pa + ANG / 4) & AMASK];

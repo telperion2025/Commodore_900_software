@@ -495,3 +495,43 @@ FT8:
 	pop	r6, (rr14)
 FT9:
 	ret	un
+
+/	lstep(q1, q2, dxw) = ((q2 - q1) << 8) / dxw and ldv(n, d) = n / d,
+/	longs, d > 0 (C references in crrend.c under HOST). The 32/16 DIV
+/	when the quotient fits in 16 bits, else the 64/32 DIVL; both
+/	truncate toward zero as C does.
+	.globl	lstep_
+lstep_:
+	ldl	rr2, rr14(8)
+	ldl	rr4, rr14(4)
+	subl	rr2, rr4
+	slal	rr2, $8
+	ldl	rr4, rr14(12)
+	jr	un, LDV
+	.globl	ldv_
+ldv_:
+	ldl	rr2, rr14(4)
+	ldl	rr4, rr14(8)
+LDV:
+	test	r4
+	jr	ne, LD2
+	test	r5
+	jr	mi, LD2
+	ldl	rr0, rr2
+	test	r0
+	jr	pl, LD1
+	subl	rr0, rr0
+	subl	rr0, rr2
+LD1:
+	sral	rr0, $15
+	cpl	rr0, rr4
+	jr	ge, LD2
+	div	rr2, r5
+	ld	r1, r3
+	exts	rr0
+	ret	un
+LD2:
+	extsl	rq0
+	divl	rr0, rr4
+	ldl	rr0, rr2
+	ret	un
