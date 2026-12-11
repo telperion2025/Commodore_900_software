@@ -2,7 +2,8 @@ name: ports-build
 
 # Host-side compile gate for the Coherent ports: every ports/*/coherent/*.c
 # must compile under gcc -std=gnu89 (approximates Coherent's K&R cc; it is
-# a dialect gate, not a Coherent build - that happens in-emulator on the
+# a dialect gate, not a Coherent build (tools/host-include stands in for
+# Coherent headers glibc lacks, e.g. sgtty.h) - that happens in-emulator on the
 # Commodore_900_P reference emulator). The Actions log API is not reachable
 # from the dev sandbox, so the workflow ships its own log to a
 # ports-ci-log-<run> branch (the mkcoherent trick).
@@ -30,7 +31,7 @@ jobs:
             fail=0
             for f in $(find ports -path '*/coherent/*.c' | sort); do
               echo "== $f"
-              gcc -std=gnu89 -pedantic -Wall -Werror -c -o /tmp/port.o "$f" || fail=1
+              gcc -std=gnu89 -pedantic -Wall -Werror -I tools/host-include -c -o /tmp/port.o "$f" || fail=1
             done
             echo "gate result: $fail"
             exit $fail
