@@ -14,7 +14,8 @@
  */
 #include "cr.h"
 
-char scr[VW * VH];
+int scrbuf[VW * VH / 2];
+char *scr = (char *)scrbuf;
 int ytop[VW], ybot[VW];
 
 static int qsec[MAXQ], qxa[MAXQ], qxb[MAXQ];

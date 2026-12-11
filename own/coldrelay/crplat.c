@@ -40,9 +40,13 @@ static int rawon;
 static struct sgttyb sgsave;
 #endif
 
-/* 4x4 ordered dither: comb[r][(a << 5) | b] is output byte row r of
-   the logical pixel pair (a, b), a in the high nibble */
-static char comb[4][32 * NSHADE];
+/* 4x4 ordered dither: comb[r][k] is output byte row r of the logical
+   pixel pair (a, b), a in the high nibble, where k is the pair read
+   as one 16-bit word straight out of the shade buffer (a * 256 + b on
+   the big-endian Z8000; the table is built through the same read, so
+   the host preview gets its own byte order right) */
+#define NCOMB   (16 * 256 + 17)
+static char comb[4][NCOMB];
 static char band[BAND][FB_PITCH];
 
 static int bayer[4][4] = {
@@ -72,14 +76,18 @@ plinit(raw)
 int raw;
 {
 	int r, a, b, y;
+	short pair;
 #ifndef HOST
 	struct sgttyb sg;
 #endif
 
 	for (r = 0; r < 4; r++)
 		for (a = 0; a < NSHADE; a++)
-			for (b = 0; b < NSHADE; b++)
-				comb[r][(a << 5) | b] = (nib(a, r) << 4) | nib(b, r);
+			for (b = 0; b < NSHADE; b++) {
+				((char *)&pair)[0] = a;
+				((char *)&pair)[1] = b;
+				comb[r][pair] = (nib(a, r) << 4) | nib(b, r);
+			}
 	/* the band's side margins: a thin frame line either side */
 	for (y = 0; y < BAND; y++) {
 		for (a = 0; a < FB_PITCH; a++)
@@ -127,7 +135,8 @@ int y, n;
 void
 plblit()
 {
-	register char *s, *o;
+	register short *s;
+	register char *o;
 	register int i, k;
 	char *c0, *c1, *c2, *c3;
 	int ly, oy;
@@ -138,12 +147,11 @@ plblit()
 	c3 = comb[3];
 	oy = 0;
 	for (ly = 0; ly < VH; ly++) {
-		s = scr + (ly << 7);
+		s = (short *)(scr + (ly << 7));
 		o = band[oy] + OUT_X / 8;
 		if (plmode & 1)
 		for (i = 0; i < OUT_W / 8; i++) {
-			k = (s[0] << 5) | s[1];
-			s += 2;
+			k = *s++;
 			o[0] = c0[k];
 			o[FB_PITCH] = c1[k];
 			o[2 * FB_PITCH] = c2[k];
