@@ -6,6 +6,7 @@
 OBJS = compat.o curses.o
 
 all: hdrs libc900.a
+	echo libc900 ready
 
 hdrs:
 	cp c900.h curses.h /usr/include

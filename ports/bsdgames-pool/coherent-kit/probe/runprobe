@@ -1,73 +1,26 @@
-: Coherent cc dialect probe, round 2. Writes probe.log here.
+: Coherent probe round 5. Writes probe.log here.
 L=probe.log
 echo "== probe start" >$L
-for f in fp.c ifs.c
+for p in sl fl sz tt
 do
-	if cc -c $f >out.tmp 2>&1
-	then echo "$f OK" >>$L
-	else echo "$f FAIL" >>$L
-	fi
-	cat out.tmp >>$L
+	cc $p.c >>$L 2>&1
+	echo "cc $p status $?" >>$L
+	mv l.out $p
 done
-echo "== runtime" >>$L
-rm -f l.out
-cc rt.c ext.c >out.tmp 2>&1
-echo "cc status $?" >>$L
-cat out.tmp >>$L
-ls -l l.out >>$L 2>&1
-./l.out >>$L 2>&1
-echo "run status $?" >>$L
-echo "== -l from /usr/lib" >>$L
-cc -c libt.c >>$L 2>&1
-ar rc libpt.a libt.o >>$L 2>&1
-ranlib libpt.a >>$L 2>&1
-cp libpt.a /usr/lib/libpt.a
-rm -f l.out
-cc lmain.c -lpt >>$L 2>&1
-./l.out >>$L 2>&1
-echo "== make" >>$L
-cat /usr/lib/makemacros /usr/lib/makeactions >>$L
-make >>$L 2>&1
-./mtest >>$L 2>&1
-echo "== sh features" >>$L
-for g in a b; do echo "loop $g" >>$L; done
-x=abc
-case $x in
-a*)
-	echo "case ok" >>$L
-	;;
-esac
-test -f rt.c && echo "test ok" >>$L
-echo "== terminal" >>$L
-echo "TERM=$TERM" >>$L
-ls -l /etc/termcap /dev/console /dev/tty >>$L 2>&1
-stty >>$L 2>&1
-echo "== pass-through" >>$L
-cc pt.c >>$L 2>&1 && ./l.out >>$L 2>&1
-echo "== libc900" >>$L
-cd ../lib
-cp c900.h curses.h /usr/include
-cc -c -O compat.c >>../probe/$L 2>&1
-echo "compat status $?" >>../probe/$L
-cc -c -O curses.c >>../probe/$L 2>&1
-echo "curses status $?" >>../probe/$L
-ar rc libc900.a compat.o curses.o >>../probe/$L 2>&1
-ranlib libc900.a >>../probe/$L 2>&1
-cp libc900.a /usr/lib/libc900.a
-cp c900.h curses.h /usr/include
-ls -l libc900.a compat.o curses.o >>../probe/$L 2>&1
-cd ../probe
-cc cur.c -lc900 >>$L 2>&1
-mv l.out cur
-ls -l cur >>$L 2>&1
-echo "== float" >>$L
-cc fl.c >>$L 2>&1 && ./l.out >>$L 2>&1
-echo "float status $?" >>$L
-cc fl.c -lm >>$L 2>&1 && ./l.out >>$L 2>&1
-echo "float -lm status $?" >>$L
-echo "== vt" >>$L
-cc vt.c >>$L 2>&1
-mv l.out vt
-cc vt2.c >>$L 2>&1
-mv l.out vt2
+for a in x s a e
+do
+	./sl $a >>$L 2>&1
+	echo "sl $a status $?" >>$L
+done
+./fl >>$L 2>&1
+echo "fl status $?" >>$L
+./fl x >>$L 2>&1
+echo "fl x status $?" >>$L
+cc -f fl.c >>$L 2>&1
+echo "cc -f status $?" >>$L
+./l.out x >>$L 2>&1
+echo "fl -f x status $?" >>$L
+./sz >>$L 2>&1
+./tt >>$L 2>&1
+./tt </dev/console >>$L 2>&1
 echo "== probe end" >>$L

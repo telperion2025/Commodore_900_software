@@ -525,3 +525,23 @@ warnx(fmt, a, b, c, d, e, f)
 {
 	verr(0, fmt, a, b, c, d, e, f);
 }
+
+/* snprintf without varargs: eight argument words, as printw does */
+int
+snprintf(buf, n, fmt, a, b, c, d, e, f, g, h)
+	char *buf;
+	int n;
+	char *fmt;
+	int a, b, c, d, e, f, g, h;
+{
+	char tmp[512];
+	int len;
+
+	sprintf(tmp, fmt, a, b, c, d, e, f, g, h);
+	len = strlen(tmp);
+	if (n > 0) {
+		strncpy(buf, tmp, n - 1);
+		buf[n - 1] = '\0';
+	}
+	return (len);
+}

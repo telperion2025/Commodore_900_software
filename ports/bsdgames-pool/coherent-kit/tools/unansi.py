@@ -56,6 +56,9 @@ ATTR_CALLS = ['__printflike', '__scanflike', '__FBSDID', '__RCSID',
               '__format_arg', '__section', '__nonnull']
 
 report = []
+VA_WORDS = ['va1', 'va2', 'va3', 'va4', 'va5', 'va6', 'va7', 'va8']
+VARIADIC = set()
+RENAME = {'err': 'g_err', 'errx': 'g_errx', 'warn': 'g_warn', 'warnx': 'g_warnx'}
 
 def note(msg):
     report.append(msg)
@@ -240,8 +243,10 @@ def convert(src, path='?'):
                 if is_typed_list(inner, typedefs):
                     inner_txt = convert_nested(inner, typedefs)
                     if '...' in inner_txt:
-                        note(f'{path}: variadic prototype for {pv.v if is_name else "(fn ptr)"}'
-                             ' - needs a K&R rewrite')
+                        # the definition takes eight int words: no prototype
+                        out.append(T('x', '()'))
+                        i = e + 1
+                        continue
                     out.append(T('x', ' __P((' + inner_txt + '))'))
                     i = e + 1
                     continue
@@ -274,8 +279,11 @@ def kr_definition(inner, path, fname):
     for p in params:
         ptxt = text(p).strip()
         if ptxt == '...':
-            note(f'{path}: variadic definition {fname}() - rewrite by hand')
-            names.append('/* ... */')
+            # K&R pass-through: up to eight argument words (Coherent cc
+            # passes every argument on the stack, pinned by the probe)
+            names.extend(VA_WORDS)
+            decls.append('\n\tint ' + ', '.join(VA_WORDS) + ';')
+            VARIADIC.add(fname)
             continue
         n = param_name(p)
         if n is None:
@@ -319,6 +327,41 @@ def pp_line(line):
         return '/* ' + s + ' */'
     return line
 
+VA = ', '.join(VA_WORDS)
+
+def fix_varargs(res):
+    if 'va_' not in res:
+        return res
+    res = re.sub(r'^[ \t]*va_list[ \t]+\w+[ \t]*;[ \t]*\n', '', res, flags=re.M)
+    res = re.sub(r'^[ \t]*va_(start|end)[ \t]*\([^;]*\)[ \t]*;[ \t]*\n', '', res, flags=re.M)
+    subs = [(r'\bvfprintf\s*\(([^,]+),\s*([^,]+),\s*\w+\s*\)', r'fprintf(\1, \2, ' + VA + ')'),
+            (r'\bvprintf\s*\(([^,]+),\s*\w+\s*\)', r'printf(\1, ' + VA + ')'),
+            (r'\bvsprintf\s*\(([^,]+),\s*([^,]+),\s*\w+\s*\)', r'sprintf(\1, \2, ' + VA + ')'),
+            (r'\bvsnprintf\s*\(([^,]+),\s*([^,]+),\s*([^,]+),\s*\w+\s*\)', r'snprintf(\1, \2, \3, ' + VA + ')'),
+            (r'\bvw_printw\s*\(([^,]+),\s*([^,]+),\s*\w+\s*\)', r'wprintw(\1, \2, ' + VA + ')'),
+            (r'\bvwprintw\s*\(([^,]+),\s*([^,]+),\s*\w+\s*\)', r'wprintw(\1, \2, ' + VA + ')'),
+            (r'\bvwarnx\s*\(([^,]+),\s*\w+\s*\)', r'warnx(\1, ' + VA + ')'),
+            (r'\bvwarn\s*\(([^,]+),\s*\w+\s*\)', r'warn(\1, ' + VA + ')'),
+            (r'\bverrx\s*\(([^,]+),\s*([^,]+),\s*\w+\s*\)', r'errx(\1, \2, ' + VA + ')'),
+            (r'\bverr\s*\(([^,]+),\s*([^,]+),\s*\w+\s*\)', r'err(\1, \2, ' + VA + ')')]
+    for a, b in subs:
+        res = re.sub(a, b, res)
+    if re.search(r'\bva_(arg|list|start)\b', res):
+        note('va_arg/va_list left over: rewrite by hand')
+    return res
+
+def rename_local(res, src):
+    for old, new in RENAME.items():
+        if re.search(r'^' + old + r'\s*\(', src, flags=re.M):
+            res = re.sub(r'\b' + old + r'\b(?=\s*\()', new, res)
+            note(f'local {old}() renamed {new}() (libc900 has its own)')
+    return res
+
+def add_c900_include(res):
+    m = re.search(r'^#', res, flags=re.M)
+    pos = m.start() if m else 0
+    return res[:pos] + '#include <c900.h>\n' + res[pos:]
+
 def main():
     src = open(sys.argv[1], encoding='latin1').read()
     res = convert(src, sys.argv[1])
@@ -332,6 +375,10 @@ def main():
             seen = True
         lines.append(ln)
     res = '\n'.join(lines)
+    res = fix_varargs(res)
+    res = rename_local(res, src)
+    if '__P(' in res and '<c900.h>' not in res and 'c900.h' not in res:
+        res = add_c900_include(res)
     open(sys.argv[2], 'w', encoding='latin1').write(res)
     for r in report:
         print(r, file=sys.stderr)

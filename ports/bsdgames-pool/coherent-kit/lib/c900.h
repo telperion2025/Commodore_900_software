@@ -18,6 +18,7 @@
 
 #include <stdio.h>
 #include <ctype.h>
+#include <sys/types.h>	/* size_t and time_t are long on Coherent */
 
 /* C900_KR: the host gate's view of the code exactly as Coherent cc sees it */
 #ifdef __STDC__
@@ -74,6 +75,10 @@
 #define	UCHAR_MAX	255
 
 typedef	int	bool;
+typedef	unsigned char	u_char;
+typedef	unsigned short	u_short;
+typedef	unsigned int	u_int;
+typedef	unsigned long	u_long;
 #define	true	1
 #define	false	0
 #define	TRUE	1
@@ -158,6 +163,10 @@ void	perror __P((char *));
 void	rewind __P((FILE *));
 char	*crypt __P((char *, char *));
 char	*getpass __P((char *));
+int	pclose __P((FILE *));
+char	*malloc __P((unsigned));
+char	*calloc __P((unsigned, unsigned));
+char	*realloc __P((char *, unsigned));
 
 /* libc900 (compat.c) */
 char	*strchr __P((char *, int));
@@ -202,6 +211,7 @@ void	err __P((int, char *, ...));
 void	errx __P((int, char *, ...));
 void	warn __P((char *, ...));
 void	warnx __P((char *, ...));
+int	snprintf __P((char *, int, char *, ...));
 #endif
 
 extern	int	errno;
