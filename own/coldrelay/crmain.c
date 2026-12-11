@@ -139,6 +139,7 @@ char *argv[];
 
 	mode = argc > 1 ? argv[1][0] : 'p';
 	n = argc > 2 ? atoi(argv[2]) : 32;
+	sinit();
 	vsize(argc > 3 ? atoi(argv[3]) : 0);
 	if (n < 1)
 		n = 1;
