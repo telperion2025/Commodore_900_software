@@ -2473,7 +2473,7 @@ int (*fntab[])() = {
 	upents, upspawn, upfire, upbul, shoot, lob, upplayer, scroll, trickle,
 	drawall, upexp, hiload, hisave, waitkey, nament, title, clrstage,
 	stagein, dokey, autop, play, banners, pfsync, render, game, dblit,
-	trow, frow
+	trow, frow, sprows
 };
 char *fnname[] = {
 	"rnd", "rn", "iabs", "fbwrite", "fbclear", "pinit", "pdone", "getkey",
