@@ -1,0 +1,31 @@
+: Coherent cc dialect probe. Writes probe.log in the current directory.
+L=probe.log
+echo "== probe start" >$L
+for f in p*.c
+do
+	if cc -c $f >out.tmp 2>&1
+	then echo "$f OK" >>$L
+	else echo "$f FAIL" >>$L
+	fi
+	sed -n '1,6p' out.tmp >>$L
+done
+echo "== runtime" >>$L
+cc rt.c >>$L 2>&1
+./l.out >>$L 2>&1
+echo "== ar + -l" >>$L
+cc -c libt.c >>$L 2>&1
+ar rc libpt.a libt.o >>$L 2>&1
+ranlib libpt.a >>$L 2>&1
+cc lmain.c libpt.a >>$L 2>&1 && ./l.out >>$L 2>&1
+echo "== -I option" >>$L
+mkdir inc
+echo "int incval = 7;" >inc/iv.h
+echo "#include <iv.h>" >ip.c
+cc -c -Iinc ip.c >>$L 2>&1 && echo "-I OK" >>$L
+echo "== -lpt via -L" >>$L
+cc lmain.c -L. -lpt >>$L 2>&1 && echo "-L/-l OK" >>$L
+echo "== make" >>$L
+make >>$L 2>&1 && ./mtest >>$L 2>&1
+echo "== tools" >>$L
+ls -l /bin/yacc /bin/lex /bin/make /bin/ar /bin/ranlib /lib /usr/lib >>$L 2>&1
+echo "== probe end" >>$L
