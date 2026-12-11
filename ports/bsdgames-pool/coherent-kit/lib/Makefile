@@ -5,8 +5,12 @@
 
 OBJS = compat.o curses.o
 
-all: hdrs libc900.a
+all: hdrs libc900.a tmo
 	echo libc900 ready
+
+tmo: tmo.c
+	cc -O tmo.c
+	mv l.out tmo
 
 hdrs:
 	cp c900.h curses.h /usr/include
@@ -21,6 +25,7 @@ curses.o: curses.c curses.h c900.h
 
 install: all
 	cp libc900.a /usr/lib/libc900.a
+	cp tmo /bin/tmo
 
 clean:
-	rm -f $(OBJS) libc900.a
+	rm -f $(OBJS) libc900.a tmo l.out

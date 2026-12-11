@@ -235,6 +235,9 @@ def _expr(n):
 def lint_pass(files):
     for f in files:
         src = open(f, encoding='latin1').read()
+        for m in re.finditer(r'\b(lseek|fseek)\s*\([^,;]+,\s*([A-Za-z_][\w>.-]*)\s*\*\s*sizeof', src):
+            err(f, src.count('\n', 0, m.start()) + 1,
+                f'{m.group(1)}() offset {m.group(2)} * sizeof is an int on Coherent: cast to (long)')
         toks = unansi.lex(src)
         line = 1
         last_sig = None

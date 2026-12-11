@@ -57,7 +57,10 @@
 #ifndef	CTRL
 #define	CTRL(c)		((c) & 037)
 #endif
-typedef	long	off_t;		/* not in Coherent's <sys/types.h> */
+typedef	long	off_t;
+typedef	int	pid_t;
+#define	vfork	fork		/* Coherent: fork only */
+#define	_exit	exit		/* not in Coherent's <sys/types.h> */
 
 #ifndef	SEEK_SET
 #define	SEEK_SET	0
@@ -209,6 +212,9 @@ void	setprogname __P((char *));
 int	gethostname __P((char *, int));
 int	usleep __P((long));
 int	ftime();
+int	stat();
+void	setpwent();		/* <sys/stat.h> declares only the struct */
+int	fstat();
 int	setjmp();	/* <setjmp.h> declares only jmp_buf */
 void	longjmp();
 char	*fgetln __P((FILE *, int *));

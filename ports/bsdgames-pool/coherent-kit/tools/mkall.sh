@@ -16,7 +16,7 @@ do
 	echo "$g make $s install $?" >>$R
 	if test -f smoke.sh
 	then
-		sh smoke.sh >smoke.log 2>&1
+		tmo 300 sh smoke.sh >smoke.log 2>&1
 		echo "$g smoke $?" >>$R
 	fi
 done

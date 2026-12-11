@@ -24,7 +24,7 @@ porter's job and the dialect gate's.
 
 usage: unansi.py IN.c OUT.c   (prints a report on stderr)
 """
-import re, sys
+import os, re, sys
 
 KEEP_INCLUDES = {'stdio.h', 'ctype.h', 'signal.h', 'setjmp.h', 'math.h',
                  'errno.h', 'pwd.h', 'sgtty.h', 'sys/types.h', 'sys/stat.h',
@@ -148,8 +148,11 @@ def param_name(p):
     return name
 
 # ------------------------------------------------------------ converter
-def convert(src, path='?'):
-    toks = lex(src)
+SYS_TYPEDEFS = {'FILE', 'WINDOW', 'size_t', 'ssize_t', 'pid_t', 'time_t', 'off_t',
+                'bool', 'u_char', 'u_short', 'u_int', 'u_long', 'uid_t', 'gid_t',
+                'mode_t', 'chtype', 'jmp_buf', 'sig_t', 'dev_t', 'ino_t'}
+
+def collect_typedefs(toks):
     typedefs = set()
     for k, t in enumerate(toks):
         if t.k == 'id' and t.v == 'typedef':
@@ -163,6 +166,15 @@ def convert(src, path='?'):
                 if d == 0 and v.k == 'punct' and v.v == ';': break
                 j += 1
             if last: typedefs.add(last)
+        elif t.k == 'pp':
+            # #define CARD short: a type alias the parser must know
+            m = re.match(r'#\s*define\s+(\w+)\s+((unsigned|signed)\s+)?(char|short|int|long)\s*$', t.v.strip())
+            if m: typedefs.add(m.group(1))
+    return typedefs
+
+def convert(src, path='?', extra_typedefs=()):
+    toks = lex(src)
+    typedefs = collect_typedefs(toks) | set(extra_typedefs) | SYS_TYPEDEFS
 
     # pass 1: preprocessor lines, attribute macros, literals
     i = 0
@@ -398,7 +410,13 @@ def add_c900_include(res):
 
 def main():
     src = open(sys.argv[1], encoding='latin1').read()
-    res = convert(src, sys.argv[1])
+    # typedef names from the program's own headers (CARD, PLAYER, ...)
+    extra = set()
+    d = os.path.dirname(os.path.abspath(sys.argv[1]))
+    for h in sorted(os.listdir(d)):
+        if h.endswith('.h'):
+            extra |= collect_typedefs(lex(open(os.path.join(d, h), encoding='latin1').read()))
+    res = convert(src, sys.argv[1], extra)
     # one c900.h include is enough
     seen = False
     lines = []
