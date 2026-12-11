@@ -141,3 +141,300 @@ T9:
 	ldm	r6, (rr14), $2
 	inc	r15, $4
 	ret	un
+
+/	wcol(): one wall's column loop (the C original is the HOST branch
+/	of wall() in crrend.c). Parameters in the globals set by wall():
+/	wyc/wyf/wnyc/wnyf/wiz (8.8 longs) and their steps, wxa..wxb, wn
+/	(portal sector or -1), wlt (light), we1/we2 (edge columns).
+/	Registers: r13 x, r12 xb, rr10 column base (scr_ + x * 80),
+/	r9/r8 window top/bottom (later the portal's opening), r7 cy, r6 fy.
+	.globl	wcol_
+wcol_:
+	sub	r15, $16
+	ldm	(rr14), r6, $8
+	ld	r13, wxa_
+	ld	r12, wxb_
+	ld	r1, r13
+	sla	r1, $4
+	ld	r0, r1
+	sla	r1, $2
+	add	r1, r0
+	ldl	rr10, scr_
+	add	r11, r1
+C1:
+	cp	r13, r12
+	jp	gt, C99
+	ld	r1, r13
+	add	r1, r1
+	ld	r9, ytop_(r1)
+	ld	r8, ybot_(r1)
+	cp	r9, r8
+	jp	gt, CNEXT
+	ldl	rr0, wyc_
+	sral	rr0, $8
+	ld	r7, r1
+	ldl	rr0, wyf_
+	sral	rr0, $8
+	ld	r6, r1
+/	ceiling rows yt .. min(cy, yb + 1) - 1
+	cp	r7, r9
+	jr	le, C2
+	ld	r4, r9
+	ld	r5, r8
+	inc	r5, $1
+	cp	r7, r5
+	jr	gt, C1A
+	ld	r5, r7
+C1A:
+	dec	r5, $1
+	ldl	rr0, wtabc_
+	ldl	wtab_, rr0
+	calr	FILLT
+C2:
+/	floor rows max(fy, yt - 1) + 1 .. yb
+	cp	r6, r8
+	jr	ge, C3
+	ld	r4, r9
+	dec	r4, $1
+	cp	r6, r4
+	jr	lt, C2A
+	ld	r4, r6
+C2A:
+	inc	r4, $1
+	ld	r5, r8
+	ldl	rr0, wtabf_
+	ldl	wtab_, rr0
+	calr	FILLT
+C3:
+	cp	r7, r9
+	jr	ge, C3A
+	ld	r7, r9
+C3A:
+	cp	r6, r8
+	jr	le, C3B
+	ld	r6, r8
+C3B:
+/	wall shade: light less the fade at this 1/z, 0 on edge columns
+	ldl	rr0, wiz_
+	sral	rr0, $13
+	cp	r1, $255
+	jr	le, SH1
+	ld	r1, $255
+SH1:
+	ldb	rl0, fogtab_(r1)
+	extsb	r0
+	ld	r1, wlt_
+	sub	r1, r0
+	cp	r1, $0
+	jr	ge, SH2
+	clr	r1
+SH2:
+	cp	r1, $16
+	jr	le, SH3
+	ld	r1, $16
+SH3:
+	clr	wedg_
+	cp	r13, we1_
+	jr	eq, SH4
+	cp	r13, we2_
+	jr	ne, SH5
+SH4:
+	clr	r1
+	ld	r0, $1
+	ld	wedg_, r0
+SH5:
+	ld	wsh_, r1
+	test	wn_
+	jp	pl, CPORT
+/	solid wall: cy..fy, black edge pixels top and bottom
+	cp	r7, r6
+	jr	gt, CS2
+	ld	r4, r7
+	ld	r5, r6
+	ld	r1, wsh_
+	calr	FILLV
+	test	wedg_
+	jr	ne, CS2
+	ldl	rr0, wyc_
+	sral	rr0, $8
+	cp	r1, r7
+	jr	ne, CS1
+	ldl	rr2, rr10
+	add	r3, r7
+	clrb	(rr2)
+CS1:
+	ldl	rr0, wyf_
+	sral	rr0, $8
+	cp	r1, r6
+	jr	ne, CS2
+	ldl	rr2, rr10
+	add	r3, r6
+	clrb	(rr2)
+CS2:
+	ld	r1, r13
+	add	r1, r1
+	ld	r0, $80
+	ld	ytop_(r1), r0
+	clr	r0
+	dec	r0, $1
+	ld	ybot_(r1), r0
+	jp	un, CNEXT
+CPORT:
+/	portal: upper step cy..ncy-1, lower step nfy+1..fy, then the
+/	window narrows to the opening ncy..nfy
+	ldl	rr0, wnyc_
+	sral	rr0, $8
+	ld	r9, r1
+	ldl	rr0, wnyf_
+	sral	rr0, $8
+	ld	r8, r1
+	cp	r9, r7
+	jr	gt, CP1
+	ld	r9, r7
+	jr	un, CP2
+CP1:
+	ld	r0, r6
+	inc	r0, $1
+	cp	r9, r0
+	jr	le, CP1A
+	ld	r9, r0
+CP1A:
+	ld	r4, r7
+	ld	r5, r9
+	dec	r5, $1
+	ld	r1, wsh_
+	calr	FILLV
+	ld	r0, r9
+	dec	r0, $1
+	cp	r0, r7
+	jr	lt, CP2
+	ldl	rr2, rr10
+	add	r3, r0
+	clrb	(rr2)
+CP2:
+	cp	r8, r6
+	jr	lt, CP3
+	ld	r8, r6
+	jr	un, CP4
+CP3:
+	ld	r0, r9
+	dec	r0, $1
+	cp	r8, r0
+	jr	ge, CP3A
+	ld	r8, r0
+CP3A:
+	ld	r4, r8
+	inc	r4, $1
+	ld	r5, r6
+	ld	r1, wsh_
+	calr	FILLV
+	ld	r0, r8
+	inc	r0, $1
+	cp	r0, r6
+	jr	gt, CP4
+	ldl	rr2, rr10
+	add	r3, r0
+	clrb	(rr2)
+CP4:
+	ld	r1, r13
+	add	r1, r1
+	ld	ytop_(r1), r9
+	ld	ybot_(r1), r8
+CNEXT:
+	ldl	rr0, wyc_
+	addl	rr0, wycs_
+	ldl	wyc_, rr0
+	ldl	rr0, wyf_
+	addl	rr0, wyfs_
+	ldl	wyf_, rr0
+	ldl	rr0, wnyc_
+	addl	rr0, wnycs_
+	ldl	wnyc_, rr0
+	ldl	rr0, wnyf_
+	addl	rr0, wnyfs_
+	ldl	wnyf_, rr0
+	ldl	rr0, wiz_
+	addl	rr0, wizs_
+	ldl	wiz_, rr0
+	inc	r13, $1
+	add	r11, $80
+	jp	un, C1
+C99:
+	ldm	r6, (rr14), $8
+	add	r15, $16
+	ret	un
+
+/	FILLV: rows r4..r5 of the column at rr10 get the byte in rl1.
+/	Clobbers r0-r5.
+FILLV:
+	ld	r0, r5
+	sub	r0, r4
+	inc	r0, $1
+	jr	le, FV9
+	ldl	rr2, rr10
+	add	r3, r4
+	ldb	rh1, rl1
+	bit	r3, $0
+	jr	eq, FV2
+	ldb	(rr2), rl1
+	inc	r3, $1
+	dec	r0, $1
+	jr	eq, FV9
+FV2:
+	ld	r4, r0
+	sra	r4, $1
+	jr	eq, FV3
+FV1:
+	ld	(rr2), r1
+	inc	r3, $2
+	dec	r4, $1
+	jr	ne, FV1
+FV3:
+	bit	r0, $0
+	jr	eq, FV9
+	ldb	(rr2), rl1
+FV9:
+	ret	un
+
+/	FILLT: rows r4..r5 of the column at rr10 get wtab_[y] (a word-
+/	aligned row table, so column and table share byte parity).
+/	Clobbers r0-r5.
+FILLT:
+	ld	r0, r5
+	sub	r0, r4
+	inc	r0, $1
+	jr	le, FT9
+	push	(rr14), r6
+	ldl	rr2, rr10
+	add	r3, r4
+	ld	r1, r4
+	ldl	rr4, wtab_
+	add	r5, r1
+	bit	r3, $0
+	jr	eq, FT2
+	ldb	rl1, (rr4)
+	inc	r5, $1
+	ldb	(rr2), rl1
+	inc	r3, $1
+	dec	r0, $1
+	jr	eq, FT8
+FT2:
+	ld	r6, r0
+	sra	r6, $1
+	jr	eq, FT3
+FT1:
+	ld	r1, (rr4)
+	inc	r5, $2
+	ld	(rr2), r1
+	inc	r3, $2
+	dec	r6, $1
+	jr	ne, FT1
+FT3:
+	bit	r0, $0
+	jr	eq, FT8
+	ldb	rl1, (rr4)
+	ldb	(rr2), rl1
+FT8:
+	pop	r6, (rr14)
+FT9:
+	ret	un

@@ -25,6 +25,18 @@ static int cshw[VH / 2], fshw[VH / 2];
 #define csh ((char *)cshw)
 #define fsh ((char *)fshw)
 
+#ifndef HOST
+/* the parameter block of wcol_ (crblit.s), one wall's column loop:
+   8.8 fixed-point edges and 1/z with their per-column steps, the
+   column range, the portal (or -1), light, and the edge columns */
+long wyc, wycs, wyf, wyfs, wnyc, wnycs, wnyf, wnyfs, wiz, wizs;
+int wxa, wxb, wn, wlt, we1, we2, wsh, wedg;
+char *wtab;
+char *wtabc = (char *)cshw;
+char *wtabf = (char *)fshw;
+void wcol();
+#endif
+
 /*
  * Column fills. On the C900 these are Z8000 assembly in crblit.s
  * (vfill_, tfill_); the C versions below are the host preview's and
@@ -201,6 +213,7 @@ int *qtail;
 	}
 	lt = slight[s] + wtone[w];
 
+#ifdef HOST
 	for (x = xa; x <= xb; x++) {
 		yt = ytop[x];
 		yb = ybot[x];
@@ -264,6 +277,21 @@ int *qtail;
 		nyf += nyfs;
 		iz += izs;
 	}
+#else
+	/* the column loop is wcol_ in crblit.s; it reads these */
+	wyc = yc; wycs = ycs;
+	wyf = yf; wyfs = yfs;
+	wnyc = nyc; wnycs = nycs;
+	wnyf = nyf; wnyfs = nyfs;
+	wiz = iz; wizs = izs;
+	wxa = xa;
+	wxb = xb;
+	wn = n;
+	wlt = lt;
+	we1 = sx1 >= 0 && sx1 < VW ? (int)sx1 : -1;
+	we2 = sx2 - 1 >= 0 && sx2 - 1 < VW ? (int)(sx2 - 1) : -1;
+	wcol();
+#endif
 	if (n >= 0 && *qtail < MAXQ) {
 		qsec[*qtail] = n;
 		qxa[*qtail] = xa;
