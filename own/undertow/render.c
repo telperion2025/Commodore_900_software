@@ -40,18 +40,18 @@ static int bayer[4][4] = {
 };
 
 static unsigned char patl[17][4];	/* shade, row&3 -> high nibble */
-unsigned char pat2[17 * 17][4];		/* [left*17+right][row&3] -> byte */
+unsigned char pat2[256][4];		/* [left<<4|right][row&3] -> byte */
 static unsigned char patr[17][4];	/* shade, row&3 -> low nibble */
 unsigned char texs[NTEX][8][8];	/* [tex][u][v] shade */
-unsigned char shadetab[17][17];	/* [light][shade] -> shade */
+unsigned char shadetab[17][17];	/* [light][shade] -> shade*17 (0..15 in both nibbles) */
 int lighttab[64];		/* perp>>7 -> light 0..16 */
 
 /* ceiling and floor bands: (end row, shade) */
-int ceilend[] = { 30, 60, 90, VMID };
-int ceilsh[]  = {  1,  2,  3,  4 };
-int flend[] = { VMID + 12, VMID + 30, VMID + 52, VMID + 80, VH };
-int flsh[]  = {  2,  3,  5,  7,  9 };
-#define NFL 5
+int ceilend[] = { 60, VMID };
+int ceilsh[]  = { 17, 51 };	/* shades 1 3, times 17 */
+int flend[] = { VMID + 28, VMID + 68, VH };
+int flsh[]  = { 51, 85, 136 };	/* shades 3 5 8, times 17 */
+#define NFL 3
 
 /* the camera for this frame (dda.s reads these) */
 int cdx, cdy, cplx, cply;
@@ -85,9 +85,9 @@ rinit()
 			patl[s][y] = n << 4;
 			patr[s][y] = n;
 		}
-	for (s = 0; s < 17 * 17; s++)
+	for (s = 0; s < 256; s++)
 		for (y = 0; y < 4; y++)
-			pat2[s][y] = patl[s / 17][y] | patr[s % 17][y];
+			pat2[s][y] = patl[s >> 4][y] | patr[s & 15][y];
 	for (r = 0; r < NRAY; r++)
 		camtab[r] = (int)(((long)(2 * r + 1 - NRAY) * 16384L) / NRAY);
 	for (t = 0; t < NTEX; t++)
@@ -98,7 +98,7 @@ rinit()
 			}
 	for (n = 0; n <= 16; n++)
 		for (s = 0; s <= 16; s++)
-			shadetab[n][s] = (n * s) >> 4;
+			shadetab[n][s] = (n * s >> 4 > 15 ? 15 : n * s >> 4) * 17;
 	for (n = 0; n < 64; n++) {
 		s = 16 - n / 2;		/* half a level per half cell */
 		if (s < 3)
@@ -231,10 +231,12 @@ hit:
 		*ep++ = e + 1;
 		*sp++ = 0;		/* dark edge on the wall top */
 	}
-	/* eight wall cells, ends stepped in eighths of a row */
+	/* eight wall cells, ends stepped in eighths of a row; a short
+	   wall takes every second (or fourth) texel, so fewer runs */
+	n = h > 32 ? 1 : h > 12 ? 2 : 4;
 	pos8 = top << 3;
-	for (k = 0; k < 8; k++) {
-		pos8 += h;
+	for (k = 0; k < 8; k += n) {
+		pos8 += h * n;
 		e = pos8 >> 3;
 		if (e < 0)
 			e = 0;
@@ -284,8 +286,8 @@ int b;
 	while (r < VH) {
 		e = *le < *re ? *le : *re;
 		if (e > r) {
-			a = patl[*ls];
-			c = patr[*rs];
+			a = patl[*ls & 15];
+			c = patr[*rs & 15];
 			c0 = a[0] | c[0];
 			c1 = a[1] | c[1];
 			c2 = a[2] | c[2];
@@ -392,7 +394,7 @@ static drawsprites()
 				s = (col[tu >> 1] >> sh) & 15;
 				if (s == 15)
 					continue;
-				s = shadetab[light][nibsh[s]];
+				s = shadetab[light][nibsh[s]] & 15;
 				ra = top + (int)(((long)h * v) >> 4);
 				rb = top + (int)(((long)h * (v + 1)) >> 4);
 				if (ra < 0)

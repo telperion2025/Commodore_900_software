@@ -5,9 +5,9 @@
 / but with the 16-bit MULT and 32/16 DIV the C compiler never uses.
 / In:  cdx_ cdy_ cplx_ cply_ camtab_ px_ py_ map_ doorpos_ (the map
 /      has a solid border), texs_ shadetab_ lighttab_ and the ceiling
-/      and floor bands ceilend_ ceilsh_ flend_ flsh_.
+/      and floor bands ceilend_ ceilsh_ flend_ flsh_ (3 floor bands).
 / Out: zbuf_ and the run lists rend_ rsh_ (20 bytes a ray) for fill.s.
-/ Must match ray.h: NRAY 96, VH 240, VMID 120, MAXRUN 20, 5 floor
+/ Must match ray.h: NRAY 96, VH 240, VMID 120, MAXRUN 20, 3 floor
 / bands, texs[8][8][8], shadetab[17][17].
 / Registers in the loop: r8 sdx, r9 sdy, r10 map index, r11 ddx,
 / r12 ddy, r6 x step (+-1), r7 y step (+-32).
@@ -23,12 +23,14 @@ ray:
 	add	r13, r13
 	ld	r3, camtab_(r13)
 	mult	rr2, cplx_
-	sral	rr2, $14
+	slll	rr2, $2
+	ld	r3, r2
 	add	r3, cdx_
 	ld	rdx_, r3
 	ld	r3, camtab_(r13)
 	mult	rr2, cply_
-	sral	rr2, $14
+	slll	rr2, $2
+	ld	r3, r2
 	add	r3, cdy_
 	ld	rdy_, r3
 / map index of the player's cell
@@ -62,7 +64,8 @@ xdiv:
 xd1:
 	ld	r3, r1
 	mult	rr2, r11
-	sral	rr2, $8
+	ldb	rl3, rh3
+	ldb	rh3, rl2
 	ld	r8, r3
 / y: step, |rdy|, ddy, sdy
 	ld	r1, py_
@@ -88,25 +91,27 @@ ydiv:
 yd1:
 	ld	r3, r1
 	mult	rr2, r12
-	sral	rr2, $8
+	ldb	rl3, rh3
+	ldb	rh3, rl2
 	ld	r9, r3
-/ the walk
+/ the walk (r1's high byte stays clear)
+	clr	r1
 loop:
 	cp	r8, r9
 	jr	ge, ystep
 	add	r8, r11
 	add	r10, r6
-	clr	r1
 	ldb	rl1, map_(r10)
-	test	r1
-	jp	eq, loop
+	testb	rl1
+	jr	eq, loop
 	cp	r1, $8
 	jr	ge, xdoor
 	ld	r0, r8
 	sub	r0, r11
 	ld	r3, r0
 	mult	rr2, rdy_
-	sral	rr2, $14
+	slll	rr2, $2
+	ld	r3, r2
 	add	r3, py_
 	and	r3, $255
 	ld	r2, rdx_
@@ -125,7 +130,8 @@ xdoor:
 	add	r0, r8
 	ld	r3, r0
 	mult	rr2, rdy_
-	sral	rr2, $14
+	slll	rr2, $2
+	ld	r3, r2
 	add	r3, py_
 	ld	r2, r3
 	sra	r2, $8
@@ -144,17 +150,17 @@ xdoor:
 ystep:
 	add	r9, r12
 	add	r10, r7
-	clr	r1
 	ldb	rl1, map_(r10)
-	test	r1
-	jp	eq, loop
+	testb	rl1
+	jr	eq, loop
 	cp	r1, $8
 	jr	ge, ydoor
 	ld	r0, r9
 	sub	r0, r12
 	ld	r3, r0
 	mult	rr2, rdx_
-	sral	rr2, $14
+	slll	rr2, $2
+	ld	r3, r2
 	add	r3, px_
 	and	r3, $255
 	ld	r2, rdy_
@@ -173,7 +179,8 @@ ydoor:
 	add	r0, r9
 	ld	r3, r0
 	mult	rr2, rdx_
-	sral	rr2, $14
+	slll	rr2, $2
+	ld	r3, r2
 	add	r3, px_
 	ld	r2, r3
 	sra	r2, $8
@@ -279,12 +286,32 @@ c3:
 	ldb	rsh_(r13), rl5
 	inc	r13, $1
 c4:
-/ eight wall cells, ends stepped in eighths of a row (r6 = pos8)
+/ eight wall cells, ends stepped in eighths of a row (r6 = pos8);
+/ short walls take every 2nd or 4th texel: r3 texel step, r1 = h*step,
+/ r12 cells to go
+	ld	r3, $1
+	ld	r12, $8
+	cp	r7, $32
+	jr	gt, c4b
+	ld	r3, $2
+	ld	r12, $4
+	cp	r7, $12
+	jr	gt, c4b
+	ld	r3, $4
+	ld	r12, $2
+c4b:
+	ld	r1, r7
+	cp	r3, $1
+	jr	eq, c4c
+	add	r1, r1
+	cp	r3, $2
+	jr	eq, c4c
+	add	r1, r1
+c4c:
 	ld	r6, r8
 	sla	r6, $3
-	ld	r12, $8
 c5:
-	add	r6, r7
+	add	r6, r1
 	ld	r2, r6
 	sra	r2, $3
 	test	r2
@@ -303,7 +330,7 @@ c7:
 	ldb	rl5, shadetab_(r4)
 	ldb	rsh_(r13), rl5
 	inc	r13, $1
-	inc	r10, $1
+	add	r10, r3
 	dec	r12, $1
 	jr	ne, c5
 / floor bands below the wall
@@ -318,7 +345,7 @@ f1:
 	inc	r13, $1
 f2:
 	inc	r12, $2
-	cp	r12, $10
+	cp	r12, $6
 	jr	lt, f1
 / next ray
 	ld	r2, dray_
