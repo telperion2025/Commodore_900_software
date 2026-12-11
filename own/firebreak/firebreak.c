@@ -2399,6 +2399,52 @@ int game()
 	return gstate == G_QUIT;
 }
 
+#ifndef HOST
+/* code addresses by name, a page at a time (firebreak -a N), so the
+   emulator's cycle profile can be read per function */
+int (*fntab[])() = {
+	rnd, rn, iabs, fbwrite, fbclear, pinit, pdone, getkey, expand, mktabs,
+	markrows, markspan, markov, blitpf, blitall, hudline, numstr, drawhud,
+	pfclear, pftext, pfmsg, drawspr, drawtiles, tables, tget, tset, tfat,
+	addspawn, addfire, tree, tent, trees, genblock, genahead, newent,
+	boom, efire, aim16, aimp, ew, eh, killp, foamhit, edie, boss, movent,
+	upents, upspawn, upfire, upbul, shoot, lob, upplayer, scroll, trickle,
+	drawall, upexp, hiload, hisave, waitkey, nament, title, clrstage,
+	stagein, dokey, autop, play, banners, pfsync, render, game, dblit,
+	trow, frow
+};
+char *fnname[] = {
+	"rnd", "rn", "iabs", "fbwrite", "fbclear", "pinit", "pdone", "getkey",
+	"expand", "mktabs", "markrows", "markspan", "markov", "blitpf",
+	"blitall", "hudline", "numstr", "drawhud", "pfclear", "pftext",
+	"pfmsg", "drawspr", "drawtiles", "tables", "tget", "tset", "tfat",
+	"addspawn", "addfire", "tree", "tent", "trees", "genblock",
+	"genahead", "newent", "boom", "efire", "aim16", "aimp", "ew", "eh",
+	"killp", "foamhit", "edie", "boss", "movent", "upents", "upspawn",
+	"upfire", "upbul", "shoot", "lob", "upplayer", "scroll", "trickle",
+	"drawall", "upexp", "hiload", "hisave", "waitkey", "nament", "title",
+	"clrstage", "stagein", "dokey", "autop", "play", "banners", "pfsync",
+	"render", "game", "dblit", "trow", "frow"
+};
+
+int addrs(pg)
+int pg;
+{
+	int i, n;
+
+	n = sizeof fnname / sizeof fnname[0];
+	for (i = pg * 30; i < n && i < pg * 30 + 30; i += 3) {
+		printf("fn %s=%lx", fnname[i], (long)fntab[i] & 0xFFFFL);
+		if (i + 1 < n)
+			printf(" %s=%lx", fnname[i + 1], (long)fntab[i + 1] & 0xFFFFL);
+		if (i + 2 < n)
+			printf(" %s=%lx", fnname[i + 2], (long)fntab[i + 2] & 0xFFFFL);
+		printf("\n");
+	}
+	return 0;
+}
+#endif
+
 main(argc, argv)
 int argc;
 char *argv[];
@@ -2435,7 +2481,10 @@ char *argv[];
 #else
 	for (i = 1; i < argc; i++)
 		if (argv[i][0] == '-' && i + 1 < argc) {
-			if (argv[i][1] == 'd')
+			if (argv[i][1] == 'a') {
+				addrs(atoi(argv[i + 1]));
+				exit(0);
+			} else if (argv[i][1] == 'd')
 				demo = atoi(argv[i + 1]);
 			else if (argv[i][1] == 'b')
 				benchb = atoi(argv[i + 1]);
@@ -2482,19 +2531,7 @@ char *argv[];
 			i - demo, stage + 1, score);
 		printf("frames full=%d partial=%d rows=%ld bytes=%ld\n", nfull, npart,
 			nrowd, ngrp * 4);
-#ifndef HOST
-		/* code addresses, to name the profiler's PC buckets */
-		printf("at spr=%lx all=%lx til=%lx mrk=%lx\n", (long)drawspr,
-			(long)drawall, (long)drawtiles, (long)markrows);
-		printf("at blt=%lx dbx=%lx ent=%lx bul=%lx\n", (long)blitpf,
-			(long)expand, (long)upents, (long)upbul);
-		printf("at aut=%lx ren=%lx ply=%lx spn=%lx\n", (long)autop,
-			(long)render, (long)play, (long)upspawn);
-		printf("at fir=%lx plr=%lx exp=%lx txt=%lx\n", (long)upfire,
-			(long)upplayer, (long)upexp, (long)pftext);
-		printf("at dbl=%lx tro=%lx fro=%lx key=%lx\n", (long)dblit,
-			(long)trow, (long)frow, (long)getkey);
-#endif
+
 		exit(0);
 	}
 	for (;;) {
