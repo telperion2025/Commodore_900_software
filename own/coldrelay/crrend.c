@@ -68,7 +68,7 @@ int i;
 }
 int ytop[VW], ybot[VW];
 
-int qsec[MAXQ], qxa[MAXQ], qxb[MAXQ];
+int qsec[MAXQ], qxa[MAXQ], qxb[MAXQ], qtl;   /* portal queue, qtl its tail */
 /* ceiling and floor shade per row for each light level, built once;
    word aligned for tfill's word copy. csh/fsh point at the current
    sector's pair. */
@@ -173,7 +173,7 @@ long v;
 }
 
 /* the ceiling and floor row tables of sector s */
-static void
+void
 rowtabs(s)
 int s;
 {
@@ -525,14 +525,33 @@ rfin()
 		if (ytop[x] <= ybot[x])
 			vfill(x, ytop[x], ybot[x], 0);
 }
+/* the portal walk: each queued sector's walls, in its column range,
+   at most MAXVIS visits; rloop_ in crblit.s */
+void
+rloop()
+{
+	int head, vis, s, w, wend;
+
+	head = 0;
+	for (vis = 0; head < qtl && vis < MAXVIS; vis++) {
+		s = qsec[head];
+		rowtabs(s);
+		w = swall0[s];
+		wend = w + snwall[s];
+		for (; w < wend; w++)
+			wall(s, w, qxa[head], qxb[head], &qtl);
+		head++;
+	}
+}
 #endif
 void rinit();
 void rfin();
+void rloop();
 
 void
 render()
 {
-	int x, w, s, head, tail, vis, wend;
+	int x;
 
 	rinit();
 	if (++fno == 0) {               /* wrapped: no stale matches */
@@ -542,19 +561,10 @@ render()
 	}
 	vsn = sintab[pa];
 	vcs = sintab[(pa + ANG / 4) & AMASK];
-	head = 0;
-	tail = 1;
+	qtl = 1;
 	qsec[0] = ps;
 	qxa[0] = 0;
 	qxb[0] = vw - 1;
-	for (vis = 0; head < tail && vis < MAXVIS; vis++) {
-		s = qsec[head];
-		rowtabs(s);
-		w = swall0[s];
-		wend = w + snwall[s];
-		for (; w < wend; w++)
-			wall(s, w, qxa[head], qxb[head], &tail);
-		head++;
-	}
+	rloop();
 	rfin();
 }

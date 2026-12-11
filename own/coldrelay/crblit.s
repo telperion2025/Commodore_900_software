@@ -1008,3 +1008,50 @@ LC1:
 	subl	rr2, $16000
 LC2:
 	ret	un
+
+/	rloop(): the portal walk (C reference in crrend.c): each queued
+/	sector's walls in its column range, at most 48 visits (MAXVIS).
+/	  r6 head, r7 visits, r8 head*2, r9 s, r11 wall, r12 walls left
+	.globl	rloop_
+rloop_:
+	dec	r15, $16
+	ldm	(rr14), r6, $8
+	clr	r6
+	clr	r7
+RL1:
+	cp	r6, qtl_
+	jp	ge, RL9
+	cp	r7, $48
+	jp	ge, RL9
+	ld	r8, r6
+	add	r8, r8
+	ld	r9, qsec_(r8)
+	push	(rr14), r9
+	calr	rowtabs_
+	inc	r15, $2
+	ld	r10, r9
+	add	r10, r10
+	ld	r11, swall0_(r10)
+	ld	r12, snwall_(r10)
+	test	r12
+	jr	eq, RL3
+RL2:
+	ldl	rr0, $qtl_
+	pushl	(rr14), rr0
+	push	(rr14), qxb_(r8)
+	push	(rr14), qxa_(r8)
+	push	(rr14), r11
+	push	(rr14), r9
+	calr	wall_
+	inc	r15, $12
+	inc	r11, $1
+	dec	r12, $1
+	jr	ne, RL2
+RL3:
+	inc	r6, $1
+	inc	r7, $1
+	jp	un, RL1
+RL9:
+	ldm	r6, (rr14), $8
+	inc	r15, $16
+	ret	un
