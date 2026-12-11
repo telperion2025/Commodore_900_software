@@ -140,7 +140,7 @@ int k_fire, k_ham, k_quit, k_pause;
 char msg[48];
 int msg_t;
 
-int dlo[NSTRIP], dhi[NSTRIP];    /* dirty tile columns per strip */
+int dlo[NSTRIP], dhi[NSTRIP + 1];    /* dirty tile columns per strip */
 int ds_min = NSTRIP, ds_max = -1; /* the dirty strips lie in here */
 short bbufw[GK_PITCH * 16];     /* compose buffer: one 32-row band, */
 char *bbuf = (char *)bbufw;     /* word aligned for fast copies */
@@ -858,11 +858,18 @@ flush()
 		e = NSTRIP;
 	ds_min = NSTRIP;
 	ds_max = -1;
+	dhi[e] = RW;                    /* sentinel for the skip below */
 	while (s < e) {
-		if (dlo[s] > dhi[s]) {
-			s++;
-			continue;
+		{
+			register int *p;
+
+			p = &dhi[s];
+			while (*p < 0)
+				p++;
+			s = p - dhi;
 		}
+		if (s >= e)
+			break;
 		/* a band: up to 8 dirty strips, never across row 512 */
 		lo = dlo[s];
 		hi = dhi[s];
@@ -882,6 +889,7 @@ flush()
 		    (t - s) * 4, hi - lo + 1);
 		s = t;
 	}
+	dhi[e] = -1;
 }
 
 /* ------------------------------------------------------------ HUD */
@@ -1334,7 +1342,7 @@ void
 die(why)
 char *why;
 {
-	if (p_st == ST_DEAD || p_inv > 0)
+	if (p_st == ST_DEAD || p_inv > 0 || bench)
 		return;
 #ifdef GKHOST
 	fprintf(stderr, "DIED: %s at %d,%d\n", why, p_x, p_y);
@@ -1799,7 +1807,8 @@ keys()
 	k_fire = k_ham = 0;
 	if (bench) {
 		/* benchmark: walk back and forth, then quit */
-		gk_poll(kb, 0);
+		if (!(frame & 1))
+			gk_poll(kb, 0);
 		if ((frame / 48) & 1)
 			k_l = HOLD;
 		else
@@ -1813,6 +1822,12 @@ keys()
 		n = botkeys(kb);
 		gk_poll(kb + n, 0);
 	} else
+#endif
+#ifndef GKHOST
+	/* the keyboard costs two system calls: look every other frame
+	   (keys wait in the pipe, and a held key lasts HOLD frames) */
+	if (frame & 1)
+		return;
 #endif
 	n = gk_poll(kb, 16);
 	for (i = 0; i < n; i++) {
