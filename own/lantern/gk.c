@@ -101,11 +101,12 @@ static int gk_kon = 0;           /* raw mode active */
 static struct sgttyb gk_sg0;     /* console modes to restore */
 #endif
 
+void gk_tslow();
+
 #ifdef GKHOST
 int gh_open();
 void gh_band();
 int gh_poll();
-void gk_tslow();
 char *gh_row();
 #endif
 
