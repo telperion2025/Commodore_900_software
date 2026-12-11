@@ -144,7 +144,7 @@ T9:
 
 /	wcol(): one wall's column loop (the C original is the HOST branch
 /	of wall() in crrend.c). Parameters in the globals set by wall():
-/	wyc/wyf/wnyc/wnyf/wiz (8.8 longs) and their steps, wxa..wxb, wn
+/	wyc/wyf/wnyc/wnyf/wiz (8.8 longs) and their steps, wca..wcb, wn
 /	(portal sector or -1), wlt (light), we1/we2 (edge columns).
 /	Registers: r13 x, r12 xb, rr10 column base (scr_ + x * 80),
 /	r9/r8 window top/bottom (later the portal's opening), r7 cy, r6 fy.
@@ -152,8 +152,8 @@ T9:
 wcol_:
 	sub	r15, $16
 	ldm	(rr14), r6, $8
-	ld	r13, wxa_
-	ld	r12, wxb_
+	ld	r13, wca_
+	ld	r12, wcb_
 	ld	r1, r13
 	sla	r1, $4
 	ld	r0, r1

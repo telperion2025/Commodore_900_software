@@ -30,7 +30,7 @@ static int cshw[VH / 2], fshw[VH / 2];
    8.8 fixed-point edges and 1/z with their per-column steps, the
    column range, the portal (or -1), light, and the edge columns */
 long wyc, wycs, wyf, wyfs, wnyc, wnycs, wnyf, wnyfs, wiz, wizs;
-int wxa, wxb, wn, wlt, we1, we2, wsh, wedg;
+int wca, wcb, wn, wlt, we1, we2, wsh, wedg;   /* not wxa/wxb: wall() has parameters by those names */
 char *wtab;
 char *wtabc = (char *)cshw;
 char *wtabf = (char *)fshw;
@@ -284,8 +284,8 @@ int *qtail;
 	wnyc = nyc; wnycs = nycs;
 	wnyf = nyf; wnyfs = nyfs;
 	wiz = iz; wizs = izs;
-	wxa = xa;
-	wxb = xb;
+	wca = xa;
+	wcb = xb;
 	wn = n;
 	wlt = lt;
 	we1 = sx1 >= 0 && sx1 < VW ? (int)sx1 : -1;
