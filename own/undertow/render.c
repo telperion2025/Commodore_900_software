@@ -42,20 +42,22 @@ static int bayer[4][4] = {
 static unsigned char patl[17][4];	/* shade, row&3 -> high nibble */
 unsigned char pat2[17 * 17][4];		/* [left*17+right][row&3] -> byte */
 static unsigned char patr[17][4];	/* shade, row&3 -> low nibble */
-static int camtab[NRAY];		/* camera x per ray, 1.14 */
-static unsigned char texs[NTEX][8][8];	/* [tex][u][v] shade */
-static unsigned char shadetab[17][17];	/* [light][shade] -> shade */
-static int lighttab[64];		/* perp>>7 -> light 0..16 */
+unsigned char texs[NTEX][8][8];	/* [tex][u][v] shade */
+unsigned char shadetab[17][17];	/* [light][shade] -> shade */
+int lighttab[64];		/* perp>>7 -> light 0..16 */
 
 /* ceiling and floor bands: (end row, shade) */
-static int ceilend[] = { 30, 60, 90, VMID };
-static int ceilsh[]  = {  1,  2,  3,  4 };
-static int flend[] = { VMID + 12, VMID + 30, VMID + 52, VMID + 80, VH };
-static int flsh[]  = {  2,  3,  5,  7,  9 };
+int ceilend[] = { 30, 60, 90, VMID };
+int ceilsh[]  = {  1,  2,  3,  4 };
+int flend[] = { VMID + 12, VMID + 30, VMID + 52, VMID + 80, VH };
+int flsh[]  = {  2,  3,  5,  7,  9 };
 #define NFL 5
 
-/* the camera for this frame */
-static int cdx, cdy, cplx, cply;
+/* the camera for this frame (dda.s reads these) */
+int cdx, cdy, cplx, cply;
+int camtab[NRAY];		/* camera x per ray, 1.14 */
+/* dda.s scratch */
+int dray, rdx, rdy;
 
 /* run lists per ray, bytes (fill.s reads these: 24 per list) */
 unsigned char rend[NRAY][MAXRUN], rsh[NRAY][MAXRUN];
@@ -105,6 +107,7 @@ rinit()
 	}
 }
 
+#ifdef NOASM
 /*
  * Cast ray r and build its run list in rend[r], rsh[r].
  */
@@ -112,7 +115,7 @@ static castray(r)
 int r;
 {
 	register int sdx, sdy, mi, ddx, ddy;
-	int rdx, rdy, stx, sty, fx, fy, cell, side, u, h, top, light, k;
+	int stx, sty, fx, fy, cell, side, u, h, top, light, k;
 	int perp, tex, n, e, pos8, dp;
 	unsigned char *ep, *sp;
 	long t, wl;
@@ -247,6 +250,8 @@ hit:
 			*sp++ = flsh[k];
 		}
 }
+
+#endif
 
 #ifdef NOASM
 /*
@@ -416,8 +421,12 @@ render()
 	cdy = SIN(pang);
 	cplx = (int)(((long)-cdy * 66) / 100);
 	cply = (int)(((long)cdx * 66) / 100);
+#ifdef NOASM
 	for (b = 0; b < NRAY; b++)
 		castray(b);
+#else
+	castall();		/* dda.s */
+#endif
 	fillall();
 	drawsprites();
 }

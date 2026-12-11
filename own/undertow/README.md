@@ -7,7 +7,9 @@ clockwork keepers to ring the bell that calls the boats in.
 
 ## Build (inside Coherent)
 
-    cc -O -i game.c render.c actor.c hud.c level.c data.c plat.c fill.s
+    cc -O -i game.c render.c actor.c hud.c level.c data.c plat.c fill.s dda.s
+
+or just `sh mk`.
 
 `-i` (separate code and data) is required: the frame buffer alone is
 30 KB, and the small model puts code, data and stack in one 64 KB
@@ -24,6 +26,9 @@ segment. Run as root (it writes the screen through `/dev/mem`).
 - `render.c` casts one ray per 4-pixel nibble (96 rays, a 384x240
   view) and turns each ray into a list of vertical runs: ceiling bands,
   eight wall cells, floor bands, each one dithered shade (4x4 Bayer).
+- `dda.s` (hand-written Z8000) does the ray march itself: the DDA
+  through the 32x32 map, doors at the half-cell plane, wall height,
+  light and the run list for each ray.
 - `fill.s` (hand-written Z8000) merges the two run lists that share a
   byte column and writes one byte per row. `render.c` keeps the same
   routine in C under `-DNOASM` for host builds.
@@ -35,7 +40,10 @@ segment. Run as root (it writes the screen through `/dev/mem`).
 
 ## Cost per frame (emulated Z8000 instructions)
 
-About 157K (render 140K, blit 17K), measured with the local emulator
+About 122K (render 106K, blit 16K), so roughly 13 frames per
+second at the emulated clock (~1.6M instructions per second). Game
+logic runs on a fixed 1/10 s clock (`ftime`), so speed doesn't change
+with frame rate, measured with the local emulator
 harness (`tools/mzrun.pas` in Commodore_900_V3).
 
 Coherent cc conventions this code relies on: int is 16 bits, pointers

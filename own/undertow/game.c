@@ -29,6 +29,24 @@ char *levelname();
 
 int health, ammo, keys, weapon, score, level;
 
+/* game time: the world moves in 1/10 s ticks, whatever the frame rate */
+#define TICKMS	100
+struct tb {
+	long	time;
+	unsigned short millitm;
+	short	tz;
+	short	dst;
+};
+int ftime();
+
+static long nowms()
+{
+	struct tb t;
+
+	ftime(&t);
+	return t.time * 1000L + t.millitm;
+}
+
 #define PR	72		/* player radius, 8.8 */
 #define TURN	24		/* turn per key, of 1024 */
 
@@ -199,8 +217,11 @@ int pollkey()
 static int play()
 {
 	int k, n, moved, r;
+	long last, now, acc;
 
 	r = 0;
+	last = nowms();
+	acc = TICKMS;
 	while (r == 0) {
 		moved = 0;
 		for (n = 0; n < 8 && (k = pollkey()) >= 0; n++) {
@@ -245,8 +266,16 @@ static int play()
 			}
 			moved = 1;
 		}
-		doortick();
-		actors();
+		now = nowms();
+		acc += now - last;
+		last = now;
+		if (acc > 5 * TICKMS)
+			acc = 5 * TICKMS;
+		while (acc >= TICKMS) {
+			doortick();
+			actors();
+			acc -= TICKMS;
+		}
 		pickup();
 		if (health <= 0)
 			return 0;

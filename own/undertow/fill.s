@@ -4,7 +4,7 @@
 / Coherent cc emits (r6-r13 callee-saved, r0-r5 scratch, rr14 the
 / stack).  This is
 / render.c's fillall() (the -DNOASM C version) without the frame
-/ traffic: per row one store, one add, a decrement and a branch.
+/ traffic: rows go four a turn, a store and an add each.
 /
 / Must match ray.h: VWB 48, SCR_X 40, FBP 128, VH 240, MAXRUN 20
 / (run lists are bytes: 20 per ray), pat2[17*17][4].
@@ -51,31 +51,57 @@ s1:
 	ld	r3, r12
 	ld	r12, r9
 	and	r3, $3
-	jr	eq, p0
+	jr	eq, blk
 	cp	r3, $2
-	jr	lt, p1
-	jr	eq, p2
-	jr	un, p3
-p0:
-	ldb	(rr10), rh4
-	add	r11, $128
-	dec	r1, $1
-	jr	eq, adv
-p1:
+	jr	lt, q1
+	jr	eq, q2
+	jr	un, q3
+/ rows up to the next multiple of four, one at a time
+q1:
 	ldb	(rr10), rl4
 	add	r11, $128
 	dec	r1, $1
 	jr	eq, adv
-p2:
+q2:
 	ldb	(rr10), rh5
 	add	r11, $128
 	dec	r1, $1
 	jr	eq, adv
-p3:
+q3:
 	ldb	(rr10), rl5
 	add	r11, $128
 	dec	r1, $1
-	jr	ne, p0
+	jr	eq, adv
+/ then four rows a turn
+blk:
+	ld	r2, r1
+	sra	r2, $2
+	jr	eq, tail
+b4:
+	ldb	(rr10), rh4
+	add	r11, $128
+	ldb	(rr10), rl4
+	add	r11, $128
+	ldb	(rr10), rh5
+	add	r11, $128
+	ldb	(rr10), rl5
+	add	r11, $128
+	dec	r2, $1
+	jr	ne, b4
+/ and the last one to three
+tail:
+	and	r1, $3
+	jr	eq, adv
+	ldb	(rr10), rh4
+	add	r11, $128
+	dec	r1, $1
+	jr	eq, adv
+	ldb	(rr10), rl4
+	add	r11, $128
+	dec	r1, $1
+	jr	eq, adv
+	ldb	(rr10), rh5
+	add	r11, $128
 adv:
 	clr	r2
 	ldb	rl2, rend_(r6)
