@@ -8,7 +8,8 @@
 
 	.shri
 
-/	dline(s, o): one logical row of the view to four output rows.
+/	dline(s, o, n): one logical row of the view to four output rows,
+/	n passes of two pixel pairs (n = view width / 4).
 /	  s: scr_ + row (logical pixel (x, row) is at s + x * 80)
 /	  o: four output rows at pitch 128 (64 bytes each, word aligned)
 /	Each pixel pair (a, b) makes k = a * 256 + b, and comb_[r][k] (four
@@ -20,7 +21,7 @@ dline_:
 	ldm	(rr14), r6, $2
 	ldl	rr2, rr14(8)
 	ldl	rr4, rr14(12)
-	ld	r6, $32
+	ld	r6, rr14(16)
 L1:
 	ldb	rh1, (rr2)
 	ldb	rl1, rr2(80)

@@ -81,7 +81,7 @@ void
 plinit(raw)
 int raw;
 {
-	int r, a, b, y;
+	int r, a, b;
 	short pair;
 #ifndef HOST
 	struct sgttyb sg;
@@ -94,13 +94,6 @@ int raw;
 				((char *)&pair)[1] = b;
 				comb[r][pair] = (nib(a, r) << 4) | nib(b, r);
 			}
-	/* the band's side margins: a thin frame line either side */
-	for (y = 0; y < BAND; y++) {
-		for (a = 0; a < FB_PITCH; a++)
-			BANDP(y)[a] = 0;
-		BANDP(y)[OUT_X / 8 - 2] = 0x01;
-		BANDP(y)[(OUT_X + OUT_W) / 8 + 1] = 0x80;
-	}
 	memfd = open(MEMDEV, 2);
 	if (memfd < 0) {
 		printf("coldrelay: cannot open /dev/mem\n");
@@ -145,20 +138,22 @@ plblit()
 	register char *o;
 	register int i, k;
 	char *c0, *c1, *c2, *c3;
-	int ly, oy;
+	int ly, oy, ox, top;
 	short pair;
 
+	ox = (1024 - vw * CELL) / 16;           /* view's left byte */
+	top = OUT_CY - vh * CELL / 2;           /* view's top row */
 	c0 = comb[0];
 	c1 = comb[1];
 	c2 = comb[2];
 	c3 = comb[3];
 	oy = 0;
-	for (ly = 0; ly < VH; ly++) {
+	for (ly = 0; ly < vh; ly++) {
 		s = scr + ly;
-		o = BANDP(oy) + OUT_X / 8;
+		o = BANDP(oy) + ox;
 		if (plmode & 1) {
 #ifdef HOST
-			for (i = 0; i < OUT_W / 8; i++) {
+			for (i = 0; i < vw / 2; i++) {
 				((char *)&pair)[0] = s[0];
 				((char *)&pair)[1] = s[VH];
 				k = pair;
@@ -170,19 +165,22 @@ plblit()
 				o++;
 			}
 #else
-			dline(s, o);
+			dline(s, o, vw / 4);
 #endif
 		}
 		oy += 4;
 		if (oy == BAND) {
 			if (plmode & 2)
-			plput(BANDP(0), OUT_Y + ly * 4 + 4 - BAND, BAND);
+			plput(BANDP(0), top + ly * 4 + 4 - BAND, BAND);
 			oy = 0;
 		}
 	}
+	if (oy > 0 && (plmode & 2))
+		plput(BANDP(0), top + vh * 4 - oy, oy);
 }
 
-/* clear the whole screen once at start */
+/* clear the whole screen (at start and when the view size changes),
+   and set the band's side margins for the size in use */
 void
 plclr()
 {
@@ -193,9 +191,10 @@ plclr()
 			BANDP(y)[a] = 0;
 	for (y = 0; y < 800; y += BAND)
 		plput(BANDP(0), y, BAND);
+	a = (1024 - vw * CELL) / 16;
 	for (y = 0; y < BAND; y++) {
-		BANDP(y)[OUT_X / 8 - 2] = 0x01;
-		BANDP(y)[(OUT_X + OUT_W) / 8 + 1] = 0x80;
+		BANDP(y)[a - 2] = 0x01;
+		BANDP(y)[a + vw * CELL / 8 + 1] = 0x80;
 	}
 }
 

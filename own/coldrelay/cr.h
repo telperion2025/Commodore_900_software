@@ -7,22 +7,22 @@
  * characters (the linker keeps 8 including the underscore).
  */
 
-/* ---- view: a shade buffer of VW x VH logical pixels, each shown as
-   a CELL x CELL block of 4x4 ordered dither (17 grey levels) ---- */
+/* ---- view: a shade buffer of up to VW x VH logical pixels, each
+   shown as a CELL x CELL block of 4x4 ordered dither (17 grey levels).
+   The size in use, vw x vh, is set at run time (vsize) ---- */
 #define VW      128
 #define VH      80
-#define HW      64      /* VW/2 */
-#define HH      40      /* VH/2 */
-#define FOC     64L     /* focal length in logical pixels (90 deg FOV) */
 #define CELL    4
 #define NSHADE  17
+#define NSIZE   5
+extern int vw, vh, hw, hh;      /* view size in use and its centre */
+extern long foc;                /* focal length (90 deg FOV: vw / 2) */
+extern int vsz;                 /* size index, 0 = largest */
+void vsize();
 
 /* the view sits centred on the 1024x800 screen */
 #define FB_PITCH 128
-#define OUT_W   (VW * CELL)            /* 512 */
-#define OUT_H   (VH * CELL)            /* 320 */
-#define OUT_X   ((1024 - OUT_W) / 2)   /* 256 */
-#define OUT_Y   160
+#define OUT_CY  320                    /* screen row of the view centre */
 
 /* ---- world ---- */
 #define NEARZ   8       /* near clip plane, world units */
@@ -48,8 +48,8 @@ extern int nmov, msect[], mkind[], mopen[], mlow[], mhigh[];   /* movers */
 
 /* tables (crtab.c, generated) */
 extern int sintab[];            /* ANG entries, Q14 */
-extern char fogtab[];           /* 256: shade loss by 1/z index */
-extern char frow[];             /* VH: floor/ceiling loss by row */
+extern char fogtab[];           /* 256: shade loss by 1/z index (vsize) */
+extern char frow[];             /* VH: floor/ceiling loss by row (vsize) */
 
 /* shade buffer and clip arrays (crrend.c) */
 #define COL(x) (((x) << 6) + ((x) << 4))   /* x * VH: column-major */

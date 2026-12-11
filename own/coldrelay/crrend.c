@@ -17,6 +17,54 @@
 
 int scrbuf[VW * VH / 2];
 char *scr = (char *)scrbuf;
+
+/* the view size in use (vsize) */
+int vw, vh, hw, hh, vsz;
+long foc;
+char fogtab[256], frow[VH];
+static int szw[NSIZE] = { 128, 112, 96, 80, 64 };
+static int szh[NSIZE] = { 80, 70, 60, 50, 40 };
+
+/* shade lost to distance z: one step per 112 units, at most 13 */
+static int
+loss(z)
+long z;
+{
+	z /= 112;
+	return z > 13 ? 13 : (int)z;
+}
+
+/*
+ * Pick view size i (0 = 128x80 logical, 512x320 on screen, down to
+ * 4 = 64x40, 256x160): the smaller, the faster. The depth-fade
+ * tables follow the focal length, which is half the width.
+ */
+void
+vsize(i)
+int i;
+{
+	int y;
+	extern int lrowok;
+
+	if (i < 0)
+		i = 0;
+	if (i >= NSIZE)
+		i = NSIZE - 1;
+	vsz = i;
+	vw = szw[i];
+	vh = szh[i];
+	hw = vw / 2;
+	hh = vh / 2;
+	foc = hw;
+	for (y = 0; y < vh; y++)
+		if (y < hh)
+			frow[y] = loss(128L * foc / (2 * (hh - y) - 1));
+		else
+			frow[y] = loss(88L * foc / (2 * (y - hh) + 1));
+	for (y = 0; y < 256; y++)
+		fogtab[y] = loss(foc * 1024L / (y * 32 + 16));
+	lrowok = 0;
+}
 int ytop[VW], ybot[VW];
 
 static int qsec[MAXQ], qxa[MAXQ], qxb[MAXQ];
@@ -24,7 +72,7 @@ static int qsec[MAXQ], qxa[MAXQ], qxb[MAXQ];
    word aligned for tfill's word copy. csh/fsh point at the current
    sector's pair. */
 static int lrow[NSHADE][2][VH / 2];
-static int lrowok;
+int lrowok;
 static char *csh, *fsh;
 
 /* the parameter block of the column loop wcol (crblit.s on the C900,
@@ -119,12 +167,12 @@ int s;
 		for (l = 0; l < NSHADE; l++) {
 			c = (char *)lrow[l][0];
 			f = (char *)lrow[l][1];
-			for (y = 0; y < VH; y++) {
+			for (y = 0; y < vh; y++) {
 				c[y] = clampsh(l - 9 - frow[y]);
 				f[y] = clampsh(l - 5 - frow[y]);
 			}
 		}
-		lrowok = 1;
+		lrowok = 1;      /* vsize clears it */
 	}
 	l = clampsh(slight[s]);
 	csh = (char *)lrow[l][0];
@@ -253,7 +301,7 @@ wcol()
 						}
 					}
 				}
-				ytop[x] = VH;
+				ytop[x] = VH;   /* closed: any VH > ybot */
 				ybot[x] = -1;
 			} else {
 				ncy = (int)(wnyc >> 8);
@@ -311,13 +359,13 @@ int *qtail;
 	xform(a, b);
 	if (!nclip(wlen[w]))
 		return;
-	/* one divide per end: r = FOC / z with 12 fraction bits; every
+	/* one divide per end: r = foc / z with 12 fraction bits; every
 	   projection is then a multiply (DIVL costs the Z8000 about 744
 	   cycles, MULTL about 282) */
-	r1 = (FOC << 12) / tz1;
-	r2 = (FOC << 12) / tz2;
-	sx1 = HW + lclamp((tx1 * r1) >> 12);
-	sx2 = HW + lclamp((tx2 * r2) >> 12);
+	r1 = (foc << 12) / tz1;
+	r2 = (foc << 12) / tz2;
+	sx1 = hw + lclamp((tx1 * r1) >> 12);
+	sx2 = hw + lclamp((tx2 * r2) >> 12);
 	if (sx1 >= sx2)
 		return;                 /* seen from behind, or edge-on */
 	xa = sx1 < wxa ? wxa : (int)sx1;
@@ -329,11 +377,11 @@ int *qtail;
 	t = xa - sx1;
 	zc = sceil[s] - pz;
 	zf = sfloor[s] - pz;
-	yc = lclamp(HH - ((zc * r1) >> 12)) << 8;
-	ycs = lstep(yc >> 8, lclamp(HH - ((zc * r2) >> 12)), dxw);
+	yc = lclamp(hh - ((zc * r1) >> 12)) << 8;
+	ycs = lstep(yc >> 8, lclamp(hh - ((zc * r2) >> 12)), dxw);
 	yc += ycs * t;
-	yf = lclamp(HH - ((zf * r1) >> 12)) << 8;
-	yfs = lstep(yf >> 8, lclamp(HH - ((zf * r2) >> 12)), dxw);
+	yf = lclamp(hh - ((zf * r1) >> 12)) << 8;
+	yfs = lstep(yf >> 8, lclamp(hh - ((zf * r2) >> 12)), dxw);
 	yf += yfs * t;
 	iz = r1 << 6;                   /* 65536 / z, 8 fraction bits */
 	izs = lstep(r1 >> 2, r2 >> 2, dxw);
@@ -344,11 +392,11 @@ int *qtail;
 	if (n >= 0) {
 		nzc = sceil[n] - pz;
 		nzf = sfloor[n] - pz;
-		nyc = lclamp(HH - ((nzc * r1) >> 12)) << 8;
-		nycs = lstep(nyc >> 8, lclamp(HH - ((nzc * r2) >> 12)), dxw);
+		nyc = lclamp(hh - ((nzc * r1) >> 12)) << 8;
+		nycs = lstep(nyc >> 8, lclamp(hh - ((nzc * r2) >> 12)), dxw);
 		nyc += nycs * t;
-		nyf = lclamp(HH - ((nzf * r1) >> 12)) << 8;
-		nyfs = lstep(nyf >> 8, lclamp(HH - ((nzf * r2) >> 12)), dxw);
+		nyf = lclamp(hh - ((nzf * r1) >> 12)) << 8;
+		nyfs = lstep(nyf >> 8, lclamp(hh - ((nzf * r2) >> 12)), dxw);
 		nyf += nyfs * t;
 	}
 	lt = slight[s] + wtone[w];
@@ -364,15 +412,15 @@ int *qtail;
 	wtle = strl[s] != 0 && n < 0;
 	if (wtle) {
 		zc = sfloor[s] + strl[s] - pz;
-		wtl = lclamp(HH - ((zc * r1) >> 12)) << 8;
-		wtls = lstep(wtl >> 8, lclamp(HH - ((zc * r2) >> 12)), dxw);
+		wtl = lclamp(hh - ((zc * r1) >> 12)) << 8;
+		wtls = lstep(wtl >> 8, lclamp(hh - ((zc * r2) >> 12)), dxw);
 		wtl += wtls * t;
 	}
 	wthe = strh[s] != 0 && n < 0;
 	if (wthe) {
 		zc = sceil[s] - strh[s] - pz;
-		wth = lclamp(HH - ((zc * r1) >> 12)) << 8;
-		wths = lstep(wth >> 8, lclamp(HH - ((zc * r2) >> 12)), dxw);
+		wth = lclamp(hh - ((zc * r1) >> 12)) << 8;
+		wths = lstep(wth >> 8, lclamp(hh - ((zc * r2) >> 12)), dxw);
 		wth += wths * t;
 	}
 	wyc = yc; wycs = ycs;
@@ -384,8 +432,8 @@ int *qtail;
 	wcb = xb;
 	wn = n;
 	wlt = lt;
-	we1 = sx1 >= 0 && sx1 < VW ? (int)sx1 : -1;
-	we2 = sx2 - 1 >= 0 && sx2 - 1 < VW ? (int)(sx2 - 1) : -1;
+	we1 = sx1 >= 0 && sx1 < vw ? (int)sx1 : -1;
+	we2 = sx2 - 1 >= 0 && sx2 - 1 < vw ? (int)(sx2 - 1) : -1;
 	wcol();
 	if (n >= 0 && *qtail < MAXQ) {
 		qsec[*qtail] = n;
@@ -400,9 +448,9 @@ render()
 {
 	int x, w, s, head, tail, vis, wend;
 
-	for (x = 0; x < VW; x++) {
+	for (x = 0; x < vw; x++) {
 		ytop[x] = 0;
-		ybot[x] = VH - 1;
+		ybot[x] = vh - 1;
 	}
 	vsn = sintab[pa];
 	vcs = sintab[(pa + ANG / 4) & AMASK];
@@ -410,7 +458,7 @@ render()
 	tail = 1;
 	qsec[0] = ps;
 	qxa[0] = 0;
-	qxb[0] = VW - 1;
+	qxb[0] = vw - 1;
 	for (vis = 0; head < tail && vis < MAXVIS; vis++) {
 		s = qsec[head];
 		rowtabs(s);
@@ -421,7 +469,7 @@ render()
 		head++;
 	}
 	/* anything still open (queue or visit cap hit) goes black */
-	for (x = 0; x < VW; x++)
+	for (x = 0; x < vw; x++)
 		if (ytop[x] <= ybot[x])
 			vfill(x, ytop[x], ybot[x], 0);
 }

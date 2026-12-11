@@ -2,12 +2,14 @@
  * crmain.c - Cold Relay: player, movement, collision, main loop.
  *
  *   coldrelay          play: w/s walk, a/d turn, , and . sidestep,
- *                      e opens a door or works a lift, q quits
+ *                      e opens a door or works a lift, - and = make the
+ *                      view smaller and larger (faster and slower), q quits
  *   coldrelay b N      benchmark: N frames turning a full circle, render
  *                      and blit, a '|' mark after every frame
  *   coldrelay r N      the same, render only
  *   coldrelay w N      the same, blit only (dither and write)
  *   coldrelay d N      dither only;  coldrelay k N  write only
+ *   a third argument picks the view size, 0 (512x320) to 4 (256x160)
  * The benchmark marks its start, every frame and its end with close()
  * calls on unopened descriptors 90, 91 and 92 (see plsync), which the
  * CI harness timestamps in emulated instructions.
@@ -115,6 +117,8 @@ int k;
 	case 'a': pa = (pa + TURN) & AMASK; break;
 	case 'd': pa = (pa - TURN) & AMASK; break;
 	case 'e': wuse(); break;
+	case '-': vsize(vsz + 1); plclr(); break;
+	case '=': vsize(vsz - 1); plclr(); break;
 	}
 	return 0;
 }
@@ -135,6 +139,7 @@ char *argv[];
 
 	mode = argc > 1 ? argv[1][0] : 'p';
 	n = argc > 2 ? atoi(argv[2]) : 32;
+	vsize(argc > 3 ? atoi(argv[3]) : 0);
 	if (n < 1)
 		n = 1;
 	px = px0;
