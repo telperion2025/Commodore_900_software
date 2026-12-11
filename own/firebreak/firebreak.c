@@ -124,8 +124,8 @@ char rlo[LH], rhi[LH];          /* dirty 4-byte column groups (0-15) */
 int fusing;                     /* blit clean tile rows straight from the map */
 int nofuse;                     /* host check: render through pf only */
 int alwaysfull;                 /* host check: redraw every row */
-int nfull, npart, nrowd;        /* frame statistics for the demo report */
-long ngrp;
+int nfull, npart;               /* frame statistics for the demo report */
+long nrowd, ngrp;
 int lban;                       /* banners shown last frame */
 char ranim[64];                 /* ring row holds animated tiles */
 int fullr = 1;                  /* redraw everything this frame */
@@ -2480,7 +2480,7 @@ char *argv[];
 		pdone();
 		printf("firebreak demo frames=%d stage=%d score=%ld\n",
 			i - demo, stage + 1, score);
-		printf("frames full=%d partial=%d rows=%d bytes=%ld\n", nfull, npart,
+		printf("frames full=%d partial=%d rows=%ld bytes=%ld\n", nfull, npart,
 			nrowd, ngrp * 4);
 #ifndef HOST
 		/* code addresses, to name the profiler's PC buckets */
