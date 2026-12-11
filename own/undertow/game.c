@@ -4,12 +4,14 @@
  *   ray              play
  *   ray bench N [n]  render N frames turning on the spot (n: no blit)
  *   ray d            dump one frame to fb.out (renderer check)
+ *   ray bl N, ray dl the same at low detail
  *
  * Keys (no key-up events on this console, so each character the
  * keyboard sends is one step; holding a key auto-repeats):
  *   w s  forward, back      a d  turn left, right
  *   , .  step left, right   space  fire      e  use (doors, exit)
  *   1 2  weapons            q  quit
+ *   z    low/full detail
  */
 #include <stdio.h>
 #include <sgtty.h>
@@ -26,6 +28,7 @@ int write();
 int close();
 int ioctl();
 char *levelname();
+extern int lowdet;
 
 int health, ammo, keys, weapon, score, level;
 
@@ -229,6 +232,10 @@ static int play()
 			case 'w':
 				move(COS(pang) >> 8, SIN(pang) >> 8);
 				break;
+			case 'z':
+				setdetail(!lowdet);
+				message(lowdet ? "LOW DETAIL" : "FULL DETAIL");
+				break;
 			case 's':
 				move(-(COS(pang) >> 9), -(SIN(pang) >> 9));
 				break;
@@ -299,16 +306,18 @@ char **t;
 	while (pollkey() >= 0)
 		;
 	fbclear();
-	bigtext(24, t[0]);
-	for (y = 64; *++t; y += 14)
+	/* a title and up to twelve lines; text may run wider than the view
+	   (whole screen rows are sent), but never past its last row */
+	bigtext(VH >= 200 ? 24 : 4, t[0]);
+	for (y = VH >= 200 ? 64 : 26; *++t && y + 8 <= VH; y += VH >= 200 ? 14 : 11)
 		smalltext(y, *t);
 	plblit();
 	for (;;) {
 		k = pollkey();
-		if (k == ' ')
-			return 1;
-		if (k == 'q')
-			return 0;
+		if (k == ' ' || k == 'q') {
+			fbclear();	/* the text may lie outside the view */
+			return k == ' ';
+		}
 	}
 }
 
@@ -347,6 +356,8 @@ char *argv[];
 		printf("ray: cannot open /dev/mem\n");
 		exit(1);
 	}
+	if (argv[1] && argv[1][0] && argv[1][1] == 'l')
+		setdetail(1);		/* bl, dl: low detail */
 	if (argc >= 3 && argv[1][0] == 'b') {
 		bench(argc, argv);
 		exit(0);
@@ -363,6 +374,7 @@ char *argv[];
 		exit(0);
 	}
 	ttyraw();
+	setdetail(1);		/* low detail by default: z toggles */
 	plclear();
 	if (!card(titletext)) {
 		ttyrestore();

@@ -96,21 +96,25 @@ char *d, *s;
 /* redraw the status bar */
 hudsay()
 {
-	char line[64], *p;
+	char line[64], *p, *sep;
 
 	clearbuf();
+	/* a narrow view drops the floor number and the double spaces */
+	sep = VWB >= 40 ? "  " : " ";
 	p = cat(line, hudword[0]);
 	p = num(health, p);
-	p = cat(p, "  ");
+	p = cat(p, sep);
 	p = cat(p, hudword[1]);
 	p = num(ammo, p);
-	p = cat(p, "  ");
+	p = cat(p, sep);
 	p = cat(p, hudword[2]);
 	p = num(keys, p);
-	p = cat(p, "  ");
-	p = cat(p, hudword[3]);
-	p = num(level + 1, p);
-	p = cat(p, "  ");
+	p = cat(p, sep);
+	if (VWB >= 40) {
+		p = cat(p, hudword[3]);
+		p = num(level + 1, p);
+		p = cat(p, sep);
+	}
 	p = num(score, p);
 	dtext(hbuf, 0, line);
 	dtext(hbuf, VWB - 4, weapon ? hudword[5] : hudword[4]);

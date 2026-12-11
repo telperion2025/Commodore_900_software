@@ -47,15 +47,17 @@ unsigned char shadetab[17][17];	/* [light][shade] -> shade*17 (0..15 in both nib
 int lighttab[64];		/* perp>>7 -> light 0..16 */
 
 /* ceiling and floor bands: (end row, shade) */
-int ceilend[] = { 60, VMID };
+int ceilend[] = { VH / 4, VMID };
 int ceilsh[]  = { 17, 51 };	/* shades 1 3, times 17 */
-int flend[] = { VMID + 28, VMID + 68, VH };
+int flend[] = { VMID + VH * 7 / 60, VMID + VH * 17 / 60, VH };
 int flsh[]  = { 51, 85, 136 };	/* shades 3 5 8, times 17 */
 #define NFL 3
 
 /* the camera for this frame (dda.s reads these) */
 int cdx, cdy, cplx, cply;
 int camtab[NRAY];		/* camera x per ray, 1.14 */
+int lowdet;			/* 1: one ray per byte (8 pixels) */
+int ncast = NRAY;		/* rays castall() casts */
 /* dda.s scratch */
 int dray, rdx, rdy;
 
@@ -88,8 +90,7 @@ rinit()
 	for (s = 0; s < 256; s++)
 		for (y = 0; y < 4; y++)
 			pat2[s][y] = patl[s >> 4][y] | patr[s & 15][y];
-	for (r = 0; r < NRAY; r++)
-		camtab[r] = (int)(((long)(2 * r + 1 - NRAY) * 16384L) / NRAY);
+	setdetail(0);
 	for (t = 0; t < NTEX; t++)
 		for (v = 0; v < 8; v++)
 			for (u = 0; u < 8; u++) {
@@ -204,7 +205,7 @@ hit:
 	zbuf[r] = perp;
 
 	/* wall height in rows: (VW/2)/0.66 per cell at distance 1 */
-	h = (int)(74240L / perp);
+	h = (int)(HSCALE / perp);
 	if (h > 4 * VH)
 		h = 4 * VH;
 	top = VMID - (h >> 1);
@@ -266,6 +267,28 @@ fillall()
 
 	for (b = 0; b < VWB; b++)
 		fillcol(b);
+}
+
+/* low detail: one run list a byte column, the shade byte is the
+   pattern index (shade in both nibbles) */
+fillall1()
+{
+	register unsigned char *p;
+	register int r, b;
+	unsigned char *e, *sp, *c;
+
+	for (b = 0; b < VWB; b++) {
+		p = &fb[0][SCR_X + b];
+		e = rend[b];
+		sp = rsh[b];
+		for (r = 0; r < VH; e++, sp++) {
+			c = pat2[*sp];
+			for (; r < *e; r++) {
+				*p = c[r & 3];
+				p += FBP;
+			}
+		}
+	}
 }
 
 fillcol(b)
@@ -372,7 +395,7 @@ static drawsprites()
 		/* ray coordinate of the centre: NRAY/2 * (1 + lat/(0.66 depth)) */
 		c = NRAY / 2 + (int)(((long)lat * (NRAY / 2) * 100L) /
 			(66L * depth));
-		h = (int)(74240L / depth);
+		h = (int)(HSCALE / depth);
 		if (h > 4 * VH)
 			h = 4 * VH;
 		w = h >> 2;		/* rays across: square sprite */
@@ -413,6 +436,21 @@ static drawsprites()
 }
 
 /*
+ * Detail: 0 casts a ray per 4 pixels, 1 a ray per byte (8 pixels),
+ * which halves the rays and lets the fill skip the merge.
+ */
+setdetail(lo)
+int lo;
+{
+	register int r;
+
+	lowdet = lo;
+	ncast = lo ? VWB : NRAY;
+	for (r = 0; r < ncast; r++)
+		camtab[r] = (int)(((long)(2 * r + 1 - ncast) * 16384L) / ncast);
+}
+
+/*
  * Render one frame into fb.
  */
 render()
@@ -424,11 +462,16 @@ render()
 	cplx = (int)(((long)-cdy * 66) / 100);
 	cply = (int)(((long)cdx * 66) / 100);
 #ifdef NOASM
-	for (b = 0; b < NRAY; b++)
+	for (b = 0; b < ncast; b++)
 		castray(b);
 #else
 	castall();		/* dda.s */
 #endif
-	fillall();
+	if (lowdet) {
+		for (b = VWB - 1; b >= 0; b--)	/* the sprites want a depth a ray */
+			zbuf[2 * b + 1] = zbuf[2 * b] = zbuf[b];
+		fillall1();
+	} else
+		fillall();
 	drawsprites();
 }

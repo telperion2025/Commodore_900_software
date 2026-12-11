@@ -20,6 +20,7 @@ segment. Run as root (it writes the screen through `/dev/mem`).
     w s  walk         a d  turn          , .  sidestep
     space  shoot      e  open doors, use the stairs
     1  crossbow       2  lantern (uses oil)     q  quit
+    z  low/full detail (low, a ray per 8 pixels, is the default)
 
 ## How it draws
 
@@ -38,13 +39,22 @@ segment. Run as root (it writes the screen through `/dev/mem`).
   `art/levels.py` checks the six maps (exit reachable, keys before
   locks) and writes `levels.inc`.
 
-## Cost per frame (emulated Z8000 instructions)
+## Cost per frame
 
-About 122K (render 106K, blit 16K), so roughly 13 frames per
-second at the emulated clock (~1.6M instructions per second). Game
-logic runs on a fixed 1/10 s clock (`ftime`), so speed doesn't change
-with frame rate, measured with the local emulator
-harness (`tools/mzrun.pas` in Commodore_900_V3).
+The view is 256x160 (`python3 art/setview.py 48 240` gives the old
+384x240; it rewrites `ray.h`, `dda.s` and `fill.s` together).
+Estimated real Z8001 cycles a frame, from the cycle estimate in
+`tools/mzrun.pas` (Commodore_900_V3, `cyc` command; manual timing
+tables, no wait states):
+
+| view, detail      | cycles a frame | 6 MHz  | 10 MHz |
+|-------------------|---------------:|-------:|-------:|
+| 384x240, full     | 878K           | 6.8 fps| 11 fps |
+| 256x160, full     | 568K           | 10.6   | 17.6   |
+| 256x160, low      | 400K           | 15.0   | 25.0   |
+
+About 145K of each frame is the kernel copying the frame to the
+screen through `/dev/mem`; a program under Coherent can't avoid it.
 
 Coherent cc conventions this code relies on: int is 16 bits, pointers
 are 32-bit segmented, only `register` locals live in registers

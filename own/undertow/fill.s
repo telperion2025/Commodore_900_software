@@ -1,4 +1,5 @@
-/ fill.s - fillall(): merge each byte column's two run lists into fb.
+/ fill.s - fillall(): merge each byte column's two run lists into fb;
+/ fillall1(): low detail, one run list a byte column.
 /
 / Hand-written Z8000 for Coherent as, using the calling convention
 / Coherent cc emits (r6-r13 callee-saved, r0-r5 scratch, rr14 the
@@ -14,16 +15,22 @@
 / fb pointer, r12 the current row, r13 = 128; dray_ holds the
 / column's left run index.
 
+/ view size: keep in step with ray.h (art/setview.py rewrites both)
+VWB	= 32
+VH	= 160
+SCR_X	= 48
+FBBACK	= 20479
+
 	.shri
 	.globl	fillall_
 fillall_:
 	dec	r15, $16
 	ldm	(rr14), r6, $8
 	ldl	rr10, $fb_
-	add	r11, $40
+	add	r11, $SCR_X
 	ld	r13, $128
 	clr	dray_
-	ld	r8, $48
+	ld	r8, $VWB
 	clr	r1
 	clr	r2
 col:
@@ -117,16 +124,110 @@ a1:
 	jr	ne, a2
 	inc	r7, $1
 a2:
-	cp	r12, $240
+	cp	r12, $VH
 	jp	lt, seg
 / next byte column: back up 240 rows, one byte right
-	sub	r11, $30719
+	sub	r11, $FBBACK
 	ld	r2, dray_
 	add	r2, $40
 	ld	dray_, r2
 	clr	r2
 	dec	r8, $1
 	jp	ne, col
+	ldm	r6, (rr14), $8
+	inc	r15, $16
+	ret	un
+
+/ fillall1: low detail.  Ray b's run list fills byte column b, and the
+/ shade byte (shade in both nibbles) is the pattern index itself.
+/ Registers as above, r6 the run index.
+	.globl	fillall1_
+fillall1_:
+	dec	r15, $16
+	ldm	(rr14), r6, $8
+	ldl	rr10, $fb_
+	add	r11, $SCR_X
+	ld	r13, $128
+	clr	dray_
+	ld	r8, $VWB
+	clr	r0
+	clr	r1
+lcol:
+	ld	r6, dray_
+	clr	r12
+lseg:
+	ldb	rl1, rend_(r6)
+	ld	r3, r1
+	sub	r3, r12
+	jr	le, ladv
+	ldb	rl0, rsh_(r6)
+	ld	r9, r0
+	add	r9, r9
+	add	r9, r9
+	ld	r4, pat2_(r9)
+	ld	r5, pat2_+2(r9)
+	ld	r2, r12
+	ld	r12, r1
+	and	r2, $3
+	jr	eq, lblk
+	cp	r2, $2
+	jr	lt, lq1
+	jr	eq, lq2
+	jr	un, lq3
+lq1:
+	ldb	(rr10), rl4
+	add	r11, r13
+	dec	r3, $1
+	jr	eq, ladv
+lq2:
+	ldb	(rr10), rh5
+	add	r11, r13
+	dec	r3, $1
+	jr	eq, ladv
+lq3:
+	ldb	(rr10), rl5
+	add	r11, r13
+	dec	r3, $1
+	jr	eq, ladv
+lblk:
+	ld	r2, r3
+	sra	r2, $2
+	jr	eq, ltail
+lb4:
+	ldb	(rr10), rh4
+	add	r11, r13
+	ldb	(rr10), rl4
+	add	r11, r13
+	ldb	(rr10), rh5
+	add	r11, r13
+	ldb	(rr10), rl5
+	add	r11, r13
+	dec	r2, $1
+	jr	ne, lb4
+ltail:
+	and	r3, $3
+	jr	eq, ladv
+	ldb	(rr10), rh4
+	add	r11, r13
+	dec	r3, $1
+	jr	eq, ladv
+	ldb	(rr10), rl4
+	add	r11, r13
+	dec	r3, $1
+	jr	eq, ladv
+	ldb	(rr10), rh5
+	add	r11, r13
+ladv:
+	inc	r6, $1
+	cp	r12, $VH
+	jp	lt, lseg
+/ next byte column: the next ray's list, back up the rows
+	sub	r11, $FBBACK
+	ld	r2, dray_
+	add	r2, $20
+	ld	dray_, r2
+	dec	r8, $1
+	jp	ne, lcol
 	ldm	r6, (rr14), $8
 	inc	r15, $16
 	ret	un

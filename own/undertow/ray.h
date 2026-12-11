@@ -8,11 +8,13 @@
  */
 
 /* view geometry, in screen pixels; one ray per 4-pixel nibble */
-#define VWB	48		/* view width in bytes */
+/* view size: art/setview.py rewrites these and the asm headers */
+#define VWB	32		/* view width in bytes */
 #define VW	(VWB * 8)	/* view width in pixels */
 #define NRAY	(VWB * 2)	/* rays: two per byte */
-#define VH	240		/* view height in rows */
+#define VH	160		/* view height in rows */
 #define VMID	(VH / 2)
+#define HSCALE	(74240L * VWB / 48)	/* wall rows at distance 1, *256 */
 
 /* where the view sits on the 1024x800 screen */
 #define SCR_X	((128 - VWB) / 2)	/* byte column of the view */

@@ -3,7 +3,7 @@
 / Hand-written Z8000 for Coherent as (r6-r13 callee-saved, r0-r5
 / scratch).  Same maths as the C in render.c's castray (-DNOASM),
 / but with the 16-bit MULT and 32/16 DIV the C compiler never uses.
-/ In:  cdx_ cdy_ cplx_ cply_ camtab_ px_ py_ map_ doorpos_ (the map
+/ In:  ncast_ (rays to cast), cdx_ cdy_ cplx_ cply_ camtab_ px_ py_ map_ doorpos_ (the map
 /      has a solid border), texs_ shadetab_ lighttab_ and the ceiling
 /      and floor bands ceilend_ ceilsh_ flend_ flsh_ (3 floor bands).
 / Out: zbuf_ and the run lists rend_ rsh_ (20 bytes a ray) for fill.s.
@@ -11,6 +11,13 @@
 / bands, texs[8][8][8], shadetab[17][17].
 / Registers in the loop: r8 sdx, r9 sdy, r10 map index, r11 ddx,
 / r12 ddy, r6 x step (+-1), r7 y step (+-32).
+
+/ view size: keep in step with ray.h (art/setview.py rewrites both)
+NRAY	= 64
+VH	= 160
+VMID	= 80
+HMAX	= 640
+HSCALE	= 49493
 
 	.shri
 	.globl	castall_
@@ -205,17 +212,17 @@ p1:
 	add	r13, r13
 	ld	zbuf_(r13), r0
 / r7 = h = 74240 / perp, at most 960
-	ldl	rr6, $74240
+	ldl	rr6, $HSCALE
 	div	rr6, r0
-	cp	r7, $960
+	cp	r7, $HMAX
 	jr	le, h1
-	ld	r7, $960
+	ld	r7, $HMAX
 h1:
 / r8 = top
 	ld	r8, r7
 	sra	r8, $1
 	neg	r8
-	add	r8, $120
+	add	r8, $VMID
 / r9 = light, three quarters on y sides
 	ld	r2, r0
 	sra	r2, $7
@@ -319,9 +326,9 @@ c5:
 	clr	r2
 	jr	un, c7
 c6:
-	cp	r2, $240
+	cp	r2, $VH
 	jr	le, c7
-	ld	r2, $240
+	ld	r2, $VH
 c7:
 	ldb	rend_(r13), rl2
 	clr	r4
@@ -351,7 +358,7 @@ f2:
 	ld	r2, dray_
 	inc	r2, $1
 	ld	dray_, r2
-	cp	r2, $96
+	cp	r2, ncast_
 	jp	lt, ray
 	ldm	r6, (rr14), $8
 	inc	r15, $16
