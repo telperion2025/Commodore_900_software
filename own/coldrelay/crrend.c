@@ -20,10 +20,12 @@ char *scr = (char *)scrbuf;
 int ytop[VW], ybot[VW];
 
 static int qsec[MAXQ], qxa[MAXQ], qxb[MAXQ];
-/* ceiling and floor shade per row; word aligned for tfill's word copy */
-static int cshw[VH / 2], fshw[VH / 2];
-#define csh ((char *)cshw)
-#define fsh ((char *)fshw)
+/* ceiling and floor shade per row for each light level, built once;
+   word aligned for tfill's word copy. csh/fsh point at the current
+   sector's pair. */
+static int lrow[NSHADE][2][VH / 2];
+static int lrowok;
+static char *csh, *fsh;
 
 #ifndef HOST
 /* the parameter block of wcol_ (crblit.s), one wall's column loop:
@@ -31,9 +33,7 @@ static int cshw[VH / 2], fshw[VH / 2];
    column range, the portal (or -1), light, and the edge columns */
 long wyc, wycs, wyf, wyfs, wnyc, wnycs, wnyf, wnyfs, wiz, wizs;
 int wca, wcb, wn, wlt, we1, we2, wsh, wedg;   /* not wxa/wxb: wall() has parameters by those names */
-char *wtab;
-char *wtabc = (char *)cshw;
-char *wtabf = (char *)fshw;
+char *wtab, *wtabc, *wtabf;
 void wcol();
 #endif
 
@@ -105,31 +105,46 @@ long v;
 	return v;
 }
 
-/* per-sector shade tables for the rows of its ceiling and floor */
+/* the ceiling and floor row tables of sector s */
 static void
 rowtabs(s)
 int s;
 {
 	register int y, l;
+	char *c, *f;
 
-	l = slight[s];
-	for (y = 0; y < VH; y++) {
-		csh[y] = clampsh(l - 9 - frow[y]);
-		fsh[y] = clampsh(l - 5 - frow[y]);
+	if (!lrowok) {
+		for (l = 0; l < NSHADE; l++) {
+			c = (char *)lrow[l][0];
+			f = (char *)lrow[l][1];
+			for (y = 0; y < VH; y++) {
+				c[y] = clampsh(l - 9 - frow[y]);
+				f[y] = clampsh(l - 5 - frow[y]);
+			}
+		}
+		lrowok = 1;
 	}
+	l = clampsh(slight[s]);
+	csh = (char *)lrow[l][0];
+	fsh = (char *)lrow[l][1];
+#ifndef HOST
+	wtabc = csh;
+	wtabf = fsh;
+#endif
 }
 
 /* the view-space position of a wall end, and its projection */
 static long tx1, tz1, tx2, tz2;
+static long vsn, vcs;   /* view sine and cosine, Q14, set per frame */
 
 static void
 xform(a, b)
 int a, b;
 {
-	long dx, dy, cs, sn;
+	register long dx, dy, cs, sn;
 
-	sn = sintab[pa];
-	cs = sintab[(pa + ANG / 4) & AMASK];
+	sn = vsn;
+	cs = vcs;
 	dx = vx[a] - px;
 	dy = vy[a] - py;
 	tz1 = (dx * cs + dy * sn) >> 14;
@@ -169,15 +184,27 @@ wall(s, w, wxa, wxb, qtail)
 int s, w, wxa, wxb;
 int *qtail;
 {
-	long sx1, sx2, dxw, zc, zf, nzc, nzf;
+	long sx1, sx2, dxw, zc, zf, nzc, nzf, r1, r2;
 	long yc, ycs, yf, yfs, nyc, nycs, nyf, nyfs, iz, izs, t;
-	int x, xa, xb, n, cy, fy, ncy, nfy, yt, yb, sh, lt, edge;
+	int x, xa, xb, n, cy, fy, ncy, nfy, yt, yb, sh, lt, edge, a, b;
 
-	xform(wv1[w], wv2[w]);
+	/* the viewer behind the wall's line sees its back: skip it before
+	   any of the expensive maths (inside is right of a->b) */
+	a = wv1[w];
+	b = wv2[w];
+	if ((long)(px - vx[a]) * (vy[b] - vy[a]) -
+	    (long)(py - vy[a]) * (vx[b] - vx[a]) <= 0)
+		return;
+	xform(a, b);
 	if (!nclip())
 		return;
-	sx1 = HW + lclamp(tx1 * FOC / tz1);
-	sx2 = HW + lclamp(tx2 * FOC / tz2);
+	/* one divide per end: r = FOC / z with 12 fraction bits; every
+	   projection is then a multiply (DIVL costs the Z8000 about 744
+	   cycles, MULTL about 282) */
+	r1 = (FOC << 12) / tz1;
+	r2 = (FOC << 12) / tz2;
+	sx1 = HW + lclamp((tx1 * r1) >> 12);
+	sx2 = HW + lclamp((tx2 * r2) >> 12);
 	if (sx1 >= sx2)
 		return;                 /* seen from behind, or edge-on */
 	xa = sx1 < wxa ? wxa : (int)sx1;
@@ -189,14 +216,14 @@ int *qtail;
 	t = xa - sx1;
 	zc = sceil[s] - pz;
 	zf = sfloor[s] - pz;
-	yc = lclamp(HH - zc * FOC / tz1) << 8;
-	ycs = lstep(yc >> 8, lclamp(HH - zc * FOC / tz2), dxw);
+	yc = lclamp(HH - ((zc * r1) >> 12)) << 8;
+	ycs = lstep(yc >> 8, lclamp(HH - ((zc * r2) >> 12)), dxw);
 	yc += ycs * t;
-	yf = lclamp(HH - zf * FOC / tz1) << 8;
-	yfs = lstep(yf >> 8, lclamp(HH - zf * FOC / tz2), dxw);
+	yf = lclamp(HH - ((zf * r1) >> 12)) << 8;
+	yfs = lstep(yf >> 8, lclamp(HH - ((zf * r2) >> 12)), dxw);
 	yf += yfs * t;
-	iz = (65536L / tz1) << 8;
-	izs = lstep(iz >> 8, 65536L / tz2, dxw);
+	iz = r1 << 6;                   /* 65536 / z, 8 fraction bits */
+	izs = lstep(r1 >> 2, r2 >> 2, dxw);
 	iz += izs * t;
 
 	n = wnext[w];
@@ -204,11 +231,11 @@ int *qtail;
 	if (n >= 0) {
 		nzc = sceil[n] - pz;
 		nzf = sfloor[n] - pz;
-		nyc = lclamp(HH - nzc * FOC / tz1) << 8;
-		nycs = lstep(nyc >> 8, lclamp(HH - nzc * FOC / tz2), dxw);
+		nyc = lclamp(HH - ((nzc * r1) >> 12)) << 8;
+		nycs = lstep(nyc >> 8, lclamp(HH - ((nzc * r2) >> 12)), dxw);
 		nyc += nycs * t;
-		nyf = lclamp(HH - nzf * FOC / tz1) << 8;
-		nyfs = lstep(nyf >> 8, lclamp(HH - nzf * FOC / tz2), dxw);
+		nyf = lclamp(HH - ((nzf * r1) >> 12)) << 8;
+		nyfs = lstep(nyf >> 8, lclamp(HH - ((nzf * r2) >> 12)), dxw);
 		nyf += nyfs * t;
 	}
 	lt = slight[s] + wtone[w];
@@ -309,6 +336,8 @@ render()
 		ytop[x] = 0;
 		ybot[x] = VH - 1;
 	}
+	vsn = sintab[pa];
+	vcs = sintab[(pa + ANG / 4) & AMASK];
 	head = 0;
 	tail = 1;
 	qsec[0] = ps;
