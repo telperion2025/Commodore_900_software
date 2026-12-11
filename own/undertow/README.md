@@ -40,20 +40,25 @@ segment. Run as root (it writes the screen through `/dev/mem`).
 
 ## Cost per frame
 
-The view is 256x160 (`python3 art/setview.py 48 240` gives the old
-384x240; it rewrites `ray.h`, `dda.s`, `fill.s` and `blit.s`
-together). The frame is drawn in memory and copied to the screen with
-one LDIR a row: Coherent maps the hi-res bitmap into every process as
-segments 0x3A/0x3B, so no `/dev/mem` write is needed.
+The view is 192x120 (`python3 art/setview.py 32 160` gives 256x160,
+`48 240` the original 384x240; it rewrites `ray.h`, `dda.s`, `fill.s`
+and `blit.s` together). The frame is drawn in memory and copied to the
+screen with one LDIR a row: Coherent maps the hi-res bitmap into every
+process as segments 0x3A/0x3B, so no `/dev/mem` write is needed.
 
-Estimated real Z8001 cycles a frame, from the cycle estimate in
+Estimated real Z8001 cycles, from the cycle estimate in
 `tools/mzrun.pas` (Commodore_900_V3, `cyc` command; manual timing
-tables, no wait states):
+tables, no wait states). The game itself:
 
-| view, detail      | cycles a frame | 6 MHz   | 10 MHz |
-|-------------------|---------------:|--------:|-------:|
-| 256x160, full     | 496K           | 12 fps  | 20 fps |
-| 256x160, low      | 319K           | 19 fps  | 31 fps |
+| view, detail      | cycles a frame |
+|-------------------|---------------:|
+| 192x120, low      | 180K           |
+| 192x120, full     | 294K           |
+| 256x160, low      | 274K           |
+
+On top of that, Coherent's 100 Hz clock tick costs about 17-27K
+cycles a tick in the emulator, so at 6 MHz low detail gives about
+18 fps (about 33 fps without the kernel), and about 40 fps at 10 MHz.
 
 Coherent cc conventions this code relies on: int is 16 bits, pointers
 are 32-bit segmented, only `register` locals live in registers

@@ -3,7 +3,7 @@
 / Hand-written Z8000 for Coherent as (r6-r13 callee-saved, r0-r5
 / scratch).  Same maths as the C in render.c's castray (-DNOASM),
 / but with the 16-bit MULT and 32/16 DIV the C compiler never uses.
-/ In:  ncast_ (rays to cast), cdx_ cdy_ cplx_ cply_ camtab_ px_ py_ map_ doorpos_ (the map
+/ In:  ncast_ (rays to cast), rel8w_, cdx_ cdy_ cplx_ cply_ camtab_ px_ py_ map_ doorpos_ (the map
 /      has a solid border), texs_ shadetab_ lighttab_ and the ceiling
 /      and floor bands ceilend_ ceilsh_ flend_ flsh_ (3 floor bands).
 / Out: zbuf_ and the run lists rend_ rsh_ (20 bytes a ray) for fill.s.
@@ -13,11 +13,11 @@
 / r12 ddy, r6 x step (+-1), r7 y step (+-32).
 
 / view size: keep in step with ray.h (art/setview.py rewrites both)
-NRAY	= 64
-VH	= 160
-VMID	= 80
-HMAX	= 640
-HSCALE	= 49493
+NRAY	= 48
+VH	= 120
+VMID	= 60
+HMAX	= 480
+HSCALE	= 37120
 
 	.shri
 	.globl	castall_
@@ -298,11 +298,11 @@ c4:
 / r12 cells to go
 	ld	r3, $1
 	ld	r12, $8
-	cp	r7, $32
+	cp	r7, $64
 	jr	gt, c4b
 	ld	r3, $2
 	ld	r12, $4
-	cp	r7, $12
+	cp	r7, $20
 	jr	gt, c4b
 	ld	r3, $4
 	ld	r12, $2
@@ -315,6 +315,33 @@ c4b:
 	jr	eq, c4c
 	add	r1, r1
 c4c:
+/ walls no taller than the view need no clamping: cell ends come from
+/ rel8w_[h][k] = (k+1)*h/8, top added (r9 its index, r0 2*step)
+	cp	r7, $VH
+	jr	gt, c4s
+	ld	r9, r7
+	sla	r9, $4
+	ld	r0, r3
+	add	r0, r0
+	add	r9, r0
+	dec	r9, $2
+c5f:
+	ld	r2, rel8w_(r9)
+	add	r2, r8
+	ldb	rend_(r13), rl2
+	clr	r4
+	ldb	rl4, texs_(r10)
+	add	r4, r11
+	ldb	rl5, shadetab_(r4)
+	ldb	rsh_(r13), rl5
+	inc	r13, $1
+	add	r10, r3
+	add	r9, r0
+	dec	r12, $1
+	jr	ne, c5f
+	jr	un, f0
+/ taller walls: step and clamp
+c4s:
 	ld	r6, r8
 	sla	r6, $3
 c5:
@@ -341,6 +368,7 @@ c7:
 	dec	r12, $1
 	jr	ne, c5
 / floor bands below the wall
+f0:
 	clr	r12
 f1:
 	ld	r4, flend_(r12)

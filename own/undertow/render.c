@@ -13,7 +13,7 @@
 #include "ray.h"
 #include "trig.h"
 
-unsigned char fb[VH][FBP];
+unsigned char fb[CARDH > VH ? CARDH : VH][FBP];
 unsigned char map[MAPH * MAPW];
 unsigned char doorpos[MAPH * MAPW];
 int zbuf[NRAY];
@@ -41,6 +41,7 @@ static int bayer[4][4] = {
 
 static unsigned char patl[17][4];	/* shade, row&3 -> high nibble */
 unsigned char pat2[256][4];		/* [left<<4|right][row&3] -> byte */
+unsigned char pat4[4][256][4];		/* pat2 rotated: [phase][s][k] = pat2[s][(phase+k)&3] */
 static unsigned char patr[17][4];	/* shade, row&3 -> low nibble */
 unsigned char texs[NTEX][8][8];	/* [tex][u][v] shade */
 unsigned char shadetab[17][17];	/* [light][shade] -> shade*17 (0..15 in both nibbles) */
@@ -58,6 +59,7 @@ int cdx, cdy, cplx, cply;
 int camtab[NRAY];		/* camera x per ray, 1.14 */
 int lowdet;			/* 1: one ray per byte (8 pixels) */
 int ncast = NRAY;		/* rays castall() casts */
+int rel8w[VH + 1][8];		/* (k+1)*h/8: wall cell ends below the top (dda.s) */
 /* dda.s scratch */
 int dray, rdx, rdy;
 
@@ -90,6 +92,13 @@ rinit()
 	for (s = 0; s < 256; s++)
 		for (y = 0; y < 4; y++)
 			pat2[s][y] = patl[s >> 4][y] | patr[s & 15][y];
+	for (n = 0; n < 4; n++)
+		for (s = 0; s < 256; s++)
+			for (y = 0; y < 4; y++)
+				pat4[n][s][y] = pat2[s][(n + y) & 3];
+	for (n = 0; n <= VH; n++)
+		for (r = 0; r < 8; r++)
+			rel8w[n][r] = ((r + 1) * n) >> 3;
 	setdetail(0);
 	for (t = 0; t < NTEX; t++)
 		for (v = 0; v < 8; v++)
@@ -234,7 +243,7 @@ hit:
 	}
 	/* eight wall cells, ends stepped in eighths of a row; a short
 	   wall takes every second (or fourth) texel, so fewer runs */
-	n = h > 32 ? 1 : h > 12 ? 2 : 4;
+	n = h > 64 ? 1 : h > 20 ? 2 : 4;
 	pos8 = top << 3;
 	for (k = 0; k < 8; k += n) {
 		pos8 += h * n;

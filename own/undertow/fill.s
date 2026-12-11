@@ -16,10 +16,10 @@
 / column's left run index.
 
 / view size: keep in step with ray.h (art/setview.py rewrites both)
-VWB	= 32
-VH	= 160
-SCR_X	= 48
-FBBACK	= 20479
+VWB	= 24
+VH	= 120
+SCR_X	= 52
+FBBACK	= 15359
 
 	.shri
 	.globl	fillall_
@@ -139,7 +139,8 @@ a2:
 	ret	un
 
 / fillall1: low detail.  Ray b's run list fills byte column b, and the
-/ shade byte (shade in both nibbles) is the pattern index itself.
+/ shade byte (shade in both nibbles) is the pattern index itself;
+/ pat4_ holds each pattern rotated to start at row phase 0..3.
 / Registers as above, r6 the run index.
 	.globl	fillall1_
 fillall1_:
@@ -160,40 +161,34 @@ lseg:
 	ld	r3, r1
 	sub	r3, r12
 	jr	le, ladv
+/ pattern rotated to start at this row's phase: pat4_[r&3][shade]
 	ldb	rl0, rsh_(r6)
 	ld	r9, r0
 	add	r9, r9
 	add	r9, r9
-	ld	r4, pat2_(r9)
-	ld	r5, pat2_+2(r9)
 	ld	r2, r12
-	ld	r12, r1
 	and	r2, $3
-	jr	eq, lblk
-	cp	r2, $2
-	jr	lt, lq1
-	jr	eq, lq2
-	jr	un, lq3
-lq1:
+	ldb	rh2, rl2
+	clrb	rl2
+	add	r2, r2
+	add	r2, r2
+	add	r9, r2
+	ld	r4, pat4_(r9)
+	ld	r5, pat4_+2(r9)
+	ld	r12, r1
+/ eight rows a turn, then four, then the last one to three
+	ld	r2, r3
+	sra	r2, $3
+	jr	eq, l4
+lb8:
+	ldb	(rr10), rh4
+	add	r11, r13
 	ldb	(rr10), rl4
 	add	r11, r13
-	dec	r3, $1
-	jr	eq, ladv
-lq2:
 	ldb	(rr10), rh5
 	add	r11, r13
-	dec	r3, $1
-	jr	eq, ladv
-lq3:
 	ldb	(rr10), rl5
 	add	r11, r13
-	dec	r3, $1
-	jr	eq, ladv
-lblk:
-	ld	r2, r3
-	sra	r2, $2
-	jr	eq, ltail
-lb4:
 	ldb	(rr10), rh4
 	add	r11, r13
 	ldb	(rr10), rl4
@@ -203,7 +198,18 @@ lb4:
 	ldb	(rr10), rl5
 	add	r11, r13
 	dec	r2, $1
-	jr	ne, lb4
+	jr	ne, lb8
+l4:
+	bit	r3, $2
+	jr	eq, ltail
+	ldb	(rr10), rh4
+	add	r11, r13
+	ldb	(rr10), rl4
+	add	r11, r13
+	ldb	(rr10), rh5
+	add	r11, r13
+	ldb	(rr10), rl5
+	add	r11, r13
 ltail:
 	and	r3, $3
 	jr	eq, ladv

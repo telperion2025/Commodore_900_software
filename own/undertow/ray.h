@@ -9,16 +9,19 @@
 
 /* view geometry, in screen pixels; one ray per 4-pixel nibble */
 /* view size: art/setview.py rewrites these and the asm headers */
-#define VWB	32		/* view width in bytes */
+#define VWB	24		/* view width in bytes */
 #define VW	(VWB * 8)	/* view width in pixels */
 #define NRAY	(VWB * 2)	/* rays: two per byte */
-#define VH	160		/* view height in rows */
+#define VH	120		/* view height in rows */
 #define VMID	(VH / 2)
 #define HSCALE	(74240L * VWB / 48)	/* wall rows at distance 1, *256 */
 
 /* where the view sits on the 1024x800 screen */
 #define SCR_X	((128 - VWB) / 2)	/* byte column of the view */
 #define SCR_Y	120			/* first row of the view */
+
+/* story cards: CARDH rows of fb, centred on the view (art/setview.py) */
+#define CARDH	200
 
 #define MAPW	32
 #define MAPH	32
@@ -40,7 +43,7 @@
 /* the frame: full 128-byte screen rows so one write() sends it all;
    the view occupies bytes SCR_X .. SCR_X+VWB-1 of rows 0 .. VH-1 */
 #define FBP	128
-extern unsigned char fb[VH][FBP];
+extern unsigned char fb[CARDH > VH ? CARDH : VH][FBP];
 extern unsigned char map[MAPH * MAPW];
 #define MAP(x, y)	map[((y) << 5) + (x)]
 extern unsigned char doorpos[MAPH * MAPW];	/* 0 shut .. 255 open */

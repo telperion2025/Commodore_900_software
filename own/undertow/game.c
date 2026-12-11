@@ -4,6 +4,7 @@
  *   ray              play
  *   ray bench N [n]  render N frames turning on the spot (n: no blit)
  *   ray d            dump one frame to fb.out (renderer check)
+ *   ray d N          the last of N frames, turning
  *   ray bl N, ray dl the same at low detail
  *
  * Keys (no key-up events on this console, so each character the
@@ -308,8 +309,8 @@ char **t;
 	fbclear();
 	/* a title and up to twelve lines; text may run wider than the view
 	   (whole screen rows are sent), but never past its last row */
-	bigtext(VH >= 200 ? 24 : 4, t[0]);
-	for (y = VH >= 200 ? 64 : 26; *++t && y + 8 <= VH; y += VH >= 200 ? 14 : 11)
+	bigtext(20, t[0]);
+	for (y = 56; *++t && y + 8 <= sizeof fb / FBP; y += 12)
 		smalltext(y, *t);
 	plblitw();
 	for (;;) {
@@ -362,13 +363,17 @@ char *argv[];
 		bench(argc, argv);
 		exit(0);
 	}
-	if (argc == 2 && argv[1][0] == 'd') {
-		/* dump one frame and the z buffer to fb.out */
+	if (argc >= 2 && argv[1][0] == 'd') {
+		/* dump a frame and the z buffer to fb.out; with N, the last of
+		   N frames turning on the spot */
 		loadlevel(0);
-		pang = 0;
-		render();
+		r = argc > 2 ? atoi(argv[2]) : 1;
+		for (i = 0; i < r; i++) {
+			pang = (i * 8) & 1023;
+			render();
+		}
 		i = creat("fb.out", 0644);
-		write(i, fb, sizeof fb);
+		write(i, fb, VH * FBP);
 		write(i, zbuf, sizeof zbuf);
 		close(i);
 		exit(0);

@@ -6,11 +6,12 @@
 / so no division in operands.)
 
 / view size: keep in step with ray.h (art/setview.py rewrites both)
-VWB	= 32
-VH	= 160
-SCR_X	= 48
-VWBW	= 16
-FBW	= 10240
+VWB	= 24
+VH	= 120
+SCR_X	= 52
+VWBW	= 12
+CARDOFF	= 5172
+FBW	= 12800
 
 	.shri
 	.globl	blitview_
@@ -33,12 +34,13 @@ row:
 	inc	r15, $4
 	ret	un
 
-/ blitfull(): whole rows (the story cards run wider than the view)
+/ blitfull(): whole rows of the story card area (cards run wider and
+/ taller than the view: CARDOFF backs up to its first row and column)
 	.globl	blitfull_
 blitfull_:
 	ldl	rr2, $fb_
 	ldl	rr4, scrp_
-	sub	r5, $SCR_X
+	sub	r5, $CARDOFF
 	ld	r1, $FBW
 	ldir	(rr4), (rr2), r1
 	ret	un

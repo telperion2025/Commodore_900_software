@@ -109,7 +109,8 @@ hudsay()
 		p = num(level + 1, p);
 		p = cat(p, sep);
 	}
-	p = num(score, p);
+	if (VWB >= 32)			/* narrow: no room for the score */
+		p = num(score, p);
 	dtext(hbuf, 0, line);
 	dtext(hbuf, VWB - 4, weapon ? hudword[5] : hudword[4]);
 	putrows(HUD_Y);
@@ -202,6 +203,6 @@ fbclear()
 	register int n;
 
 	p = fb[0];
-	for (n = VH * FBP; n > 0; n--)
+	for (n = sizeof fb; n > 0; n--)
 		*p++ = 0;
 }
