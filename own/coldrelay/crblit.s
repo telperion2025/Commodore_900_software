@@ -628,9 +628,9 @@ wall_:
 	cpl	rr0, $0
 	jp	le, WRET
 /	view space, through the per-frame vertex cache
-	ld	r0, r10
+	ld	r5, r10
 	calr	VXF
-	ld	r0, r11
+	ld	r5, r11
 	calr	VXF
 	ld	r1, r10
 	add	r1, r1
@@ -872,19 +872,19 @@ WRET:
 	inc	r15, $16
 	ret	un
 
-/	VXF: vertex r0 (index * 2) into view space once per frame (vfr_,
-/	fno_, vtz_, vtx_ in crrend.c). Clobbers r1-r7.
+/	VXF: vertex r5 (index * 2) into view space once per frame (vfr_,
+/	fno_, vtz_, vtx_ in crrend.c). Clobbers r1-r4, r6, r7.
 VXF:
-	ld	r1, vfr_(r0)
+	ld	r1, vfr_(r5)
 	cp	r1, fno_
 	jr	eq, VX9
 	ld	r1, fno_
-	ld	vfr_(r0), r1
-	ld	r6, vx_(r0)
+	ld	vfr_(r5), r1
+	ld	r6, vx_(r5)
 	sub	r6, px_
-	ld	r7, vy_(r0)
+	ld	r7, vy_(r5)
 	sub	r7, py_
-	ld	r4, r0
+	ld	r4, r5
 	add	r4, r4
 	ld	r3, r6
 	mult	rr2, vcs_+2
