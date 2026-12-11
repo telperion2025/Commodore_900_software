@@ -70,6 +70,8 @@ void rowfill();
 void gauge();
 void bandtile();
 void bandcopy();
+void buildlist();
+void dladd();
 void blrows();
 void btile();
 void bcopy();
@@ -105,6 +107,7 @@ int bench;                      /* -b N: timing run of N frames */
 
 int rm_c, rm_r;                 /* current room column / row */
 int vw_x, vw_y;                 /* its global pixel origin */
+int cur_ri;                     /* its index in cmap */
 
 int p_x, p_y;                   /* player: centre x, feet y (global) */
 int p_vx, p_vy;
@@ -138,9 +141,13 @@ char msg[48];
 int msg_t;
 
 int dlo[NSTRIP], dhi[NSTRIP];    /* dirty tile columns per strip */
+int ds_min = NSTRIP, ds_max = -1; /* the dirty strips lie in here */
 short bbufw[GK_PITCH * 16];     /* compose buffer: one 32-row band, */
 char *bbuf = (char *)bbufw;     /* word aligned for fast copies */
 short tilew[NTILE * 64];        /* the tiles again, word aligned */
+short hudbasew[GK_PITCH * 16];  /* the HUD's fixed labels */
+char *hudbase = (char *)hudbasew;
+int hb_key = -1;
 unsigned char sh_t[8][512];     /* [b] = b >> sh, [256 + b] = b << (8-sh) */
 /* parameters of the assembly loops in lnasm.s (C versions for the host) */
 unsigned char *bl_sp, *bl_tab;
@@ -152,6 +159,8 @@ int bt_ty, bt_n, bt_k, bc_n, bc_k;
 int sl_y0[NSLOT], sl_y1[NSLOT], sl_x0[NSLOT], sl_x1[NSLOT];
 int tk_x0, tk_x1;                /* x span (screen) of the next track() */
 int cl_lo, cl_hi;                /* pixel span being composed */
+#define MAXDL (MAXEN * 3 + 8)
+int dl_x[MAXDL], dl_y[MAXDL], dl_s[MAXDL], ndl;
 long sl_key[NSLOT];
 
 int hd_dirty;
@@ -234,8 +243,9 @@ int x, y;
 
 	if (x < 0 || y < 0)
 		return -1;
-	c = x / RPW;
-	r = y / RPH;
+	c = x >> 10;                    /* RPW is 1024 */
+	for (r = 0; y >= RPH; r++)
+		y -= RPH;
 	if (c >= cv_w || r >= cv_h)
 		return -1;
 	if (!cv_ok[r * cv_w + c])
@@ -249,10 +259,19 @@ int x, y;
 {
 	int ri;
 
+	/* most lookups are in the room on the screen */
+	x -= vw_x;
+	y -= vw_y;
+	if (x >= 0 && x < RPW && y >= 0 && y < RPH)
+		return cmap[cur_ri][y >> 5][x >> 5];
+	x += vw_x;
+	y += vw_y;
 	ri = roomat(x, y);
 	if (ri < 0)
 		return '#';
-	return cmap[ri][(y % RPH) / TS][(x % RPW) / TS];
+	while (y >= RPH)
+		y -= RPH;
+	return cmap[ri][y >> 5][(x & (RPW - 1)) >> 5];
 }
 
 void
@@ -325,7 +344,12 @@ int y0, y1, x0, x1;
 		return;
 	c0 = x0 >> 5;
 	c1 = (x1 - 1) >> 5;
-	for (s = y0 >> 2; s <= (y1 - 1) >> 2 && s < NSTRIP; s++) {
+	s = y0 >> 2;
+	if (s < ds_min)
+		ds_min = s;
+	if (((y1 - 1) >> 2) > ds_max)
+		ds_max = (y1 - 1) >> 2;
+	for (; s <= (y1 - 1) >> 2 && s < NSTRIP; s++) {
 		if (dlo[s] > c0)
 			dlo[s] = c0;
 		if (dhi[s] < c1)
@@ -342,6 +366,8 @@ markall()
 		dlo[s] = 0;
 		dhi[s] = RW - 1;
 	}
+	ds_min = PFY >> 2;
+	ds_max = NSTRIP - 1;
 }
 
 /* screen y of a global y */
@@ -725,58 +751,11 @@ int y0, n, lo, hi;
 	if (pt_on)
 		ropeln(bbuf, y0, n, p_x, p_y - 30, pt_x, pt_y);
 
-	/* things */
-	if (lan_rm == ri)
-		blit(bbuf, y0, n, lan_x - 16 - vw_x, scry(lan_y - 32), SRLANTN);
-	for (i = 0; i < nent; i++) {
-		e = &ents[i];
-		switch (e->e_t) {
-		case E_BAT:
-			blit(bbuf, y0, n, e->e_x - vw_x, scry(e->e_y),
-			    ((frame >> 2) & 1) ? SRBATA : SRBATB);
-			break;
-		case E_CRIK:
-			blit(bbuf, y0, n, e->e_x - vw_x, scry(e->e_y),
-			    e->e_vx > 0 ? (e->e_vy ? SRCRIKB : SRCRIKA) :
-			    (e->e_vy ? SLCRIKB : SLCRIKA));
-			break;
-		case E_STAL:
-			blit(bbuf, y0, n, stalx(e) - vw_x, scry(e->e_y), SRSTAL);
-			break;
-		case E_STEAM:
-			if (steamon(e))
-				for (k = 1; k <= 3; k++)
-					blit(bbuf, y0, n, e->e_x - vw_x,
-					    scry(e->e_y - 32 * k),
-					    (((frame >> 1) + k) & 1) ? SRSTMA : SRSTMB);
-			break;
-		case E_CREW:
-			blit(bbuf, y0, n, e->e_x - vw_x, scry(e->e_y),
-			    ((frame >> 3) & 1) ? SRCREWA : SRCREWB);
-			break;
-		case E_ORE:
-			blit(bbuf, y0, n, e->e_x - vw_x, scry(e->e_y), SRORE);
-			break;
-		case E_CRATE:
-			blit(bbuf, y0, n, e->e_x - vw_x, scry(e->e_y), SRCRATE);
-			break;
-		}
-	}
-	if (pt_on)
-		blit(bbuf, y0, n, pt_x - 16 - vw_x, scry(pt_y - 2), SRPITON);
-
-	/* the crew on the line, then Wren */
-	if (crew_on && p_st != ST_DEAD) {
-		if (p_st == ST_ROPE)
-			blit(bbuf, y0, n, p_x - 16 - vw_x, scry(p_y - 4), SRCRHNG);
-		else
-			blit(bbuf, y0, n, p_x - 16 - 26 * p_face - vw_x,
-			    scry(p_y - 32), p_face > 0 ?
-			    ((p_anim & 1) ? SRCREWB : SRCREWA) :
-			    ((p_anim & 1) ? SLCREWB : SLCREWA));
-	}
-	if (p_inv == 0 || (frame & 2))
-		blit(bbuf, y0, n, p_x - 16 - vw_x, scry(p_y - 32), psprite());
+	/* things, from the list made at the start of flush() */
+	for (i = 0; i < ndl; i++)
+		if (dl_y[i] < y0 + n && dl_y[i] + 32 > y0 &&
+		    dl_x[i] + 40 > cl_lo && dl_x[i] < cl_hi)
+			blit(bbuf, y0, n, dl_x[i], dl_y[i], dl_s[i]);
 }
 
 int
@@ -793,14 +772,93 @@ psprite()
 	return p_face > 0 ? SRWALKA : SLWALKA;
 }
 
+/* the sprites to draw this frame, in drawing order (screen coords) */
+void
+dladd(x, y, si)
+int x, y, si;
+{
+	if (ndl < MAXDL) {
+		dl_x[ndl] = x;
+		dl_y[ndl] = y;
+		dl_s[ndl] = si;
+		ndl++;
+	}
+}
+
+void
+buildlist()
+{
+	int i, k;
+	struct ent *e;
+
+	ndl = 0;
+	if (lan_rm == rm_r * cv_w + rm_c)
+		dladd(lan_x - 16 - vw_x, scry(lan_y - 32), SRLANTN);
+	for (i = 0; i < nent; i++) {
+		e = &ents[i];
+		switch (e->e_t) {
+		case E_BAT:
+			dladd(e->e_x - vw_x, scry(e->e_y),
+			    ((frame >> 2) & 1) ? SRBATA : SRBATB);
+			break;
+		case E_CRIK:
+			dladd(e->e_x - vw_x, scry(e->e_y),
+			    e->e_vx > 0 ? (e->e_vy ? SRCRIKB : SRCRIKA) :
+			    (e->e_vy ? SLCRIKB : SLCRIKA));
+			break;
+		case E_STAL:
+			dladd(stalx(e) - vw_x, scry(e->e_y), SRSTAL);
+			break;
+		case E_STEAM:
+			if (steamon(e))
+				for (k = 1; k <= 3; k++)
+					dladd(e->e_x - vw_x, scry(e->e_y - 32 * k),
+					    (((frame >> 1) + k) & 1) ? SRSTMA : SRSTMB);
+			break;
+		case E_CREW:
+			dladd(e->e_x - vw_x, scry(e->e_y),
+			    ((frame >> 3) & 1) ? SRCREWA : SRCREWB);
+			break;
+		case E_ORE:
+			dladd(e->e_x - vw_x, scry(e->e_y), SRORE);
+			break;
+		case E_CRATE:
+			dladd(e->e_x - vw_x, scry(e->e_y), SRCRATE);
+			break;
+		}
+	}
+	if (pt_on)
+		dladd(pt_x - 16 - vw_x, scry(pt_y - 2), SRPITON);
+	/* the crew on the line, then Wren */
+	if (crew_on && p_st != ST_DEAD) {
+		if (p_st == ST_ROPE)
+			dladd(p_x - 16 - vw_x, scry(p_y - 4), SRCRHNG);
+		else
+			dladd(p_x - 16 - 26 * p_face - vw_x,
+			    scry(p_y - 32), p_face > 0 ?
+			    ((p_anim & 1) ? SRCREWB : SRCREWA) :
+			    ((p_anim & 1) ? SLCREWB : SLCREWA));
+	}
+	if (p_inv == 0 || (frame & 2))
+		dladd(p_x - 16 - vw_x, scry(p_y - 32), psprite());
+}
+
 /* write every dirty strip, merging neighbours into bands of 32 rows */
 void
 flush()
 {
-	int s, t, lo, hi;
+	int s, t, e, lo, hi;
 
-	s = PFY >> 2;
-	while (s < NSTRIP) {
+	buildlist();
+	s = ds_min;
+	if (s < PFY >> 2)
+		s = PFY >> 2;
+	e = ds_max + 1;
+	if (e > NSTRIP)
+		e = NSTRIP;
+	ds_min = NSTRIP;
+	ds_max = -1;
+	while (s < e) {
 		if (dlo[s] > dhi[s]) {
 			s++;
 			continue;
@@ -809,7 +867,7 @@ flush()
 		lo = dlo[s];
 		hi = dhi[s];
 		t = s;
-		while (t < NSTRIP && dlo[t] <= dhi[t] && t - s < 8 &&
+		while (t < e && dlo[t] <= dhi[t] && t - s < 8 &&
 		    (t == s || (t & 127) != 0)) {
 			if (dlo[t] < lo)
 				lo = dlo[t];
@@ -833,25 +891,31 @@ hud()
 {
 	char num[12];
 
-	rowfill((GKL *)bbuf, -1L, GK_PITCH * 8);
 	if (msg_t > 0) {
+		rowfill((GKL *)bbuf, -1L, GK_PITCH * 8);
 		gk_text(bbuf, 32, (GK_W - gk_tlen(msg, 2)) / 2, 9, msg, 2, 0);
 	} else {
-		gk_text(bbuf, 32, 16, 9, "SCORE", 2, 0);
+		/* the labels are drawn once and kept */
+		if (hb_key != cv_n * 2 + crew_on) {
+			hb_key = cv_n * 2 + crew_on;
+			rowfill((GKL *)hudbase, -1L, GK_PITCH * 8);
+			gk_text(hudbase, 32, 16, 9, "SCORE", 2, 0);
+			gk_text(hudbase, 32, 192, 9, "LIVES", 2, 0);
+			gk_text(hudbase, 32, 304, 9, "PITONS", 2, 0);
+			gk_text(hudbase, 32, 440, 9, "CAVERN", 2, 0);
+			numstr(num, (long)(cv_n + 1), 1);
+			gk_text(hudbase, 32, 524, 9, num, 2, 0);
+			if (crew_on)
+				gk_text(hudbase, 32, 560, 9, "CREW", 2, 0);
+			gk_text(hudbase, 32, 640, 9, "FLOOD", 2, 0);
+		}
+		rowcopy((GKL *)bbuf, (GKL *)hudbase, GK_PITCH * 8);
 		numstr(num, score, 6);
 		gk_text(bbuf, 32, 88, 9, num, 2, 0);
-		gk_text(bbuf, 32, 192, 9, "LIVES", 2, 0);
 		numstr(num, (long)lives, 1);
 		gk_text(bbuf, 32, 264, 9, num, 2, 0);
-		gk_text(bbuf, 32, 304, 9, "PITONS", 2, 0);
 		numstr(num, (long)pitons, 2);
 		gk_text(bbuf, 32, 388, 9, num, 2, 0);
-		gk_text(bbuf, 32, 440, 9, "CAVERN", 2, 0);
-		numstr(num, (long)(cv_n + 1), 1);
-		gk_text(bbuf, 32, 524, 9, num, 2, 0);
-		if (crew_on)
-			gk_text(bbuf, 32, 560, 9, "CREW", 2, 0);
-		gk_text(bbuf, 32, 640, 9, "FLOOD", 2, 0);
 		gauge();
 	}
 	gk_hbar(bbuf, 32, 0, GK_W - 1, 30, 0);
@@ -1069,6 +1133,7 @@ enterroom()
 	rm_r = (p_y - 16) / RPH;
 	vw_x = rm_c * RPW;
 	vw_y = rm_r * RPH;
+	cur_ri = rm_r * cv_w + rm_c;
 	ri = rm_r * cv_w + rm_c;
 	nent = 0;
 	for (i = 0; i < nspawn && nent < MAXEN; i++) {
