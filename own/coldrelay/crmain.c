@@ -5,7 +5,8 @@
  *   coldrelay b N      benchmark: N frames turning a full circle, render
  *                      and blit, a '|' mark after every frame
  *   coldrelay r N      the same, render only
- *   coldrelay w N      the same, blit only
+ *   coldrelay w N      the same, blit only (dither and write)
+ *   coldrelay d N      dither only;  coldrelay k N  write only
  * The benchmark marks its start, every frame and its end with close()
  * calls on unopened descriptors 90, 91 and 92 (see plsync), which the
  * CI harness timestamps in emulated instructions.
@@ -19,6 +20,7 @@ void plclr();
 void plsync();
 
 int px, py, pz, pa, ps;
+extern int plmode;
 
 #define MOVE    24
 #define TURN    32
@@ -124,6 +126,12 @@ char *argv[];
 	plinit(mode == 'p');
 	plclr();
 	if (mode != 'p') {
+		if (mode == 'd')
+			plmode = 1;
+		if (mode == 'k')
+			plmode = 2;
+		if (mode == 'd' || mode == 'k')
+			mode = 'w';
 		render();
 		plmark("@go@");
 		plsync(0);

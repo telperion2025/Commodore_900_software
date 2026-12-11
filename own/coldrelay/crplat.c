@@ -34,6 +34,7 @@ long lseek();
 void exit();
 
 static int memfd = -1;
+int plmode = 3;         /* bit 0: dither, bit 1: write (benchmarks) */
 static int rawon;
 #ifndef HOST
 static struct sgttyb sgsave;
@@ -139,6 +140,7 @@ plblit()
 	for (ly = 0; ly < VH; ly++) {
 		s = scr + (ly << 7);
 		o = band[oy] + OUT_X / 8;
+		if (plmode & 1)
 		for (i = 0; i < OUT_W / 8; i++) {
 			k = (s[0] << 5) | s[1];
 			s += 2;
@@ -150,6 +152,7 @@ plblit()
 		}
 		oy += 4;
 		if (oy == BAND) {
+			if (plmode & 2)
 			plput(band[0], OUT_Y + ly * 4 + 4 - BAND, BAND);
 			oy = 0;
 		}
