@@ -11,13 +11,15 @@
 / to clear. bl_row_ is the first of the 5 screen bytes of the first
 / row. bl_tab_ is the 512-byte table for this shift: [b] = b >> sh,
 / [256 + b] = b << (8 - sh) (low byte), so rh1 picks the half.
+/ Byte registers exist only in r0-r7: the table base is rr12 and r6, r7
+/ are the byte temporaries.
 	.globl	blrows_
 blrows_:
 	sub	r15, $16
 	ldm	(rr14), r6, $8
 	ldl	rr10, bl_sp_
 	ldl	rr8, bl_row_
-	ldl	rr6, bl_tab_
+	ldl	rr12, bl_tab_
 	ld	r0, bl_n_
 B1:
 	ldl	rr2, (rr10)
@@ -25,79 +27,79 @@ B1:
 / byte 0: right parts of A0, B0
 	clr	r1
 	ldb	rl1, rh2
-	ldb	rh12, r1(rr6)
+	ldb	rh6, r1(rr12)
 	ldb	rl1, rh4
-	ldb	rh13, r1(rr6)
-	comb	rh13
-	ldb	rl12, (rr8)
-	orb	rl12, rh12
-	andb	rl12, rh13
-	ldb	(rr8), rl12
+	ldb	rh7, r1(rr12)
+	comb	rh7
+	ldb	rl6, (rr8)
+	orb	rl6, rh6
+	andb	rl6, rh7
+	ldb	(rr8), rl6
 / byte 1: left parts of A0, B0 and right parts of A1, B1
 	ldb	rh1, $1
 	ldb	rl1, rh2
-	ldb	rh12, r1(rr6)
+	ldb	rh6, r1(rr12)
 	ldb	rl1, rh4
-	ldb	rh13, r1(rr6)
+	ldb	rh7, r1(rr12)
 	clrb	rh1
 	ldb	rl1, rl2
-	ldb	rl12, r1(rr6)
-	orb	rh12, rl12
+	ldb	rl6, r1(rr12)
+	orb	rh6, rl6
 	ldb	rl1, rl4
-	ldb	rl12, r1(rr6)
-	orb	rh13, rl12
-	comb	rh13
-	ldb	rl12, rr8(1)
-	orb	rl12, rh12
-	andb	rl12, rh13
-	ldb	rr8(1), rl12
+	ldb	rl6, r1(rr12)
+	orb	rh7, rl6
+	comb	rh7
+	ldb	rl6, rr8(1)
+	orb	rl6, rh6
+	andb	rl6, rh7
+	ldb	rr8(1), rl6
 / byte 2: A1, B1 left; A2, B2 right
 	ldb	rh1, $1
 	ldb	rl1, rl2
-	ldb	rh12, r1(rr6)
+	ldb	rh6, r1(rr12)
 	ldb	rl1, rl4
-	ldb	rh13, r1(rr6)
+	ldb	rh7, r1(rr12)
 	clrb	rh1
 	ldb	rl1, rh3
-	ldb	rl12, r1(rr6)
-	orb	rh12, rl12
+	ldb	rl6, r1(rr12)
+	orb	rh6, rl6
 	ldb	rl1, rh5
-	ldb	rl12, r1(rr6)
-	orb	rh13, rl12
-	comb	rh13
-	ldb	rl12, rr8(2)
-	orb	rl12, rh12
-	andb	rl12, rh13
-	ldb	rr8(2), rl12
+	ldb	rl6, r1(rr12)
+	orb	rh7, rl6
+	comb	rh7
+	ldb	rl6, rr8(2)
+	orb	rl6, rh6
+	andb	rl6, rh7
+	ldb	rr8(2), rl6
 / byte 3: A2, B2 left; A3, B3 right
 	ldb	rh1, $1
 	ldb	rl1, rh3
-	ldb	rh12, r1(rr6)
+	ldb	rh6, r1(rr12)
 	ldb	rl1, rh5
-	ldb	rh13, r1(rr6)
+	ldb	rh7, r1(rr12)
 	clrb	rh1
 	ldb	rl1, rl3
-	ldb	rl12, r1(rr6)
-	orb	rh12, rl12
+	ldb	rl6, r1(rr12)
+	orb	rh6, rl6
 	ldb	rl1, rl5
-	ldb	rl12, r1(rr6)
-	orb	rh13, rl12
-	comb	rh13
-	ldb	rl12, rr8(3)
-	orb	rl12, rh12
-	andb	rl12, rh13
-	ldb	rr8(3), rl12
+	ldb	rl6, r1(rr12)
+	orb	rh7, rl6
+	comb	rh7
+	ldb	rl6, rr8(3)
+	orb	rl6, rh6
+	andb	rl6, rh7
+	ldb	rr8(3), rl6
 / byte 4: A3, B3 left
 	ldb	rh1, $1
 	ldb	rl1, rl3
-	ldb	rh12, r1(rr6)
+	ldb	rh6, r1(rr12)
 	ldb	rl1, rl5
-	ldb	rh13, r1(rr6)
-	comb	rh13
-	ldb	rl12, rr8(4)
-	orb	rl12, rh12
-	andb	rl12, rh13
-	ldb	rr8(4), rl12
+	ldb	rh7, r1(rr12)
+	comb	rh7
+	ldb	rl6, rr8(4)
+	orb	rl6, rh6
+	andb	rl6, rh7
+	ldb	rr8(4), rl6
 	inc	r11, $8
 	add	r9, $128
 	djnz	r0, B1
