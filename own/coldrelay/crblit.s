@@ -405,30 +405,43 @@ CP4:
 	ld	ytop_(r1), r9
 	ld	ybot_(r1), r8
 CNEXT:
+/	step to the next column: only what this wall uses
 	ldl	rr0, wyc_
 	addl	rr0, wycs_
 	ldl	wyc_, rr0
 	ldl	rr0, wyf_
 	addl	rr0, wyfs_
 	ldl	wyf_, rr0
+	ldl	rr0, wiz_
+	addl	rr0, wizs_
+	ldl	wiz_, rr0
+	test	wn_
+	jr	mi, CN1
 	ldl	rr0, wnyc_
 	addl	rr0, wnycs_
 	ldl	wnyc_, rr0
 	ldl	rr0, wnyf_
 	addl	rr0, wnyfs_
 	ldl	wnyf_, rr0
-	ldl	rr0, wiz_
-	addl	rr0, wizs_
-	ldl	wiz_, rr0
+CN1:
+	test	wpmsk_
+	jr	eq, CN2
 	ldl	rr0, wuz_
 	addl	rr0, wuzs_
 	ldl	wuz_, rr0
+CN2:
+	test	wtle_
+	jr	eq, CN3
 	ldl	rr0, wtl_
 	addl	rr0, wtls_
 	ldl	wtl_, rr0
+CN3:
+	test	wthe_
+	jr	eq, CN4
 	ldl	rr0, wth_
 	addl	rr0, wths_
 	ldl	wth_, rr0
+CN4:
 	inc	r13, $1
 	add	r11, $80
 	jp	un, C1
