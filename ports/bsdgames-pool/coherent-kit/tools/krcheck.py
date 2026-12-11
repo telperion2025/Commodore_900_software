@@ -352,6 +352,8 @@ def lint_pass(files):
                 if len(sigs) >= 4 and sigs[-4].v == 'time' and sigs[-3].v == '(' \
                         and sigs[-2].v in ('0', '0L') and t.v == ')':
                     err(f, line, 'time(0): a 2-byte 0 where a 4-byte pointer is expected; use time((long *) 0)')
+                if t.k == 'id' and t.v in ('entry', 'fortran', 'asm'):
+                    err(f, line, f'"{t.v}" is a reserved word in K&R cc: rename it')
                 # (int) random(): libc900's random() is a 31-bit long; the
                 # cast keeps the low 16 bits, which can be negative
                 if len(sigs) >= 4 and sigs[-4].v == '(' and sigs[-3].v in ('int', 'short') \
