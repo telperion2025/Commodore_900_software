@@ -1,0 +1,423 @@
+/*
+ * render.c - 1-bit raycaster for the C900 hi-res screen.
+ *
+ * One ray per 4-pixel nibble.  Each ray becomes a short list of
+ * vertical runs (ceiling bands, wall cells, floor bands), each run one
+ * dithered shade.  Two rays share a byte, so a byte column is filled
+ * by merging the two run lists and writing one whole byte per row:
+ * the inner loop is a store and a pointer step, nothing per pixel.
+ *
+ * Coherent cc keeps only `register' variables in registers (r8-r12),
+ * so the hot loops declare theirs carefully.
+ */
+#include "ray.h"
+#include "trig.h"
+
+unsigned char fb[VH][FBP];
+unsigned char map[MAPH * MAPW];
+unsigned char doorpos[MAPH * MAPW];
+int zbuf[NRAY];
+int px, py, pang;
+int nspr;
+int sprx[MAXSPR], spry[MAXSPR], sprimg[MAXSPR];
+
+/* textures: 8 columns (u) by 8 cells (v), shade 0 (black) .. 16
+   (white), one char per cell: 0-9 then a-g.  Each string is one v
+   cell across the 8 u columns. */
+extern char *textab[NTEX][8];
+/* sprites: 16x16, two pixels a byte, nibble 15 = clear */
+extern unsigned char sprpix[][16][8];
+static unsigned char nibsh[15] = {
+	0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16
+};
+
+/* Bayer 4x4 thresholds: a pixel is lit when shade > threshold */
+static int bayer[4][4] = {
+	{ 0,  8,  2, 10},
+	{12,  4, 14,  6},
+	{ 3, 11,  1,  9},
+	{15,  7, 13,  5}
+};
+
+static unsigned char patl[17][4];	/* shade, row&3 -> high nibble */
+unsigned char pat2[17 * 17][4];		/* [left*17+right][row&3] -> byte */
+static unsigned char patr[17][4];	/* shade, row&3 -> low nibble */
+static int camtab[NRAY];		/* camera x per ray, 1.14 */
+static unsigned char texs[NTEX][8][8];	/* [tex][u][v] shade */
+static unsigned char shadetab[17][17];	/* [light][shade] -> shade */
+static int lighttab[64];		/* perp>>7 -> light 0..16 */
+
+/* ceiling and floor bands: (end row, shade) */
+static int ceilend[] = { 30, 60, 90, VMID };
+static int ceilsh[]  = {  1,  2,  3,  4 };
+static int flend[] = { VMID + 12, VMID + 30, VMID + 52, VMID + 80, VH };
+static int flsh[]  = {  2,  3,  5,  7,  9 };
+#define NFL 5
+
+/* the camera for this frame */
+static int cdx, cdy, cplx, cply;
+
+/* run lists per ray, bytes (fill.s reads these: 24 per list) */
+unsigned char rend[NRAY][MAXRUN], rsh[NRAY][MAXRUN];
+
+static int hexv(c)
+int c;
+{
+	if (c >= '0' && c <= '9')
+		return c - '0';
+	if (c >= 'a' && c <= 'g')
+		return c - 'a' + 10;
+	return -1;
+}
+
+rinit()
+{
+	int s, y, x, n, r, t, u, v;
+
+	for (s = 0; s <= 16; s++)
+		for (y = 0; y < 4; y++) {
+			n = 0;
+			for (x = 0; x < 4; x++)
+				if (s > bayer[y][x])
+					n |= 8 >> x;
+			patl[s][y] = n << 4;
+			patr[s][y] = n;
+		}
+	for (s = 0; s < 17 * 17; s++)
+		for (y = 0; y < 4; y++)
+			pat2[s][y] = patl[s / 17][y] | patr[s % 17][y];
+	for (r = 0; r < NRAY; r++)
+		camtab[r] = (int)(((long)(2 * r + 1 - NRAY) * 16384L) / NRAY);
+	for (t = 0; t < NTEX; t++)
+		for (v = 0; v < 8; v++)
+			for (u = 0; u < 8; u++) {
+				s = textab[t][v] ? hexv(textab[t][v][u]) : 8;
+				texs[t][u][v] = s < 0 ? 0 : s;
+			}
+	for (n = 0; n <= 16; n++)
+		for (s = 0; s <= 16; s++)
+			shadetab[n][s] = (n * s) >> 4;
+	for (n = 0; n < 64; n++) {
+		s = 16 - n / 2;		/* half a level per half cell */
+		if (s < 3)
+			s = 3;
+		lighttab[n] = s;
+	}
+}
+
+/*
+ * Cast ray r and build its run list in rend[r], rsh[r].
+ */
+static castray(r)
+int r;
+{
+	register int sdx, sdy, mi, ddx, ddy;
+	int rdx, rdy, stx, sty, fx, fy, cell, side, u, h, top, light, k;
+	int perp, tex, n, e, pos8, dp;
+	unsigned char *ep, *sp;
+	long t, wl;
+	unsigned char *tp, *lp;
+
+	rdx = cdx + (int)(((long)cplx * camtab[r]) >> 14);
+	rdy = cdy + (int)(((long)cply * camtab[r]) >> 14);
+	mi = ((py >> 8) << 5) + (px >> 8);
+	fx = px & 255;
+	fy = py & 255;
+	if (rdx < 0) {
+		t = -rdx;
+		stx = -1;
+	} else {
+		t = rdx;
+		stx = 1;
+		fx = 256 - fx;
+	}
+	if (t < 257)
+		ddx = 16383;
+	else
+		ddx = (int)(4194304L / t);
+	if (rdy < 0) {
+		t = -rdy;
+		sty = -MAPW;
+	} else {
+		t = rdy;
+		sty = MAPW;
+		fy = 256 - fy;
+	}
+	if (t < 257)
+		ddy = 16383;
+	else
+		ddy = (int)(4194304L / t);
+	sdx = (int)(((long)fx * ddx) >> 8);
+	sdy = (int)(((long)fy * ddy) >> 8);
+
+	/* DDA: the map has a solid border, so no bounds checks */
+loop:
+	if (sdx < sdy) {
+		sdx += ddx;
+		mi += stx;
+		if ((cell = map[mi]) == C_EMPTY)
+			goto loop;
+		side = 0;
+		if (cell >= C_DOOR) {
+			wl = py + (((long)(sdx - (ddx >> 1)) * rdy) >> 14);
+			if ((int)(wl >> 8) != (mi >> 5))
+				goto loop;
+			u = (int)wl & 255;
+			if (u < (dp = doorpos[mi]))
+				goto loop;
+			u -= dp;
+			perp = sdx - (ddx >> 1);
+			goto hit;
+		}
+		perp = sdx - ddx;
+		u = (int)(py + (((long)perp * rdy) >> 14)) & 255;
+		if (rdx > 0)
+			u = 255 - u;
+	} else {
+		sdy += ddy;
+		mi += sty;
+		if ((cell = map[mi]) == C_EMPTY)
+			goto loop;
+		side = 1;
+		if (cell >= C_DOOR) {
+			wl = px + (((long)(sdy - (ddy >> 1)) * rdx) >> 14);
+			if ((int)(wl >> 8) != (mi & (MAPW - 1)))
+				goto loop;
+			u = (int)wl & 255;
+			if (u < (dp = doorpos[mi]))
+				goto loop;
+			u -= dp;
+			perp = sdy - (ddy >> 1);
+			goto hit;
+		}
+		perp = sdy - ddy;
+		u = (int)(px + (((long)perp * rdx) >> 14)) & 255;
+		if (rdy < 0)
+			u = 255 - u;
+	}
+hit:
+	if (perp < 24)
+		perp = 24;
+	zbuf[r] = perp;
+
+	/* wall height in rows: (VW/2)/0.66 per cell at distance 1 */
+	h = (int)(74240L / perp);
+	if (h > 4 * VH)
+		h = 4 * VH;
+	top = VMID - (h >> 1);
+	light = lighttab[(perp >> 7) & 63];
+	if (side)
+		light = (light * 3) >> 2;
+	tex = cell == C_DOOR ? T_DOOR : cell == C_LOCK ? T_LOCK :
+		(cell - 1) & (NTEX - 1);
+	tp = texs[tex][u >> 5];
+	lp = shadetab[light];
+
+	ep = rend[r];
+	sp = rsh[r];
+	n = 0;
+	/* ceiling bands down to the wall top */
+	for (k = 0; ceilend[k] < top; k++) {
+		*ep++ = ceilend[k];
+		*sp++ = ceilsh[k];
+	}
+	e = top < 0 ? 0 : top;
+	*ep++ = e;
+	*sp++ = ceilsh[k];
+	if (h > 12) {
+		*ep++ = e + 1;
+		*sp++ = 0;		/* dark edge on the wall top */
+	}
+	/* eight wall cells, ends stepped in eighths of a row */
+	pos8 = top << 3;
+	for (k = 0; k < 8; k++) {
+		pos8 += h;
+		e = pos8 >> 3;
+		if (e < 0)
+			e = 0;
+		else if (e > VH)
+			e = VH;
+		*ep++ = e;
+		*sp++ = lp[tp[k]];
+	}
+	/* floor bands below the wall */
+	for (k = 0; k < NFL; k++)
+		if (flend[k] > e) {
+			*ep++ = flend[k];
+			*sp++ = flsh[k];
+		}
+}
+
+#ifdef NOASM
+/*
+ * Merge each byte column's two run lists into fb.  The machine uses
+ * the same routine hand-written in fill.s.
+ */
+fillall()
+{
+	int b;
+
+	for (b = 0; b < VWB; b++)
+		fillcol(b);
+}
+
+fillcol(b)
+int b;
+{
+	register unsigned char *p;
+	register int r, e;
+	unsigned char *le, *ls, *re, *rs;
+	unsigned char *a, *c;
+	unsigned char c0, c1, c2, c3;
+
+	p = &fb[0][SCR_X + b];
+	r = 0;
+	le = rend[2 * b];
+	ls = rsh[2 * b];
+	re = rend[2 * b + 1];
+	rs = rsh[2 * b + 1];
+	while (r < VH) {
+		e = *le < *re ? *le : *re;
+		if (e > r) {
+			a = patl[*ls];
+			c = patr[*rs];
+			c0 = a[0] | c[0];
+			c1 = a[1] | c[1];
+			c2 = a[2] | c[2];
+			c3 = a[3] | c[3];
+			/* rows r..e-1: align to a multiple of 4, then unroll */
+			switch (r & 3) {
+			case 1:
+				*p = c1; p += FBP;
+				if (++r == e)
+					break;
+			case 2:
+				*p = c2; p += FBP;
+				if (++r == e)
+					break;
+			case 3:
+				*p = c3; p += FBP;
+				++r;
+			}
+			while (r + 4 <= e) {
+				*p = c0; p += FBP;
+				*p = c1; p += FBP;
+				*p = c2; p += FBP;
+				*p = c3; p += FBP;
+				r += 4;
+			}
+			if (r < e) {
+				*p = c0; p += FBP;
+				if (++r < e) {
+					*p = c1; p += FBP;
+					if (++r < e) {
+						*p = c2; p += FBP;
+						++r;
+					}
+				}
+			}
+		}
+		if (*le == e) {
+			le++;
+			ls++;
+		}
+		if (*re == e) {
+			re++;
+			rs++;
+		}
+	}
+}
+#endif
+
+/*
+ * Draw sprites, far to near, masked by zbuf.
+ */
+static drawsprites()
+{
+	int i, j, k, t, n, sx, sy, depth, lat, h, top, c0, c1, c, tu, v;
+	int ra, rb, s, light, w, sh;
+	int ord[MAXSPR], dep[MAXSPR];
+	unsigned char m, nm, *pt, *p;
+	unsigned char *col;
+
+	n = 0;
+	for (i = 0; i < nspr; i++) {
+		sx = sprx[i] - px;
+		sy = spry[i] - py;
+		depth = (int)(((long)cdx * sx + (long)cdy * sy) >> 14);
+		if (depth < 40)
+			continue;
+		/* insertion sort, far first */
+		for (j = n; j > 0 && dep[j - 1] < depth; j--) {
+			dep[j] = dep[j - 1];
+			ord[j] = ord[j - 1];
+		}
+		dep[j] = depth;
+		ord[j] = i;
+		n++;
+	}
+	for (k = 0; k < n; k++) {
+		i = ord[k];
+		depth = dep[k];
+		sx = sprx[i] - px;
+		sy = spry[i] - py;
+		lat = (int)(((long)cdx * sy - (long)cdy * sx) >> 14);
+		/* ray coordinate of the centre: NRAY/2 * (1 + lat/(0.66 depth)) */
+		c = NRAY / 2 + (int)(((long)lat * (NRAY / 2) * 100L) /
+			(66L * depth));
+		h = (int)(74240L / depth);
+		if (h > 4 * VH)
+			h = 4 * VH;
+		w = h >> 2;		/* rays across: square sprite */
+		if (w < 1)
+			w = 1;
+		c0 = c - (w >> 1);
+		c1 = c0 + w;
+		top = VMID - (h >> 1);
+		light = lighttab[(depth >> 7) & 63];
+		for (c = c0 < 0 ? 0 : c0; c < c1 && c < NRAY; c++) {
+			if (zbuf[c] <= depth)
+				continue;
+			tu = (int)(((long)(c - c0) * 16) / w);
+			m = (c & 1) ? 0x0F : 0xF0;
+			nm = ~m;
+			sh = (tu & 1) ? 0 : 4;
+			for (v = 0; v < 16; v++) {
+				col = sprpix[sprimg[i]][v];
+				s = (col[tu >> 1] >> sh) & 15;
+				if (s == 15)
+					continue;
+				s = shadetab[light][nibsh[s]];
+				ra = top + (int)(((long)h * v) >> 4);
+				rb = top + (int)(((long)h * (v + 1)) >> 4);
+				if (ra < 0)
+					ra = 0;
+				if (rb > VH)
+					rb = VH;
+				pt = (c & 1) ? patr[s] : patl[s];
+				p = &fb[ra][SCR_X + (c >> 1)];
+				for (t = ra; t < rb; t++) {
+					*p = (*p & nm) | pt[t & 3];
+					p += FBP;
+				}
+			}
+		}
+	}
+}
+
+/*
+ * Render one frame into fb.
+ */
+render()
+{
+	register int b;
+
+	cdx = COS(pang);
+	cdy = SIN(pang);
+	cplx = (int)(((long)-cdy * 66) / 100);
+	cply = (int)(((long)cdx * 66) / 100);
+	for (b = 0; b < NRAY; b++)
+		castray(b);
+	fillall();
+	drawsprites();
+}
