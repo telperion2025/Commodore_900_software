@@ -67,7 +67,7 @@ int i;
 }
 int ytop[VW], ybot[VW];
 
-static int qsec[MAXQ], qxa[MAXQ], qxb[MAXQ];
+int qsec[MAXQ], qxa[MAXQ], qxb[MAXQ];
 /* ceiling and floor shade per row for each light level, built once;
    word aligned for tfill's word copy. csh/fsh point at the current
    sector's pair. */
@@ -84,6 +84,8 @@ long wyc, wycs, wyf, wyfs, wnyc, wnycs, wnyf, wnyfs, wiz, wizs;
 long wuz, wuzs, wtl, wtls, wth, wths;
 int wca, wcb, wn, wlt, we1, we2, wsh, wedg;   /* not wxa/wxb: wall() has parameters by those names */
 int wpmsk, wprev, wseam, wtle, wthe;
+long wp1, wst;                  /* wall_'s scratch (crblit.s) */
+int wz, wdx, wt;
 char *wtab, *wtabc, *wtabf;
 void wcol();
 
@@ -182,14 +184,14 @@ int s;
 }
 
 /* the view-space position of a wall end, and its projection */
-static long tx1, tz1, tx2, tz2;
-static long vsn, vcs;   /* view sine and cosine, Q14, set per frame */
+long tx1, tz1, tx2, tz2;      /* global: wall_ in crblit.s uses them */
+long vsn, vcs;   /* view sine and cosine, Q14, set per frame */
 
 /* view-space vertices, transformed once per frame: most vertices end
    two walls, and portal walls are seen from both sides */
 #define MAXVERT 256
-static int vfr[MAXVERT], fno;
-static long vtz[MAXVERT], vtx[MAXVERT];
+int vfr[MAXVERT], fno;
+long vtz[MAXVERT], vtx[MAXVERT];
 
 static void
 xform(a, b)
@@ -220,9 +222,9 @@ int a, b;
 /* clip the wall to z >= NEARZ; 0 if nothing is left. u1/u2 are the
    distances along the wall (from its first vertex, length len) of the
    two ends that are left. */
-static long u1, u2;
+long u1, u2;
 
-static int
+int
 nclip(len)
 int len;
 {
@@ -367,7 +369,14 @@ wcol()
 }
 #endif
 
-static void
+/*
+ * One wall seen from sector s, clipped to columns wxa..wxb: project
+ * it, set wcol's parameter block, draw its columns, and queue the
+ * sector behind a portal. wall_ in crblit.s is the C900's; this is
+ * the reference it must match pixel for pixel.
+ */
+#ifdef HOST
+void
 wall(s, w, wxa, wxb, qtail)
 int s, w, wxa, wxb;
 int *qtail;
@@ -391,6 +400,10 @@ int *qtail;
 	   cycles, MULTL about 282) */
 	r1 = ldv(foc << 12, tz1);
 	r2 = ldv(foc << 12, tz2);
+	if (r1 > 32767)                 /* 16 bits: wall_ multiplies by MULT */
+		r1 = 32767;
+	if (r2 > 32767)
+		r2 = 32767;
 	sx1 = hw + lclamp((tx1 * r1) >> 12);
 	sx2 = hw + lclamp((tx2 * r2) >> 12);
 	if (sx1 >= sx2)
@@ -469,6 +482,8 @@ int *qtail;
 		(*qtail)++;
 	}
 }
+#endif
+void wall();
 
 #ifdef HOST
 /* every column open; rinit_ in crblit.s */

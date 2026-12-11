@@ -592,3 +592,402 @@ RF2:
 	ldm	r6, (rr14), $6
 	inc	r15, $12
 	ret	un
+
+/	wall(s, w, wxa, wxb, qtail): one wall seen from sector s, clipped
+/	to columns wxa..wxb: project it, set wcol's parameter block, draw,
+/	and queue the sector behind a portal. The C reference is wall() in
+/	crrend.c (HOST); the two must draw the same pixels.
+/	  r13 s*2, r12 w*2, r10/r11 the ends' vertex*2 then xa/xb,
+/	  r8/r9 the ends' 1/z scales (16 bits), r6/r7 sx1/sx2, r6 n*2.
+/	  Arguments above the saved r6-r13: s 20, w 22, wxa 24, wxb 26,
+/	  qtail 28.
+	.globl	wall_
+wall_:
+	dec	r15, $16
+	ldm	(rr14), r6, $8
+	ld	r13, rr14(20)
+	add	r13, r13
+	ld	r12, rr14(22)
+	add	r12, r12
+	ld	r10, wv1_(r12)
+	add	r10, r10
+	ld	r11, wv2_(r12)
+	add	r11, r11
+/	back face: (px - ax)(by - ay) - (py - ay)(bx - ax) <= 0
+	ld	r1, px_
+	sub	r1, vx_(r10)
+	ld	r3, vy_(r11)
+	sub	r3, vy_(r10)
+	mult	rr0, r3
+	ld	r3, py_
+	sub	r3, vy_(r10)
+	ld	r5, vx_(r11)
+	sub	r5, vx_(r10)
+	mult	rr2, r5
+	subl	rr0, rr2
+	cpl	rr0, $0
+	jp	le, WRET
+/	view space, through the per-frame vertex cache
+	ld	r0, r10
+	calr	VXF
+	ld	r0, r11
+	calr	VXF
+	ld	r1, r10
+	add	r1, r1
+	ldl	rr2, vtz_(r1)
+	ldl	tz1_, rr2
+	ldl	rr2, vtx_(r1)
+	ldl	tx1_, rr2
+	ld	r1, r11
+	add	r1, r1
+	ldl	rr2, vtz_(r1)
+	ldl	tz2_, rr2
+	ldl	rr2, vtx_(r1)
+	ldl	tx2_, rr2
+/	near clip: both ends in front is the common case; else C's nclip
+	ldl	rr0, tz1_
+	cpl	rr0, $8
+	jr	lt, NC1
+	ldl	rr0, tz2_
+	cpl	rr0, $8
+	jr	lt, NC1
+	subl	rr0, rr0
+	ldl	u1_, rr0
+	ld	r1, wlen_(r12)
+	exts	rr0
+	ldl	u2_, rr0
+	jr	un, NC2
+NC1:
+	ld	r1, wlen_(r12)
+	push	(rr14), r1
+	calr	nclip_
+	inc	r15, $2
+	test	r1
+	jp	eq, WRET
+NC2:
+/	1/z scales: r = (foc << 12) / z, at most 32767
+	ldl	rr2, foc_
+	slal	rr2, $12
+	ldl	rr4, tz1_
+	calr	LDV
+	calr	RCAP
+	ld	r8, r1
+	ldl	rr2, foc_
+	slal	rr2, $12
+	ldl	rr4, tz2_
+	calr	LDV
+	calr	RCAP
+	ld	r9, r1
+/	screen columns of the ends
+	ldl	rr2, tx1_
+	ld	r5, r8
+	calr	MLR
+	sral	rr2, $12
+	calr	LCL
+	ld	r6, r3
+	add	r6, hw_
+	ldl	rr2, tx2_
+	ld	r5, r9
+	calr	MLR
+	sral	rr2, $12
+	calr	LCL
+	ld	r7, r3
+	add	r7, hw_
+	cp	r6, r7
+	jp	ge, WRET
+	ld	r10, rr14(24)
+	cp	r6, r10
+	jr	lt, XA1
+	ld	r10, r6
+XA1:
+	ld	r11, r7
+	dec	r11, $1
+	ld	r0, rr14(26)
+	cp	r11, r0
+	jr	le, XB1
+	ld	r11, r0
+XB1:
+	cp	r10, r11
+	jp	gt, WRET
+	ld	r0, r6
+	calr	WEDG
+	ld	we1_, r0
+	ld	r0, r7
+	dec	r0, $1
+	calr	WEDG
+	ld	we2_, r0
+	ld	r0, r7
+	sub	r0, r6
+	ld	wdx_, r0
+	ld	r0, r10
+	sub	r0, r6
+	ld	wt_, r0
+/	ceiling and floor edges
+	ld	r1, sceil_(r13)
+	sub	r1, pz_
+	calr	EDGE
+	ldl	wyc_, rr2
+	ldl	rr2, wst_
+	ldl	wycs_, rr2
+	ld	r1, sfloor_(r13)
+	sub	r1, pz_
+	calr	EDGE
+	ldl	wyf_, rr2
+	ldl	rr2, wst_
+	ldl	wyfs_, rr2
+/	1/z: iz = r1 << 6, step ((r2 >> 2) - (r1 >> 2)) << 8 / dxw
+	ld	r3, r9
+	sra	r3, $2
+	ld	r1, r8
+	sra	r1, $2
+	sub	r3, r1
+	exts	rr2
+	slal	rr2, $8
+	ld	r5, wdx_
+	clr	r4
+	calr	LDV
+	ldl	wizs_, rr0
+	ldl	rr2, rr0
+	calr	MLT
+	ld	r5, r8
+	exts	rr4
+	slal	rr4, $6
+	addl	rr2, rr4
+	ldl	wiz_, rr2
+/	the portal's edges, or none
+	ld	r0, wnext_(r12)
+	ld	wn_, r0
+	test	r0
+	jr	mi, NP
+	add	r0, r0
+	ld	r6, r0
+	ld	r1, sceil_(r6)
+	sub	r1, pz_
+	calr	EDGE
+	ldl	wnyc_, rr2
+	ldl	rr2, wst_
+	ldl	wnycs_, rr2
+	ld	r1, sfloor_(r6)
+	sub	r1, pz_
+	calr	EDGE
+	ldl	wnyf_, rr2
+	ldl	rr2, wst_
+	ldl	wnyfs_, rr2
+	jr	un, NP9
+NP:
+	subl	rr2, rr2
+	ldl	wnyc_, rr2
+	ldl	wnycs_, rr2
+	ldl	wnyf_, rr2
+	ldl	wnyfs_, rr2
+NP9:
+	ld	r0, slight_(r13)
+	add	r0, wtone_(r12)
+	ld	wlt_, r0
+/	panel seams: u/z = (u << 2) * (r >> 2), linear in screen x
+	ld	r0, spanel_(r13)
+	sla	r0, $2
+	neg	r0
+	ld	wpmsk_, r0
+	test	r0
+	jp	eq, PNX
+	ldl	rr2, u1_
+	slal	rr2, $2
+	ld	r5, r8
+	sra	r5, $2
+	calr	MLR
+	ldl	wp1_, rr2
+	ldl	rr2, u2_
+	slal	rr2, $2
+	ld	r5, r9
+	sra	r5, $2
+	calr	MLR
+	ldl	rr4, wp1_
+	subl	rr2, rr4
+	ld	r5, wdx_
+	clr	r4
+	calr	LDV
+	ldl	wuzs_, rr0
+	ldl	rr2, rr0
+	calr	MLT
+	ldl	rr4, wp1_
+	addl	rr2, rr4
+	ldl	wuz_, rr2
+PNX:
+/	trim lines on solid walls: above the floor, below the ceiling
+	clr	wtle_
+	ld	r0, strl_(r13)
+	test	r0
+	jr	eq, TL9
+	ld	r1, wn_
+	test	r1
+	jr	pl, TL9
+	ld	r1, sfloor_(r13)
+	add	r1, r0
+	sub	r1, pz_
+	calr	EDGE
+	ldl	wtl_, rr2
+	ldl	rr2, wst_
+	ldl	wtls_, rr2
+	ld	r0, $1
+	ld	wtle_, r0
+TL9:
+	clr	wthe_
+	ld	r0, strh_(r13)
+	test	r0
+	jr	eq, TH9
+	ld	r1, wn_
+	test	r1
+	jr	pl, TH9
+	ld	r1, sceil_(r13)
+	sub	r1, r0
+	sub	r1, pz_
+	calr	EDGE
+	ldl	wth_, rr2
+	ldl	rr2, wst_
+	ldl	wths_, rr2
+	ld	r0, $1
+	ld	wthe_, r0
+TH9:
+	ld	wca_, r10
+	ld	wcb_, r11
+	calr	wcol_
+/	queue the sector behind a portal
+	ld	r0, wn_
+	test	r0
+	jr	mi, WRET
+	ldl	rr2, rr14(28)
+	ld	r1, (rr2)
+	cp	r1, $32
+	jr	ge, WRET
+	ld	r4, r1
+	inc	r4, $1
+	ld	(rr2), r4
+	add	r1, r1
+	ld	qsec_(r1), r0
+	ld	qxa_(r1), r10
+	ld	qxb_(r1), r11
+WRET:
+	ldm	r6, (rr14), $8
+	inc	r15, $16
+	ret	un
+
+/	VXF: vertex r0 (index * 2) into view space once per frame (vfr_,
+/	fno_, vtz_, vtx_ in crrend.c). Clobbers r1-r7.
+VXF:
+	ld	r1, vfr_(r0)
+	cp	r1, fno_
+	jr	eq, VX9
+	ld	r1, fno_
+	ld	vfr_(r0), r1
+	ld	r6, vx_(r0)
+	sub	r6, px_
+	ld	r7, vy_(r0)
+	sub	r7, py_
+	ld	r4, r0
+	add	r4, r4
+	ld	r3, r6
+	mult	rr2, vcs_+2
+	ld	r1, r7
+	mult	rr0, vsn_+2
+	addl	rr2, rr0
+	sral	rr2, $14
+	ldl	vtz_(r4), rr2
+	ld	r3, r6
+	mult	rr2, vsn_+2
+	ld	r1, r7
+	mult	rr0, vcs_+2
+	subl	rr2, rr0
+	sral	rr2, $14
+	ldl	vtx_(r4), rr2
+VX9:
+	ret	un
+
+/	RCAP: r1 = min(rr0, 32767)
+RCAP:
+	cpl	rr0, $32767
+	jr	le, RC9
+	ld	r1, $32767
+RC9:
+	ret	un
+
+/	WEDG: r0 = x if 0 <= x < vw, else -1
+WEDG:
+	test	r0
+	jr	mi, WE1
+	cp	r0, vw_
+	jr	lt, WE9
+WE1:
+	clr	r0
+	dec	r0, $1
+WE9:
+	ret	un
+
+/	EDGE: a height z (r1) across the wall: rr2 = its row at column xa
+/	(8.8), wst_ = the step per column. Clobbers r0-r5.
+EDGE:
+	ld	wz_, r1
+	ld	r5, r8
+	calr	PROJ
+	ldl	wp1_, rr2
+	ld	r1, wz_
+	ld	r5, r9
+	calr	PROJ
+	ldl	rr4, wp1_
+	subl	rr2, rr4
+	slal	rr2, $8
+	ld	r5, wdx_
+	clr	r4
+	calr	LDV
+	ldl	wst_, rr0
+	ldl	rr2, rr0
+	calr	MLT
+	ldl	rr4, wp1_
+	slal	rr4, $8
+	addl	rr2, rr4
+	ret	un
+
+/	MLT: rr2 = rr2 * wt_ (0 when wt_ is 0). Clobbers r0-r5.
+MLT:
+	ld	r5, wt_
+	test	r5
+	jr	ne, MLR
+	subl	rr2, rr2
+	ret	un
+
+/	MLR: rr2 = rr2 * r5 (r5 signed 16 bits): MULT when rr2 fits 16
+/	bits, else MULTL. Clobbers r0, r1, r4.
+MLR:
+	ld	r1, r3
+	exts	rr0
+	cp	r0, r2
+	jr	ne, ML2
+	mult	rr0, r5
+	ldl	rr2, rr0
+	ret	un
+ML2:
+	exts	rr4
+	multl	rq0, rq4
+	ret	un
+
+/	PROJ: rr2 = lclamp(hh - ((z * r) >> 12)), z in r1, r in r5.
+/	LCL: rr2 clamped to -16000..16000. Clobber r0, r1.
+PROJ:
+	mult	rr0, r5
+	sral	rr0, $12
+	ld	r3, hh_
+	exts	rr2
+	subl	rr2, rr0
+LCL:
+	cpl	rr2, $16000
+	jr	le, LC1
+	ldl	rr2, $16000
+	ret	un
+LC1:
+	ldl	rr0, rr2
+	addl	rr0, $16000
+	jr	pl, LC2
+	subl	rr2, rr2
+	subl	rr2, $16000
+LC2:
+	ret	un
