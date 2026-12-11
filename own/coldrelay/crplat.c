@@ -1,0 +1,208 @@
+/*
+ * crplat.c - Cold Relay platform layer for Coherent 0.7.3 on the C900.
+ *
+ * Screen: the hi-res bitmap is 1024x800, 1 bit per pixel, 128 bytes
+ * per scanline, MSB leftmost, 1 = lit, at physical 0x3E0000. A user
+ * process reaches it through /dev/mem (lseek + write), proven by the
+ * GEM port's fbprobe. Rows are always written full width (128 bytes)
+ * so a whole band of rows is one lseek and one write.
+ *
+ * plput(buf, y, n) is the shared entry for any game that renders
+ * packed 1-bit rows itself: n full-width rows starting at scanline y.
+ *
+ * Keyboard: the console in RAW mode without echo; one byte per read.
+ */
+#include <stdio.h>
+#include "cr.h"
+
+#ifdef HOST
+/* host preview build: the "frame buffer" is a plain file, fb.bin */
+#define FB_BASE 0L
+#define MEMDEV  "fb.bin"
+#else
+#include <sgtty.h>
+#define FB_BASE 0x3E0000L
+#define MEMDEV  "/dev/mem"
+#endif
+#define BAND    32              /* output rows per write */
+
+int open();
+int read();
+int write();
+int close();
+long lseek();
+void exit();
+
+static int memfd = -1;
+static int rawon;
+#ifndef HOST
+static struct sgttyb sgsave;
+#endif
+
+/* 4x4 ordered dither: comb[r][(a << 5) | b] is output byte row r of
+   the logical pixel pair (a, b), a in the high nibble */
+static char comb[4][32 * NSHADE];
+static char band[BAND][FB_PITCH];
+
+static int bayer[4][4] = {
+	{ 0,  8,  2, 10},
+	{12,  4, 14,  6},
+	{ 3, 11,  1,  9},
+	{15,  7, 13,  5}
+};
+
+static int
+nib(s, r)
+int s, r;
+{
+	int c, v;
+
+	v = 0;
+	for (c = 0; c < 4; c++) {
+		v <<= 1;
+		if (bayer[r][c] < s)
+			v |= 1;
+	}
+	return v;
+}
+
+void
+plinit(raw)
+int raw;
+{
+	int r, a, b, y;
+#ifndef HOST
+	struct sgttyb sg;
+#endif
+
+	for (r = 0; r < 4; r++)
+		for (a = 0; a < NSHADE; a++)
+			for (b = 0; b < NSHADE; b++)
+				comb[r][(a << 5) | b] = (nib(a, r) << 4) | nib(b, r);
+	/* the band's side margins: a thin frame line either side */
+	for (y = 0; y < BAND; y++) {
+		for (a = 0; a < FB_PITCH; a++)
+			band[y][a] = 0;
+		band[y][OUT_X / 8 - 2] = 0x01;
+		band[y][(OUT_X + OUT_W) / 8 + 1] = 0x80;
+	}
+	memfd = open(MEMDEV, 2);
+	if (memfd < 0) {
+		printf("coldrelay: cannot open /dev/mem\n");
+		exit(1);
+	}
+#ifndef HOST
+	if (raw) {
+		gtty(0, &sgsave);
+		gtty(0, &sg);
+		sg.sg_flags |= RAW;
+		sg.sg_flags &= ~ECHO;
+		stty(0, &sg);
+		rawon = 1;
+	}
+#endif
+}
+
+void
+pldone()
+{
+#ifndef HOST
+	if (rawon)
+		stty(0, &sgsave);
+#endif
+	rawon = 0;
+}
+
+void
+plput(buf, y, n)
+char *buf;
+int y, n;
+{
+	lseek(memfd, FB_BASE + (long)y * FB_PITCH, 0);
+	write(memfd, buf, n * FB_PITCH);
+}
+
+/* shade buffer -> dither -> screen, BAND output rows per write */
+void
+plblit()
+{
+	register char *s, *o;
+	register int i, k;
+	char *c0, *c1, *c2, *c3;
+	int ly, oy;
+
+	c0 = comb[0];
+	c1 = comb[1];
+	c2 = comb[2];
+	c3 = comb[3];
+	oy = 0;
+	for (ly = 0; ly < VH; ly++) {
+		s = scr + (ly << 7);
+		o = band[oy] + OUT_X / 8;
+		for (i = 0; i < OUT_W / 8; i++) {
+			k = (s[0] << 5) | s[1];
+			s += 2;
+			o[0] = c0[k];
+			o[FB_PITCH] = c1[k];
+			o[2 * FB_PITCH] = c2[k];
+			o[3 * FB_PITCH] = c3[k];
+			o++;
+		}
+		oy += 4;
+		if (oy == BAND) {
+			plput(band[0], OUT_Y + ly * 4 + 4 - BAND, BAND);
+			oy = 0;
+		}
+	}
+}
+
+/* clear the whole screen once at start */
+void
+plclr()
+{
+	int y, a;
+
+	for (y = 0; y < BAND; y++)
+		for (a = 0; a < FB_PITCH; a++)
+			band[y][a] = 0;
+	for (y = 0; y < 800; y += BAND)
+		plput(band[0], y, BAND);
+	for (y = 0; y < BAND; y++) {
+		band[y][OUT_X / 8 - 2] = 0x01;
+		band[y][(OUT_X + OUT_W) / 8 + 1] = 0x80;
+	}
+}
+
+int
+plkey()
+{
+	char c;
+
+	if (read(0, &c, 1) != 1)
+		return -1;
+	return c & 0x7F;
+}
+
+/*
+ * Timing marks for the CI harness: close() on a descriptor that is
+ * never open is a cheap system call nothing else in the benchmark
+ * makes, so the harness timestamps every close trap. k = 0 start,
+ * 1 end of a frame, 2 end of the run.
+ */
+void
+plsync(k)
+int k;
+{
+	close(90 + k);
+}
+
+/* text one byte per write, so the harness's console tap sees it */
+void
+plmark(t)
+char *t;
+{
+	while (*t) {
+		write(1, t, 1);
+		t++;
+	}
+}

@@ -1,0 +1,49 @@
+# Cold Relay test level 1 (M1): the intake deck.
+# v NAME X Y            vertex (world units, y grows north)
+# s FLOOR CEIL LIGHT V..  convex sector, vertices clockwise seen from above
+# p X Y ANGLE SECTOR    player start (angle: 0 east, 256 north, 1024 a turn)
+# Shared edges between sectors become portals automatically.
+
+v a 0 0
+v b 384 0
+v c 384 128
+v d 384 256
+v e 384 384
+v f 256 384
+v g 128 384
+v h 0 384
+# angled corridor north
+v i 320 704
+v j 448 704
+# lower pump room
+v k 256 704
+v l 256 1024
+v m 576 1024
+v n 576 704
+# stairs east
+v o 448 128
+v q 448 256
+v r 512 128
+v s 512 256
+v t 576 128
+v u 576 256
+# tall hall
+v w 576 448
+v x 896 448
+v y 896 -64
+v z 576 -64
+
+# 0 intake room
+s 0 128 13  h g f e d c b a
+# 1 angled corridor
+s 0 96 10   g i j f
+# 2 pump room, one step down
+s -32 160 8 l m n j i k
+# 3..5 stairs
+s 16 144 12 d q o c
+s 32 160 12 q s r o
+s 48 176 12 s u t r
+# 6 tall hall
+s 48 256 15 w x y z t u
+
+p 192 96 256 0

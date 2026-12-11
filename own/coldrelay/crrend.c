@@ -1,0 +1,289 @@
+/*
+ * crrend.c - Cold Relay sector/portal renderer.
+ *
+ * Front to back through convex sectors joined by portals. Every
+ * screen column keeps an open window ytop..ybot; a sector draws its
+ * ceiling, floor and walls inside the window of each column it owns,
+ * then narrows the window to the opening of every portal before the
+ * sector behind it is queued. Each logical pixel is written once.
+ *
+ * Output is a shade buffer (0 black .. 16 white) that crplat.c turns
+ * into ordered dither. Interpolation across a wall is linear in
+ * screen x with 8 fraction bits: the projected top and bottom edges
+ * of a wall are straight lines, and 1/z is linear in screen x.
+ */
+#include "cr.h"
+
+char scr[VW * VH];
+int ytop[VW], ybot[VW];
+
+static int qsec[MAXQ], qxa[MAXQ], qxb[MAXQ];
+static char csh[VH], fsh[VH];   /* ceiling and floor shade per row */
+
+/* fill rows y0..y1 of column x with shade v */
+static void
+vfill(x, y0, y1, v)
+int x, y0, y1, v;
+{
+	register char *p;
+	register int n;
+
+	n = y1 - y0 + 1;
+	if (n <= 0)
+		return;
+	p = scr + (y0 << 7) + x;
+	do {
+		*p = v;
+		p += VW;
+	} while (--n);
+}
+
+/* rows y0..y1 of column x from a per-row shade table */
+static void
+tfill(x, y0, y1, t)
+int x, y0, y1;
+char *t;
+{
+	register char *p;
+	register int n;
+
+	n = y1 - y0 + 1;
+	if (n <= 0)
+		return;
+	p = scr + (y0 << 7) + x;
+	t += y0;
+	do {
+		*p = *t++;
+		p += VW;
+	} while (--n);
+}
+
+static int
+clampsh(v)
+int v;
+{
+	if (v < 0)
+		return 0;
+	if (v > 16)
+		return 16;
+	return v;
+}
+
+static long
+lclamp(v)
+long v;
+{
+	if (v > 16000L)
+		return 16000L;
+	if (v < -16000L)
+		return -16000L;
+	return v;
+}
+
+/* per-sector shade tables for the rows of its ceiling and floor */
+static void
+rowtabs(s)
+int s;
+{
+	register int y, l;
+
+	l = slight[s];
+	for (y = 0; y < VH; y++) {
+		csh[y] = clampsh(l - 9 - frow[y]);
+		fsh[y] = clampsh(l - 5 - frow[y]);
+	}
+}
+
+/* the view-space position of a wall end, and its projection */
+static long tx1, tz1, tx2, tz2;
+
+static void
+xform(a, b)
+int a, b;
+{
+	long dx, dy, cs, sn;
+
+	sn = sintab[pa];
+	cs = sintab[(pa + ANG / 4) & AMASK];
+	dx = vx[a] - px;
+	dy = vy[a] - py;
+	tz1 = (dx * cs + dy * sn) >> 14;
+	tx1 = (dx * sn - dy * cs) >> 14;
+	dx = vx[b] - px;
+	dy = vy[b] - py;
+	tz2 = (dx * cs + dy * sn) >> 14;
+	tx2 = (dx * sn - dy * cs) >> 14;
+}
+
+/* clip the wall to z >= NEARZ; 0 if nothing is left */
+static int
+nclip()
+{
+	if (tz1 < NEARZ && tz2 < NEARZ)
+		return 0;
+	if (tz1 < NEARZ) {
+		tx1 += (tx2 - tx1) * (NEARZ - tz1) / (tz2 - tz1);
+		tz1 = NEARZ;
+	} else if (tz2 < NEARZ) {
+		tx2 += (tx1 - tx2) * (NEARZ - tz2) / (tz1 - tz2);
+		tz2 = NEARZ;
+	}
+	return 1;
+}
+
+/* a quantity linear in screen x, 8 fraction bits */
+static long
+lstep(q1, q2, dxw)
+long q1, q2, dxw;
+{
+	return ((q2 - q1) << 8) / dxw;
+}
+
+static void
+wall(s, w, wxa, wxb, qtail)
+int s, w, wxa, wxb;
+int *qtail;
+{
+	long sx1, sx2, dxw, zc, zf, nzc, nzf;
+	long yc, ycs, yf, yfs, nyc, nycs, nyf, nyfs, iz, izs, t;
+	int x, xa, xb, n, cy, fy, ncy, nfy, yt, yb, sh, lt, edge;
+
+	xform(wv1[w], wv2[w]);
+	if (!nclip())
+		return;
+	sx1 = HW + lclamp(tx1 * FOC / tz1);
+	sx2 = HW + lclamp(tx2 * FOC / tz2);
+	if (sx1 >= sx2)
+		return;                 /* seen from behind, or edge-on */
+	xa = sx1 < wxa ? wxa : (int)sx1;
+	xb = sx2 - 1 > wxb ? wxb : (int)(sx2 - 1);
+	if (xa > xb)
+		return;
+
+	dxw = sx2 - sx1;
+	t = xa - sx1;
+	zc = sceil[s] - pz;
+	zf = sfloor[s] - pz;
+	yc = lclamp(HH - zc * FOC / tz1) << 8;
+	ycs = lstep(yc >> 8, lclamp(HH - zc * FOC / tz2), dxw);
+	yc += ycs * t;
+	yf = lclamp(HH - zf * FOC / tz1) << 8;
+	yfs = lstep(yf >> 8, lclamp(HH - zf * FOC / tz2), dxw);
+	yf += yfs * t;
+	iz = (65536L / tz1) << 8;
+	izs = lstep(iz >> 8, 65536L / tz2, dxw);
+	iz += izs * t;
+
+	n = wnext[w];
+	nyc = nycs = nyf = nyfs = 0;
+	if (n >= 0) {
+		nzc = sceil[n] - pz;
+		nzf = sfloor[n] - pz;
+		nyc = lclamp(HH - nzc * FOC / tz1) << 8;
+		nycs = lstep(nyc >> 8, lclamp(HH - nzc * FOC / tz2), dxw);
+		nyc += nycs * t;
+		nyf = lclamp(HH - nzf * FOC / tz1) << 8;
+		nyfs = lstep(nyf >> 8, lclamp(HH - nzf * FOC / tz2), dxw);
+		nyf += nyfs * t;
+	}
+	lt = slight[s] + wtone[w];
+
+	for (x = xa; x <= xb; x++) {
+		yt = ytop[x];
+		yb = ybot[x];
+		if (yt <= yb) {
+			cy = (int)(yc >> 8);
+			fy = (int)(yf >> 8);
+			edge = (x == sx1 || x == sx2 - 1);
+			sh = (int)(iz >> 13);
+			if (sh > 255)
+				sh = 255;
+			sh = clampsh(lt - fogtab[sh]);
+			/* ceiling and floor of this sector */
+			if (cy > yt)
+				tfill(x, yt, (cy <= yb ? cy : yb + 1) - 1, csh);
+			if (fy < yb)
+				tfill(x, (fy >= yt ? fy : yt - 1) + 1, yb, fsh);
+			if (cy < yt)
+				cy = yt;
+			if (fy > yb)
+				fy = yb;
+			if (n < 0) {
+				if (cy <= fy) {
+					vfill(x, cy, fy, edge ? 0 : sh);
+					if (!edge) {
+						if ((int)(yc >> 8) == cy)
+							scr[(cy << 7) + x] = 0;
+						if ((int)(yf >> 8) == fy)
+							scr[(fy << 7) + x] = 0;
+					}
+				}
+				ytop[x] = VH;
+				ybot[x] = -1;
+			} else {
+				ncy = (int)(nyc >> 8);
+				nfy = (int)(nyf >> 8);
+				/* upper step: our ceiling down to theirs */
+				if (ncy > cy) {
+					if (ncy > fy + 1)
+						ncy = fy + 1;
+					vfill(x, cy, ncy - 1, edge ? 0 : sh);
+					if (ncy - 1 >= cy)
+						scr[((ncy - 1) << 7) + x] = 0;
+				} else
+					ncy = cy;
+				/* lower step: their floor down to ours */
+				if (nfy < fy) {
+					if (nfy < ncy - 1)
+						nfy = ncy - 1;
+					vfill(x, nfy + 1, fy, edge ? 0 : sh);
+					if (nfy + 1 <= fy)
+						scr[((nfy + 1) << 7) + x] = 0;
+				} else
+					nfy = fy;
+				ytop[x] = ncy;
+				ybot[x] = nfy;
+			}
+		}
+		yc += ycs;
+		yf += yfs;
+		nyc += nycs;
+		nyf += nyfs;
+		iz += izs;
+	}
+	if (n >= 0 && *qtail < MAXQ) {
+		qsec[*qtail] = n;
+		qxa[*qtail] = xa;
+		qxb[*qtail] = xb;
+		(*qtail)++;
+	}
+}
+
+void
+render()
+{
+	int x, w, s, head, tail, vis, wend;
+
+	for (x = 0; x < VW; x++) {
+		ytop[x] = 0;
+		ybot[x] = VH - 1;
+	}
+	head = 0;
+	tail = 1;
+	qsec[0] = ps;
+	qxa[0] = 0;
+	qxb[0] = VW - 1;
+	for (vis = 0; head < tail && vis < MAXVIS; vis++) {
+		s = qsec[head];
+		rowtabs(s);
+		w = swall0[s];
+		wend = w + snwall[s];
+		for (; w < wend; w++)
+			wall(s, w, qxa[head], qxb[head], &tail);
+		head++;
+	}
+	/* anything still open (queue or visit cap hit) goes black */
+	for (x = 0; x < VW; x++)
+		if (ytop[x] <= ybot[x])
+			vfill(x, ytop[x], ybot[x], 0);
+}
