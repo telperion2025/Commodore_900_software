@@ -1,0 +1,17 @@
+== ports/bsdgames-pool/fish/coherent/fish.c
+ports/bsdgames-pool/fish/coherent/fish.c:41:10: fatal error: c900.h: No such file or directory
+   41 | #include <c900.h>       /* was <fcntl.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/quiz/coherent/quiz.c
+ports/bsdgames-pool/quiz/coherent/quiz.c:44:10: fatal error: c900.h: No such file or directory
+   44 | #include <c900.h>       /* was <stdlib.h> */
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/quiz/coherent/rxp.c
+ports/bsdgames-pool/quiz/coherent/rxp.c:59:10: fatal error: c900.h: No such file or directory
+   59 | #include <c900.h>
+      |          ^~~~~~~~
+compilation terminated.
+== ports/bsdgames-pool/wump/coherent/wump.c
+gate result: 1
