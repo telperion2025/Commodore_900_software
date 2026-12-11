@@ -394,6 +394,11 @@ def main():
     # cc1 dies ("no match, op=65") on a (void) cast of a pointer-valued
     # call such as (void)strcpy(...); a discarded value needs no cast
     res, n = re.subn(r'\(void\)\s*(?=[A-Za-z_*(])', '', res)
+    # sig_t is Coherent's 16-bit signal-bit type, not a handler pointer:
+    # a (sig_t) cast would cut the 4-byte function address in half
+    res, m = re.subn(r'\(\s*sig_t\s*\)\s*', '', res)
+    if m:
+        note(f'{m} (sig_t) casts dropped (Coherent sig_t is an unsigned)')
     if n:
         note(f'{n} (void) casts dropped (cc1 rejects them on pointer calls)')
     if '__P(' in res and '<c900.h>' not in res and 'c900.h' not in res:

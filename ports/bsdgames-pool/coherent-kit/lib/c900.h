@@ -208,6 +208,9 @@ char	*getprogname __P((void));
 void	setprogname __P((char *));
 int	gethostname __P((char *, int));
 int	usleep __P((long));
+int	ftime();
+int	setjmp();	/* <setjmp.h> declares only jmp_buf */
+void	longjmp();
 char	*fgetln __P((FILE *, int *));
 
 /*

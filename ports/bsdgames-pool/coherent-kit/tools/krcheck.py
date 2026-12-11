@@ -39,7 +39,7 @@ def warn(f, line, msg):
     warnings.append(f'{f}:{line}: warning: {msg}')
 
 def base_flags(incs):
-    return ['-std=gnu89', '-fno-builtin', '-fno-stack-protector', '-nostdinc', '-I', SYSROOT,
+    return ['-std=gnu89', '-fno-builtin', '-fno-stack-protector', '-fno-pic', '-nostdinc', '-I', SYSROOT,
             '-I', LIBDIR] + sum([['-I', d] for d in incs], []) + \
            ['-Dreadonly=', '-Dz8001', '-DCOHERENT']
 
@@ -239,6 +239,8 @@ def lint_pass(files):
                 if len(sigs) >= 4 and sigs[-4].v == '(' and sigs[-3].v == 'void' \
                         and sigs[-2].v == ')' and (t.k == 'id' or t.v in ('(', '*')):
                     warn(f, line, '(void) cast (cc1 "no match" on pointer-valued calls: drop it)')
+                if len(sigs) >= 3 and sigs[-3].v == '(' and sigs[-2].v == 'sig_t' and t.v == ')':
+                    err(f, line, '(sig_t) cast: Coherent sig_t is unsigned, not a handler pointer')
             if t.k == 'pp':
                 s = t.v.strip()
                 if re.match(r'#\s*elif\b', s):
