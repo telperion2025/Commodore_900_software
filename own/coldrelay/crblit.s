@@ -144,8 +144,9 @@ T9:
 
 /	wcol(): one wall's column loop (the C original is the HOST branch
 /	of wall() in crrend.c). Parameters in the globals set by wall():
-/	wyc/wyf/wnyc/wnyf/wiz (8.8 longs) and their steps, wca..wcb, wn
-/	(portal sector or -1), wlt (light), we1/we2 (edge columns).
+/	wyc/wyf/wnyc/wnyf/wiz (8.8 longs) and their steps, wuz (u/z, for
+/	panel seams, wpmsk 0 = none), wtl/wth (trim lines, wtle/wthe),
+/	wca..wcb, wn (portal sector or -1), wlt (light), we1/we2 (edges).
 /	Registers: r13 x, r12 xb, rr10 column base (scr_ + x * 80),
 /	r9/r8 window top/bottom (later the portal's opening), r7 cy, r6 fy.
 	.globl	wcol_
@@ -214,6 +215,26 @@ C3A:
 	jr	le, C3B
 	ld	r6, r8
 C3B:
+/	panel seam: u = (u/z) / (1/z) masked to its panel; a change from
+/	the last visible column draws this column as an edge
+	clr	wseam_
+	test	wpmsk_
+	jr	eq, PN9
+	ldl	rr0, wiz_
+	sral	rr0, $8
+	ld	r4, r1
+	ldl	rr0, wuz_
+	div	rr0, r4
+	and	r1, wpmsk_
+	cp	r13, wca_
+	jr	eq, PN8
+	cp	r1, wprev_
+	jr	eq, PN8
+	ld	r0, $1
+	ld	wseam_, r0
+PN8:
+	ld	wprev_, r1
+PN9:
 /	wall shade: light less the fade at this 1/z, 0 on edge columns
 	ldl	rr0, wiz_
 	sral	rr0, $13
@@ -237,7 +258,9 @@ SH3:
 	cp	r13, we1_
 	jr	eq, SH4
 	cp	r13, we2_
-	jr	ne, SH5
+	jr	eq, SH4
+	test	wseam_
+	jr	eq, SH5
 SH4:
 	clr	r1
 	ld	r0, $1
@@ -248,13 +271,13 @@ SH5:
 	jp	pl, CPORT
 /	solid wall: cy..fy, black edge pixels top and bottom
 	cp	r7, r6
-	jr	gt, CS2
+	jp	gt, CS2
 	ld	r4, r7
 	ld	r5, r6
 	ld	r1, wsh_
 	calr	FILLV
 	test	wedg_
-	jr	ne, CS2
+	jp	ne, CS2
 	ldl	rr0, wyc_
 	sral	rr0, $8
 	cp	r1, r7
@@ -266,9 +289,34 @@ CS1:
 	ldl	rr0, wyf_
 	sral	rr0, $8
 	cp	r1, r6
-	jr	ne, CS2
+	jr	ne, CS1B
 	ldl	rr2, rr10
 	add	r3, r6
+	clrb	(rr2)
+CS1B:
+/	trim lines, where they cross this column's wall span
+	test	wtle_
+	jr	eq, TR1
+	ldl	rr0, wtl_
+	sral	rr0, $8
+	cp	r1, r7
+	jr	lt, TR1
+	cp	r1, r6
+	jr	gt, TR1
+	ldl	rr2, rr10
+	add	r3, r1
+	clrb	(rr2)
+TR1:
+	test	wthe_
+	jr	eq, CS2
+	ldl	rr0, wth_
+	sral	rr0, $8
+	cp	r1, r7
+	jr	lt, CS2
+	cp	r1, r6
+	jr	gt, CS2
+	ldl	rr2, rr10
+	add	r3, r1
 	clrb	(rr2)
 CS2:
 	ld	r1, r13
@@ -356,6 +404,15 @@ CNEXT:
 	ldl	rr0, wiz_
 	addl	rr0, wizs_
 	ldl	wiz_, rr0
+	ldl	rr0, wuz_
+	addl	rr0, wuzs_
+	ldl	wuz_, rr0
+	ldl	rr0, wtl_
+	addl	rr0, wtls_
+	ldl	wtl_, rr0
+	ldl	rr0, wth_
+	addl	rr0, wths_
+	ldl	wth_, rr0
 	inc	r13, $1
 	add	r11, $80
 	jp	un, C1

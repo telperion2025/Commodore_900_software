@@ -41,6 +41,7 @@ extern int nvert, nsect, nwall;
 extern int vx[], vy[];
 extern int sfloor[], sceil[], slight[], swall0[], snwall[];
 extern int wv1[], wv2[], wnext[], wlen[], wtone[];
+extern int spanel[], strl[], strh[];      /* per-sector wall detail */
 extern int px0, py0, pa0, ps0;
 
 /* tables (crtab.c, generated) */

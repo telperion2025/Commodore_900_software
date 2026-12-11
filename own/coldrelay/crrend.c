@@ -27,15 +27,17 @@ static int lrow[NSHADE][2][VH / 2];
 static int lrowok;
 static char *csh, *fsh;
 
-#ifndef HOST
-/* the parameter block of wcol_ (crblit.s), one wall's column loop:
-   8.8 fixed-point edges and 1/z with their per-column steps, the
-   column range, the portal (or -1), light, and the edge columns */
+/* the parameter block of the column loop wcol (crblit.s on the C900,
+   the C reference below on a host): 8.8 fixed-point edges and 1/z
+   with their per-column steps, u/z (2 fraction bits) for panel seams,
+   two trim lines, the column range, the portal (or -1), light, and
+   the edge columns */
 long wyc, wycs, wyf, wyfs, wnyc, wnycs, wnyf, wnyfs, wiz, wizs;
+long wuz, wuzs, wtl, wtls, wth, wths;
 int wca, wcb, wn, wlt, we1, we2, wsh, wedg;   /* not wxa/wxb: wall() has parameters by those names */
+int wpmsk, wprev, wseam, wtle, wthe;
 char *wtab, *wtabc, *wtabf;
 void wcol();
-#endif
 
 /*
  * Column fills. On the C900 these are Z8000 assembly in crblit.s
@@ -127,10 +129,8 @@ int s;
 	l = clampsh(slight[s]);
 	csh = (char *)lrow[l][0];
 	fsh = (char *)lrow[l][1];
-#ifndef HOST
 	wtabc = csh;
 	wtabf = fsh;
-#endif
 }
 
 /* the view-space position of a wall end, and its projection */
@@ -155,16 +155,25 @@ int a, b;
 	tx2 = (dx * sn - dy * cs) >> 14;
 }
 
-/* clip the wall to z >= NEARZ; 0 if nothing is left */
+/* clip the wall to z >= NEARZ; 0 if nothing is left. u1/u2 are the
+   distances along the wall (from its first vertex, length len) of the
+   two ends that are left. */
+static long u1, u2;
+
 static int
-nclip()
+nclip(len)
+int len;
 {
+	u1 = 0;
+	u2 = len;
 	if (tz1 < NEARZ && tz2 < NEARZ)
 		return 0;
 	if (tz1 < NEARZ) {
+		u1 = (long)len * (NEARZ - tz1) / (tz2 - tz1);
 		tx1 += (tx2 - tx1) * (NEARZ - tz1) / (tz2 - tz1);
 		tz1 = NEARZ;
 	} else if (tz2 < NEARZ) {
+		u2 = len - (long)len * (NEARZ - tz2) / (tz1 - tz2);
 		tx2 += (tx1 - tx2) * (NEARZ - tz2) / (tz1 - tz2);
 		tz2 = NEARZ;
 	}
@@ -179,6 +188,110 @@ long q1, q2, dxw;
 	return ((q2 - q1) << 8) / dxw;
 }
 
+#ifdef HOST
+/*
+ * The column loop of one wall, from the parameter block above. This
+ * is the reference for wcol_ in crblit.s: the two must draw the same
+ * pixels (the CI harness compares the emulator's screen with this).
+ */
+void
+wcol()
+{
+	int x, cy, fy, ncy, nfy, yt, yb, sh, u, k;
+	char *col;
+
+	for (x = wca; x <= wcb; x++) {
+		yt = ytop[x];
+		yb = ybot[x];
+		if (yt <= yb) {
+			col = scr + COL(x);
+			cy = (int)(wyc >> 8);
+			fy = (int)(wyf >> 8);
+			/* ceiling and floor of this sector */
+			if (cy > yt)
+				tfill(x, yt, (cy <= yb ? cy : yb + 1) - 1, wtabc);
+			if (fy < yb)
+				tfill(x, (fy >= yt ? fy : yt - 1) + 1, yb, wtabf);
+			if (cy < yt)
+				cy = yt;
+			if (fy > yb)
+				fy = yb;
+			/* a panel seam where u crosses a panel boundary */
+			wseam = 0;
+			if (wpmsk) {
+				u = (int)(wuz / (int)(wiz >> 8)) & wpmsk;
+				if (u != wprev && x != wca)
+					wseam = 1;
+				wprev = u;
+			}
+			sh = (int)(wiz >> 13);
+			if (sh > 255)
+				sh = 255;
+			sh = clampsh(wlt - fogtab[sh]);
+			wedg = 0;
+			if (x == we1 || x == we2 || wseam) {
+				sh = 0;
+				wedg = 1;
+			}
+			if (wn < 0) {
+				if (cy <= fy) {
+					vfill(x, cy, fy, sh);
+					if (!wedg) {
+						if ((int)(wyc >> 8) == cy)
+							col[cy] = 0;
+						if ((int)(wyf >> 8) == fy)
+							col[fy] = 0;
+						if (wtle) {
+							k = (int)(wtl >> 8);
+							if (k >= cy && k <= fy)
+								col[k] = 0;
+						}
+						if (wthe) {
+							k = (int)(wth >> 8);
+							if (k >= cy && k <= fy)
+								col[k] = 0;
+						}
+					}
+				}
+				ytop[x] = VH;
+				ybot[x] = -1;
+			} else {
+				ncy = (int)(wnyc >> 8);
+				nfy = (int)(wnyf >> 8);
+				/* upper step: our ceiling down to theirs */
+				if (ncy > cy) {
+					if (ncy > fy + 1)
+						ncy = fy + 1;
+					vfill(x, cy, ncy - 1, sh);
+					if (ncy - 1 >= cy)
+						col[ncy - 1] = 0;
+				} else
+					ncy = cy;
+				/* lower step: their floor down to ours */
+				if (nfy < fy) {
+					if (nfy < ncy - 1)
+						nfy = ncy - 1;
+					vfill(x, nfy + 1, fy, sh);
+					if (nfy + 1 <= fy)
+						col[nfy + 1] = 0;
+				} else
+					nfy = fy;
+				ytop[x] = ncy;
+				ybot[x] = nfy;
+			}
+		}
+		wyc += wycs;
+		wyf += wyfs;
+		wnyc += wnycs;
+		wnyf += wnyfs;
+		wiz += wizs;
+		wuz += wuzs;
+		wtl += wtls;
+		wth += wths;
+	}
+}
+#endif
+
 static void
 wall(s, w, wxa, wxb, qtail)
 int s, w, wxa, wxb;
@@ -186,7 +299,7 @@ int *qtail;
 {
 	long sx1, sx2, dxw, zc, zf, nzc, nzf, r1, r2;
 	long yc, ycs, yf, yfs, nyc, nycs, nyf, nyfs, iz, izs, t;
-	int x, xa, xb, n, cy, fy, ncy, nfy, yt, yb, sh, lt, edge, a, b;
+	int xa, xb, n, lt, a, b;
 
 	/* the viewer behind the wall's line sees its back: skip it before
 	   any of the expensive maths (inside is right of a->b) */
@@ -196,7 +309,7 @@ int *qtail;
 	    (long)(py - vy[a]) * (vx[b] - vx[a]) <= 0)
 		return;
 	xform(a, b);
-	if (!nclip())
+	if (!nclip(wlen[w]))
 		return;
 	/* one divide per end: r = FOC / z with 12 fraction bits; every
 	   projection is then a multiply (DIVL costs the Z8000 about 744
@@ -240,72 +353,28 @@ int *qtail;
 	}
 	lt = slight[s] + wtone[w];
 
-#ifdef HOST
-	for (x = xa; x <= xb; x++) {
-		yt = ytop[x];
-		yb = ybot[x];
-		if (yt <= yb) {
-			cy = (int)(yc >> 8);
-			fy = (int)(yf >> 8);
-			edge = (x == sx1 || x == sx2 - 1);
-			sh = (int)(iz >> 13);
-			if (sh > 255)
-				sh = 255;
-			sh = clampsh(lt - fogtab[sh]);
-			/* ceiling and floor of this sector */
-			if (cy > yt)
-				tfill(x, yt, (cy <= yb ? cy : yb + 1) - 1, csh);
-			if (fy < yb)
-				tfill(x, (fy >= yt ? fy : yt - 1) + 1, yb, fsh);
-			if (cy < yt)
-				cy = yt;
-			if (fy > yb)
-				fy = yb;
-			if (n < 0) {
-				if (cy <= fy) {
-					vfill(x, cy, fy, edge ? 0 : sh);
-					if (!edge) {
-						if ((int)(yc >> 8) == cy)
-							scr[COL(x) + cy] = 0;
-						if ((int)(yf >> 8) == fy)
-							scr[COL(x) + fy] = 0;
-					}
-				}
-				ytop[x] = VH;
-				ybot[x] = -1;
-			} else {
-				ncy = (int)(nyc >> 8);
-				nfy = (int)(nyf >> 8);
-				/* upper step: our ceiling down to theirs */
-				if (ncy > cy) {
-					if (ncy > fy + 1)
-						ncy = fy + 1;
-					vfill(x, cy, ncy - 1, edge ? 0 : sh);
-					if (ncy - 1 >= cy)
-						scr[COL(x) + ncy - 1] = 0;
-				} else
-					ncy = cy;
-				/* lower step: their floor down to ours */
-				if (nfy < fy) {
-					if (nfy < ncy - 1)
-						nfy = ncy - 1;
-					vfill(x, nfy + 1, fy, edge ? 0 : sh);
-					if (nfy + 1 <= fy)
-						scr[COL(x) + nfy + 1] = 0;
-				} else
-					nfy = fy;
-				ytop[x] = ncy;
-				ybot[x] = nfy;
-			}
-		}
-		yc += ycs;
-		yf += yfs;
-		nyc += nycs;
-		nyf += nyfs;
-		iz += izs;
+	/* panel seams: u/z is linear in screen x; wcol divides by 1/z */
+	wpmsk = -(spanel[s] << 2);
+	if (wpmsk) {
+		wuz = (u1 << 2) * (r1 >> 2);
+		wuzs = ((u2 << 2) * (r2 >> 2) - wuz) / dxw;
+		wuz += wuzs * t;
 	}
-#else
-	/* the column loop is wcol_ in crblit.s; it reads these */
+	/* trim lines: strl above the floor, strh below the ceiling */
+	wtle = strl[s] != 0 && n < 0;
+	if (wtle) {
+		zc = sfloor[s] + strl[s] - pz;
+		wtl = lclamp(HH - ((zc * r1) >> 12)) << 8;
+		wtls = lstep(wtl >> 8, lclamp(HH - ((zc * r2) >> 12)), dxw);
+		wtl += wtls * t;
+	}
+	wthe = strh[s] != 0 && n < 0;
+	if (wthe) {
+		zc = sceil[s] - strh[s] - pz;
+		wth = lclamp(HH - ((zc * r1) >> 12)) << 8;
+		wths = lstep(wth >> 8, lclamp(HH - ((zc * r2) >> 12)), dxw);
+		wth += wths * t;
+	}
 	wyc = yc; wycs = ycs;
 	wyf = yf; wyfs = yfs;
 	wnyc = nyc; wnycs = nycs;
@@ -318,7 +387,6 @@ int *qtail;
 	we1 = sx1 >= 0 && sx1 < VW ? (int)sx1 : -1;
 	we2 = sx2 - 1 >= 0 && sx2 - 1 < VW ? (int)(sx2 - 1) : -1;
 	wcol();
-#endif
 	if (n >= 0 && *qtail < MAXQ) {
 		qsec[*qtail] = n;
 		qxa[*qtail] = xa;

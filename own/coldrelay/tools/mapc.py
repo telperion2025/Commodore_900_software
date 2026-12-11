@@ -3,6 +3,11 @@
 
 usage: mapc.py MAP.txt OUT.c
 
+Records: v NAME X Y (vertex), s FLOOR CEIL LIGHT V.. (sector),
+t SECTOR PANEL TRIMLOW TRIMHIGH (wall detail: panel seam spacing, a
+power of two, and trim lines above the floor / below the ceiling; 0 is
+none), p X Y ANGLE SECTOR (start).
+
 Checks every sector is convex and wound clockwise (seen from above,
 y north), pairs shared edges into portals, and precomputes each
 wall's length (for collision) and tone (a small light offset by
@@ -14,7 +19,7 @@ import sys
 
 def main():
     src, out = sys.argv[1], sys.argv[2]
-    verts, names, sectors, start = [], {}, [], None
+    verts, names, sectors, start, style = [], {}, [], None, {}
     for ln, line in enumerate(open(src), 1):
         f = line.split('#', 1)[0].split()
         if not f:
@@ -26,6 +31,8 @@ def main():
             fl, ce, li = int(f[1]), int(f[2]), int(f[3])
             vs = [names[n] for n in f[4:]]
             sectors.append((fl, ce, li, vs, ln))
+        elif f[0] == 't':
+            style[int(f[1])] = (int(f[2]), int(f[3]), int(f[4]))
         elif f[0] == 'p':
             start = [int(x) for x in f[1:5]]
         else:
@@ -65,6 +72,9 @@ def main():
             ang = math.atan2(abs(dy), abs(dx))
             wtone.append(1 if ang < math.pi / 8 else
                          (-1 if ang > 3 * math.pi / 8 else 0))
+    for si, (pw, tl, th) in style.items():
+        if pw and (pw & (pw - 1) or pw > 1024):
+            raise SystemExit(f'sector {si}: panel width {pw} is not a power of two <= 1024')
     if start is None:
         raise SystemExit('no player start')
 
@@ -89,6 +99,9 @@ def main():
         o.write(arr('wnext', wnext))
         o.write(arr('wlen', wlen))
         o.write(arr('wtone', wtone))
+        o.write(arr('spanel', [style.get(i, (0, 0, 0))[0] for i in range(len(sectors))]))
+        o.write(arr('strl', [style.get(i, (0, 0, 0))[1] for i in range(len(sectors))]))
+        o.write(arr('strh', [style.get(i, (0, 0, 0))[2] for i in range(len(sectors))]))
         o.write(f'int px0 = {start[0]}, py0 = {start[1]}, '
                 f'pa0 = {start[2]}, ps0 = {start[3]};\n')
     print(f'{out}: {len(verts)} vertices, {len(sectors)} sectors, '
