@@ -70,6 +70,9 @@ void rowfill();
 void gauge();
 void bandtile();
 void bandcopy();
+void blrows();
+void btile();
+void bcopy();
 void markx();
 
 /* ------------------------------------------------------------ state */
@@ -138,8 +141,13 @@ int dlo[NSTRIP], dhi[NSTRIP];    /* dirty tile columns per strip */
 short bbufw[GK_PITCH * 16];     /* compose buffer: one 32-row band, */
 char *bbuf = (char *)bbufw;     /* word aligned for fast copies */
 short tilew[NTILE * 64];        /* the tiles again, word aligned */
-unsigned char shr_t[8][256];    /* b >> sh, for blit */
-unsigned char shl_t[8][256];    /* b << (8 - sh), low byte */
+unsigned char sh_t[8][512];     /* [b] = b >> sh, [256 + b] = b << (8-sh) */
+/* parameters of the assembly loops in lnasm.s (C versions for the host) */
+unsigned char *bl_sp, *bl_tab;
+char *bl_row;
+int bl_n;
+GKL *bt_d, **bt_p, *bc_d, *bc_s;
+int bt_ty, bt_n, bt_k, bc_n, bc_k;
 
 int sl_y0[NSLOT], sl_y1[NSLOT], sl_x0[NSLOT], sl_x1[NSLOT];
 int tk_x0, tk_x1;                /* x span (screen) of the next track() */
@@ -385,7 +393,7 @@ char *buf;
 int y0, n, sx, sy, si;
 {
 	int r0, r1, col, sh;
-	register unsigned char *sp, *tr, *tl;
+	register unsigned char *sp;
 	register char *row;
 	int r;
 
@@ -420,20 +428,11 @@ int y0, n, sx, sy, si;
 		}
 		return;
 	}
-	tr = shr_t[sh];
-	tl = shl_t[sh];
-	for (; r > 0; r--) {
-		row[0] = (row[0] | tr[sp[0]]) & ~tr[sp[4]];
-		row[1] = (row[1] | tl[sp[0]] | tr[sp[1]]) &
-		    ~(tl[sp[4]] | tr[sp[5]]);
-		row[2] = (row[2] | tl[sp[1]] | tr[sp[2]]) &
-		    ~(tl[sp[5]] | tr[sp[6]]);
-		row[3] = (row[3] | tl[sp[2]] | tr[sp[3]]) &
-		    ~(tl[sp[6]] | tr[sp[7]]);
-		row[4] = (row[4] | tl[sp[3]]) & ~tl[sp[7]];
-		sp += 8;
-		row += GK_PITCH;
-	}
+	bl_sp = sp;
+	bl_row = row;
+	bl_tab = sh_t[sh];
+	bl_n = r;
+	blrows();
 }
 
 /* blit near the screen edges, byte by byte with clipping */
@@ -512,16 +511,12 @@ GKL *d;
 GKL **p;
 int ty, n, k;
 {
-	register GKL *dd, **pp;
-	register int j, t;
-
-	for (; n > 0; n--, ty++, d += GK_PITCH / 4) {
-		dd = d;
-		pp = p;
-		t = ty;
-		for (j = k; j > 0; j--)
-			*dd++ = (*pp++)[t];
-	}
+	bt_d = d;
+	bt_p = p;
+	bt_ty = ty * 4;
+	bt_n = n;
+	bt_k = k;
+	btile();
 }
 
 /* n rows of k words, band buffer to screen (one segment: rows are
@@ -531,16 +526,69 @@ bandcopy(d, s, n, k)
 GKL *d, *s;
 int n, k;
 {
-	register GKL *dd, *ss;
-	register int j;
+	bc_d = d;
+	bc_s = s;
+	bc_n = n;
+	bc_k = k;
+	bcopy();
+}
 
-	for (; n > 0; n--, d += GK_PITCH / 4, s += GK_PITCH / 4) {
-		dd = d;
-		ss = s;
-		for (j = k; j > 0; j--)
-			*dd++ = *ss++;
+#ifdef GKHOST
+/* the host's versions of the loops in lnasm.s */
+void
+blrows()
+{
+	unsigned char *sp, *tr, *tl;
+	char *row;
+	int r;
+
+	sp = bl_sp;
+	row = bl_row;
+	tr = bl_tab;
+	tl = bl_tab + 256;
+	for (r = bl_n; r > 0; r--) {
+		row[0] = (row[0] | tr[sp[0]]) & ~tr[sp[4]];
+		row[1] = (row[1] | tl[sp[0]] | tr[sp[1]]) &
+		    ~(tl[sp[4]] | tr[sp[5]]);
+		row[2] = (row[2] | tl[sp[1]] | tr[sp[2]]) &
+		    ~(tl[sp[5]] | tr[sp[6]]);
+		row[3] = (row[3] | tl[sp[2]] | tr[sp[3]]) &
+		    ~(tl[sp[6]] | tr[sp[7]]);
+		row[4] = (row[4] | tl[sp[3]]) & ~tl[sp[7]];
+		sp += 8;
+		row += GK_PITCH;
 	}
 }
+
+void
+btile()
+{
+	GKL *d, **p;
+	int n, j, t;
+
+	t = bt_ty / 4;
+	for (n = 0; n < bt_n; n++, t++) {
+		d = bt_d + n * (GK_PITCH / 4);
+		p = bt_p;
+		for (j = 0; j < bt_k; j++)
+			*d++ = (*p++)[t];
+	}
+}
+
+void
+bcopy()
+{
+	GKL *d, *s;
+	int n, j;
+
+	for (n = 0; n < bc_n; n++) {
+		d = bc_d + n * (GK_PITCH / 4);
+		s = bc_s + n * (GK_PITCH / 4);
+		for (j = 0; j < bc_k; j++)
+			*d++ = *s++;
+	}
+}
+#endif
 
 /* k words set to v */
 void
@@ -1990,8 +2038,8 @@ char *argv[];
 			tp[c] = g_tile[c];
 		for (c = 0; c < 8; c++)
 			for (r = 0; r < 256; r++) {
-				shr_t[c][r] = r >> c;
-				shl_t[c][r] = (r << (8 - c)) & 0xFF;
+				sh_t[c][r] = r >> c;
+				sh_t[c][256 + r] = (r << (8 - c)) & 0xFF;
 			}
 	}
 	for (c = 0; c < NSTRIP; c++) {
