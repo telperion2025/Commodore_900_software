@@ -4,6 +4,8 @@
 # t SECTOR PANEL LOW HIGH  wall detail: seams every PANEL units (power
 #                       of two), trim lines LOW above the floor and HIGH
 #                       below the ceiling (0 = none)
+# d SECTOR OPENCEIL      a door, shut at start
+# l SECTOR LOW HIGH      a lift between two floor heights
 # p X Y ANGLE SECTOR    player start (angle: 0 east, 256 north, 1024 a turn)
 # Shared edges between sectors become portals automatically.
 
@@ -20,6 +22,9 @@ v e 384 384
 v f 256 384
 v g 128 384
 v h 0 384
+# a door at the foot of the angled corridor
+v g2 140 404
+v f2 268 404
 # angled corridor north
 v i 320 704
 v j 448 704
@@ -52,7 +57,7 @@ v h8 768 -64
 # 0 intake room
 s 0 128 13  h g f e d c b a a1 a2
 # 1 angled corridor
-s 0 96 10   g i j f
+s 0 96 10   g2 i j f2
 # 2 pump room, one step down
 s -32 160 8 l m n j i k
 # 3..5 stairs
@@ -67,6 +72,8 @@ s 16 200 11 h5 x y h8 h7 h6
 s 48 256 15 h3 h7 h8 h4
 # 10 control booth behind the window: sill 32, lintel 96
 s 32 96 6   bk2 a2 a1 bk1
+# 11 the corridor door (20 units deep)
+s 0 96 10   g g2 f2 f
 
 # wall detail
 t 0 64 24 16
@@ -76,5 +83,11 @@ t 6 64 32 48
 t 7 64 32 48
 t 8 128 24 0
 t 9 64 32 48
+
+t 11 16 0 0
+
+# doors and lifts
+d 11 96
+l 7 64 160
 
 p 192 96 256 0

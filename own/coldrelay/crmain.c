@@ -1,7 +1,8 @@
 /*
  * crmain.c - Cold Relay: player, movement, collision, main loop.
  *
- *   coldrelay          play: w/s walk, a/d turn, , and . sidestep, q quits
+ *   coldrelay          play: w/s walk, a/d turn, , and . sidestep,
+ *                      e opens a door or works a lift, q quits
  *   coldrelay b N      benchmark: N frames turning a full circle, render
  *                      and blit, a '|' mark after every frame
  *   coldrelay r N      the same, render only
@@ -113,11 +114,10 @@ int k;
 	case '.': walk(MOVE, -ANG / 4); break;
 	case 'a': pa = (pa + TURN) & AMASK; break;
 	case 'd': pa = (pa - TURN) & AMASK; break;
+	case 'e': wuse(); break;
 	}
 	return 0;
 }
-
-int plpend();
 
 static void
 frame()
@@ -130,7 +130,7 @@ main(argc, argv)
 int argc;
 char *argv[];
 {
-	int mode, n, i, k;
+	int mode, n, i, k, busy;
 
 
 	mode = argc > 1 ? argv[1][0] : 'p';
@@ -171,19 +171,24 @@ char *argv[];
 		exit(0);
 	}
 	frame();
+	busy = 0;
 	for (;;) {
-		/* block for one key, then take all that queued up while the
-		   last frame was drawn: movement speed does not depend on the
-		   frame rate */
-		k = plkey();
-		if (k < 0 || k == 'q' || act(k))
-			break;
+		/* nothing moving and no key waiting: sleep until a key */
+		if (!busy && plpend() <= 0) {
+			k = plkey();
+			if (k < 0 || k == 'q')
+				break;
+			act(k);
+		}
+		/* then every key that queued up while the last frame was
+		   drawn: walking speed does not depend on the frame rate */
 		while (plpend() > 0) {
 			k = plkey();
 			if (k < 0 || k == 'q')
 				goto out;
 			act(k);
 		}
+		busy = wtick();
 		frame();
 	}
 out:

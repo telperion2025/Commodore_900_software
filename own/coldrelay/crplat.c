@@ -19,6 +19,7 @@
 /* host preview build: the "frame buffer" is a plain file, fb.bin */
 #define FB_BASE 0L
 #define MEMDEV  "fb.bin"
+#include <sys/ioctl.h>
 #else
 #include <sgtty.h>
 #define FB_BASE 0x3E0000L
@@ -31,7 +32,9 @@ int read();
 int write();
 int close();
 long lseek();
+#ifndef HOST
 int ioctl();
+#endif
 void dline();
 void exit();
 
@@ -204,7 +207,9 @@ plpend()
 	int n;
 
 	n = 0;
-#ifndef HOST
+#ifdef HOST
+	ioctl(0, FIONREAD, &n);
+#else
 	ioctl(0, TIOCQUERY, &n);
 #endif
 	return n;

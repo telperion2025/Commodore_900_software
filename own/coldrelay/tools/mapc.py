@@ -6,7 +6,9 @@ usage: mapc.py MAP.txt OUT.c
 Records: v NAME X Y (vertex), s FLOOR CEIL LIGHT V.. (sector),
 t SECTOR PANEL TRIMLOW TRIMHIGH (wall detail: panel seam spacing, a
 power of two, and trim lines above the floor / below the ceiling; 0 is
-none), p X Y ANGLE SECTOR (start).
+none), d SECTOR OPENCEIL (a door: shut at start, opens to OPENCEIL),
+l SECTOR LOW HIGH (a lift between two floor heights, starts LOW),
+p X Y ANGLE SECTOR (start).
 
 Checks every sector is convex and wound clockwise (seen from above,
 y north), pairs shared edges into portals, and precomputes each
@@ -19,7 +21,7 @@ import sys
 
 def main():
     src, out = sys.argv[1], sys.argv[2]
-    verts, names, sectors, start, style = [], {}, [], None, {}
+    verts, names, sectors, start, style, movers = [], {}, [], None, {}, []
     for ln, line in enumerate(open(src), 1):
         f = line.split('#', 1)[0].split()
         if not f:
@@ -33,6 +35,10 @@ def main():
             sectors.append((fl, ce, li, vs, ln))
         elif f[0] == 't':
             style[int(f[1])] = (int(f[2]), int(f[3]), int(f[4]))
+        elif f[0] == 'd':
+            movers.append((int(f[1]), 'd', int(f[2]), 0, 0))
+        elif f[0] == 'l':
+            movers.append((int(f[1]), 'l', 0, int(f[2]), int(f[3])))
         elif f[0] == 'p':
             start = [int(x) for x in f[1:5]]
         else:
@@ -75,6 +81,15 @@ def main():
     for si, (pw, tl, th) in style.items():
         if pw and (pw & (pw - 1) or pw > 1024):
             raise SystemExit(f'sector {si}: panel width {pw} is not a power of two <= 1024')
+    if len(movers) > 16:
+        raise SystemExit('more than 16 doors and lifts (MAXMOV)')
+    for si, kind, opn, lo, hi in movers:
+        fl, ce, li, vs, ln = sectors[si]
+        if kind == 'd':
+            # doors start shut: ceiling down on the floor
+            sectors[si] = (fl, fl, li, vs, ln)
+        else:
+            sectors[si] = (lo, ce, li, vs, ln)
     if start is None:
         raise SystemExit('no player start')
 
@@ -102,6 +117,13 @@ def main():
         o.write(arr('spanel', [style.get(i, (0, 0, 0))[0] for i in range(len(sectors))]))
         o.write(arr('strl', [style.get(i, (0, 0, 0))[1] for i in range(len(sectors))]))
         o.write(arr('strh', [style.get(i, (0, 0, 0))[2] for i in range(len(sectors))]))
+        mv = movers or [(0, 'd', 0, 0, 0)]
+        o.write(f'int nmov = {len(movers)};\n')
+        o.write(arr('msect', [m[0] for m in mv]))
+        o.write(arr('mkind', [ord(m[1]) for m in mv]))
+        o.write(arr('mopen', [m[2] for m in mv]))
+        o.write(arr('mlow', [m[3] for m in mv]))
+        o.write(arr('mhigh', [m[4] for m in mv]))
         o.write(f'int px0 = {start[0]}, py0 = {start[1]}, '
                 f'pa0 = {start[2]}, ps0 = {start[3]};\n')
     print(f'{out}: {len(verts)} vertices, {len(sectors)} sectors, '
