@@ -140,6 +140,13 @@ def ast_pass(files, incs):
                     if any(isinstance(p, (c_ast.Decl, c_ast.Typename))
                            for p in fd.args.params):
                         err(_file(n), _line(n), f'ANSI definition of {n.decl.name}()')
+                for pd in (n.param_decls or []):
+                    t = getattr(pd, 'type', None)
+                    if isinstance(t, c_ast.TypeDecl) and isinstance(t.type, c_ast.IdentifierType) \
+                            and t.type.names in (['size_t'], ['time_t'], ['off_t']):
+                        warn(_file(n), _line(n), f'{n.decl.name}(): parameter {pd.name} is '
+                             f'{t.type.names[0]} (long on Coherent): int-sized callers '
+                             f'(sizeof, plain ints) pass 2 bytes')
                 self.generic_visit(n)
 
             def visit_Decl(self, n):

@@ -248,7 +248,7 @@ def convert(src, path='?'):
                         out.append(T('x', '()'))
                         i = e + 1
                         continue
-                    out.append(T('x', ' __P((' + inner_txt + '))'))
+                    out.append(T('x', ' __P((' + promote_params(inner_txt) + '))'))
                     i = e + 1
                     continue
         out.append(t)
@@ -370,6 +370,26 @@ def rename_local(res, src):
             res = re.sub(r'\b' + old + r'\b(?=\s*\()', new, res)
             note(f'local {old}() renamed {new}() (libc900 has its own)')
     return res
+
+PROMOTE = {'char': 'int', 'unsigned char': 'int', 'u_char': 'int',
+           'short': 'int', 'unsigned short': 'int', 'u_short': 'int',
+           'bool': 'int', 'float': 'double', 'const char': 'int'}
+
+def promote_params(txt):
+    """K&R callers pass char/short as int and float as double, and the
+    K&R definition reads them that way: the host-check prototype must say
+    so too, or every call looks like a width mismatch."""
+    parts = [p.strip() for p in txt.split(',')]
+    out = []
+    for p in parts:
+        q = re.sub(r'\s+', ' ', p)
+        # an unnamed or named scalar of a promoted type (not a pointer)
+        m = re.fullmatch(r'((?:unsigned |const )?(?:char|short|u_char|u_short|bool|float))(\s+[A-Za-z_]\w*)?', q)
+        if m and m.group(1) in PROMOTE:
+            out.append(PROMOTE[m.group(1)] + (m.group(2) or ''))
+        else:
+            out.append(p)
+    return ', '.join(out)
 
 def add_c900_include(res):
     m = re.search(r'^#', res, flags=re.M)

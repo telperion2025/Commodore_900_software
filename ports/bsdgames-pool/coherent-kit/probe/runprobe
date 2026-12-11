@@ -1,26 +1,18 @@
-: Coherent probe round 5. Writes probe.log here.
+: Coherent probe round 6. Writes probe.log here.
 L=probe.log
 echo "== probe start" >$L
-for p in sl fl sz tt
-do
-	cc $p.c >>$L 2>&1
-	echo "cc $p status $?" >>$L
-	mv l.out $p
-done
-for a in x s a e
-do
-	./sl $a >>$L 2>&1
-	echo "sl $a status $?" >>$L
-done
-./fl >>$L 2>&1
-echo "fl status $?" >>$L
-./fl x >>$L 2>&1
-echo "fl x status $?" >>$L
-cc -f fl.c >>$L 2>&1
-echo "cc -f status $?" >>$L
-./l.out x >>$L 2>&1
-echo "fl -f x status $?" >>$L
-./sz >>$L 2>&1
-./tt >>$L 2>&1
-./tt </dev/console >>$L 2>&1
+cc -f sc.c >>$L 2>&1
+echo "cc sc status $?" >>$L
+./l.out >>$L 2>&1
+echo "sc status $?" >>$L
+cc big.c >>$L 2>&1
+echo "cc big status $?" >>$L
+./l.out >>$L 2>&1
+echo "big status $?" >>$L
+cc -DHUGE big.c >>$L 2>&1
+echo "cc big huge status $?" >>$L
+./l.out >>$L 2>&1
+echo "big huge status $?" >>$L
+ls -l /lib/libl.a /usr/lib/libl.a /lib/liby.a /usr/lib/liby.a >>$L 2>&1
+ls /usr/lib /lib >>$L 2>&1
 echo "== probe end" >>$L
