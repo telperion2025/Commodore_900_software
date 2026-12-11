@@ -75,7 +75,7 @@ attack(resting)
 	int		cas;
 	int		hitflag;
 
-	if (Move.free)
+	if (Move.mv_free)
 		return;
 	if (Etc.nkling <= 0 || Quad[Ship.quadx][Ship.quady].stars < 0)
 		return;
@@ -90,7 +90,7 @@ attack(resting)
 	}
 	/* setup shield effectiveness */
 	chgfac = 1.0;
-	if (Move.shldchg)
+	if (Move.mv_shldchg)
 		chgfac = 0.25 + 0.50 * franf();
 	maxhit = tothit = 0;
 	hitflag = 0;
@@ -102,21 +102,21 @@ attack(resting)
 			continue;
 		if (!hitflag) {
 			printf("\nStardate %.2f: Klingon attack:\n",
-				Now.date);
+				Now.nw_date);
 			hitflag++;
 		}
 		/* complete the hit */
 		dustfac = 0.90 + 0.01 * franf();
 		tothe = Etc.klingon[i].avgdist;
-		hit = Etc.klingon[i].power * pow(dustfac, tothe) * Param.hitfac;
+		hit = Etc.klingon[i].power * pow(dustfac, tothe) * Param.pa_hitfac;
 		/* deplete his energy */
 		dustfac = Etc.klingon[i].power;
-		Etc.klingon[i].power = dustfac * Param.phasfac * (1.0 + (franf() - 0.5) * 0.2);
+		Etc.klingon[i].power = dustfac * Param.pa_phasfac * (1.0 + (franf() - 0.5) * 0.2);
 		/* see how much of hit shields will absorb */
 		shldabsb = 0;
-		if (Ship.shldup || Move.shldchg) {
+		if (Ship.shldup || Move.mv_shldchg) {
 			propor = Ship.shield;
-			propor /= Param.shield;
+			propor /= Param.pa_shield;
 			shldabsb = propor * chgfac * hit;
 			if (shldabsb > Ship.shield)
 				shldabsb = Ship.shield;
@@ -143,17 +143,17 @@ attack(resting)
 			/* select a device from probability vector */
 			cas = ranf(1000);
 			for (l = 0; cas >= 0; l++)
-				cas -= Param.damprob[l];
+				cas -= Param.pa_damprob[l];
 			l -= 1;
 			/* compute amount of damage */
-			extradm = (hit * Param.damfac[l]) / (75 + ranf(25)) + 0.5;
+			extradm = (hit * Param.pa_damfac[l]) / (75 + ranf(25)) + 0.5;
 			/* damage the device */
 			damage(l, extradm);
 			if (damaged(SHIELD)) {
 				if (Ship.shldup)
 					printf("Sulu: Shields knocked down, captain.\n");
 				Ship.shldup = 0;
-				Move.shldchg = 0;
+				Move.mv_shldchg = 0;
 			}
 		}
 		if (Ship.energy <= 0)

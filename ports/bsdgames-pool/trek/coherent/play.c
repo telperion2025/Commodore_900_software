@@ -87,11 +87,11 @@ play()
 	struct cvntab		*r;
 
 	while (1) {
-		Move.free = 1;
-		Move.time = 0.0;
-		Move.shldchg = 0;
-		Move.newquad = 0;
-		Move.resting = 0;
+		Move.mv_free = 1;
+		Move.mv_time = 0.0;
+		Move.mv_shldchg = 0;
+		Move.mv_newquad = 0;
+		Move.mv_resting = 0;
 		skiptonl(0);
 		r = getcodpar("\nCommand", Comtab);
 		(*r->value)(r->value2);

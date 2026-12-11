@@ -58,7 +58,7 @@ killk(ix, iy)
 	printf("   *** Klingon at %d,%d destroyed ***\n", ix, iy);
 
 	/* remove the scoundrel */
-	Now.klings -= 1;
+	Now.nw_klings -= 1;
 	Sect[ix][iy] = EMPTY;
 	Quad[Ship.quadx][Ship.quady].klings -= 1;
 	/* %%% IS THIS SAFE???? %%% */
@@ -76,11 +76,11 @@ killk(ix, iy)
 		}
 
 	/* find out if that was the last one */
-	if (Now.klings <= 0)
+	if (Now.nw_klings <= 0)
 		win();
 
 	/* recompute time left */
-	Now.time = Now.resource / Now.klings;
+	Now.nw_time = Now.nw_resource / Now.nw_klings;
 	return;
 }
 
@@ -110,11 +110,11 @@ killb(qx, qy)
 				q->scanned = -1;
 	}
 	q->bases = 0;
-	Now.bases -= 1;
-	for (b = Now.base; ; b++)
+	Now.nw_bases -= 1;
+	for (b = Now.nw_base; ; b++)
 		if (qx == b->x && qy == b->y)
 			break;
-	bmove(&Now.base[Now.bases], b, sizeof *b);
+	bmove(&Now.nw_base[Now.nw_bases], b, sizeof *b);
 	if (qx == Ship.quadx && qy == Ship.quady) {
 		Sect[Etc.starbase.x][Etc.starbase.y] = EMPTY;
 		if (Ship.cond == DOCKED)

@@ -124,7 +124,7 @@ update()
 			if (pp->xpos == sp->airport[pp->dest_no].x &&
 			    pp->ypos == sp->airport[pp->dest_no].y &&
 			    pp->altitude == 0) {
-				if (pp->dir != sp->airport[pp->dest_no].dir)
+				if (pp->dir != sp->airport[pp->dest_no].sdir)
 				    loser(pp, "landed in the wrong direction.");
 				else {
 				    pp->status = S_GONE;
@@ -326,7 +326,7 @@ addplane()
 			p.orig_no = rnd2;
 			p.xpos = sp->exit[rnd2].x;
 			p.ypos = sp->exit[rnd2].y;
-			p.new_dir = p.dir = sp->exit[rnd2].dir;
+			p.new_dir = p.dir = sp->exit[rnd2].sdir;
 			p.altitude = p.new_altitude = 7;
 			is_close = 0;
 			for (p1 = air.head; p1 != NULL; p1 = p1->next)
@@ -341,7 +341,7 @@ addplane()
 			p.orig_no = rnd2 - sp->num_exits;
 			p.xpos = sp->airport[p.orig_no].x;
 			p.ypos = sp->airport[p.orig_no].y;
-			p.new_dir = p.dir = sp->airport[p.orig_no].dir;
+			p.new_dir = p.dir = sp->airport[p.orig_no].sdir;
 			p.altitude = p.new_altitude = 0;
 		}
 		p.fuel = sp->width + sp->height;

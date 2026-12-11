@@ -268,46 +268,46 @@ struct Game_struct Game;
 
 /* per move information */
 struct Move_struct {
-	char	free;		/* set if a move is free */
-	char	endgame;	/* end of game flag */
-	char	shldchg;	/* set if shields changed this move */
-	char	newquad;	/* set if just entered this quadrant */
-	char	resting;	/* set if this move is a rest */
-	double	time;		/* time used this move */
+	char	mv_free;		/* set if a move is free */
+	char	mv_endgame;	/* end of game flag */
+	char	mv_shldchg;	/* set if shields changed this move */
+	char	mv_newquad;	/* set if just entered this quadrant */
+	char	mv_resting;	/* set if this move is a rest */
+	double	mv_time;		/* time used this move */
 };
 struct Move_struct Move;
 
 /* parametric information */
 struct Param_struct {
-	char	bases;		/* number of starbases */
-	char	klings;		/* number of klingons */
-	double	date;		/* stardate */
-	double	time;		/* time left */
-	double	resource;	/* Federation resources */
-	int	energy;		/* starship's energy */
-	int	shield;		/* energy in shields */
-	double	reserves;	/* life support reserves */
-	int	crew;		/* size of ship's complement */
-	int	brigfree;	/* max possible number of captives */
-	char	torped;		/* photon torpedos */
-	double	damfac[NDEV];	/* damage factor */
-	double	dockfac;	/* docked repair time factor */
-	double	regenfac;	/* regeneration factor */
-	int	stopengy;	/* energy to do emergency stop */
-	int	shupengy;	/* energy to put up shields */
-	int	klingpwr;	/* Klingon initial power */
-	int	warptime;	/* time chewer multiplier */
-	double	phasfac;	/* Klingon phaser power eater factor */
-	char	moveprob[6];	/* probability that a Klingon moves */
-	double	movefac[6];	/* Klingon move distance multiplier */
-	double	eventdly[NEVENTS];	/* event time multipliers */
-	double	navigcrud[2];	/* navigation crudup factor */
-	int	cloakenergy;	/* cloaking device energy per stardate */
-	double	damprob[NDEV];	/* damage probability */
-	double	hitfac;		/* Klingon attack factor */
-	int	klingcrew;	/* number of Klingons in a crew */
-	double	srndrprob;	/* surrender probability */
-	int	energylow;	/* low energy mark (cond YELLOW) */
+	char	pa_bases;		/* number of starbases */
+	char	pa_klings;		/* number of klingons */
+	double	pa_date;		/* stardate */
+	double	pa_time;		/* time left */
+	double	pa_resource;	/* Federation resources */
+	int	pa_energy;		/* starship's energy */
+	int	pa_shield;		/* energy in shields */
+	double	pa_reserves;	/* life support reserves */
+	int	pa_crew;		/* size of ship's complement */
+	int	pa_brigfree;	/* max possible number of captives */
+	char	pa_torped;		/* photon torpedos */
+	double	pa_damfac[NDEV];	/* damage factor */
+	double	pa_dockfac;	/* docked repair time factor */
+	double	pa_regenfac;	/* regeneration factor */
+	int	pa_stopengy;	/* energy to do emergency stop */
+	int	pa_shupengy;	/* energy to put up shields */
+	int	pa_klingpwr;	/* Klingon initial power */
+	int	pa_warptime;	/* time chewer multiplier */
+	double	pa_phasfac;	/* Klingon phaser power eater factor */
+	char	pa_moveprob[6];	/* probability that a Klingon moves */
+	double	pa_movefac[6];	/* Klingon move distance multiplier */
+	double	pa_eventdly[NEVENTS];	/* event time multipliers */
+	double	pa_navigcrud[2];	/* navigation crudup factor */
+	int	pa_cloakenergy;	/* cloaking device energy per stardate */
+	double	pa_damprob[NDEV];	/* damage probability */
+	double	pa_hitfac;		/* Klingon attack factor */
+	int	pa_klingcrew;	/* number of Klingons in a crew */
+	double	pa_srndrprob;	/* surrender probability */
+	int	pa_energylow;	/* low energy mark (cond YELLOW) */
 };
 struct Param_struct Param;
 
@@ -315,14 +315,14 @@ struct Param_struct Param;
 
 /* other information kept in a snapshot */
 struct Now_struct {
-	short	bases;		/* number of starbases */
-	char	klings;		/* number of klingons */
-	double	date;		/* stardate */
-	double	time;		/* time left */
-	double	resource;	/* Federation resources */
-	char	distressed;	/* number of currently distressed quadrants */
-	struct event	*eventptr[NEVENTS];	/* pointer to event structs */
-	struct xy	base[MAXBASES];		/* locations of starbases */
+	short	nw_bases;		/* number of starbases */
+	char	nw_klings;		/* number of klingons */
+	double	nw_date;		/* stardate */
+	double	nw_time;		/* time left */
+	double	nw_resource;	/* Federation resources */
+	char	nw_distressed;	/* number of currently distressed quadrants */
+	struct event	*nw_eventptr[NEVENTS];	/* pointer to event structs */
+	struct xy	nw_base[MAXBASES];		/* locations of starbases */
 };
 struct Now_struct Now;
 

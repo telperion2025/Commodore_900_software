@@ -43,7 +43,7 @@
 
 typedef struct {
 	int	x, y;
-	int	dir;	/* used only sometimes */
+	int	sdir;	/* used only sometimes (Coherent: not "dir", see PLANE) */
 } SCREEN_POS;
 
 typedef struct {

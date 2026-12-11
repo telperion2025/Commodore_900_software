@@ -122,7 +122,7 @@ snova(x, y)
 	/* clear out the supernova'ed quadrant */
 	dx = q->klings;
 	dy = q->stars;
-	Now.klings -= dx;
+	Now.nw_klings -= dx;
 	if (x >= 0) {
 		/* Enterprise caused supernova */
 		Game.kills += dy;
@@ -136,7 +136,7 @@ snova(x, y)
 	killd(qx, qy, (x >= 0));
 	q->stars = -1;
 	q->klings = 0;
-	if (Now.klings <= 0) {
+	if (Now.nw_klings <= 0) {
 		printf("Lucky devil, that supernova destroyed the last klingon\n");
 		win();
 	}

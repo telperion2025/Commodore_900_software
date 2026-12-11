@@ -861,52 +861,52 @@ napms(ms)
 /* ------------------------------------------------- formatted output */
 
 /*
- * K&R has no varargs: the format and up to eight argument words are
+ * K&R has no varargs: the format and up to 24 argument words (six doubles) are
  * handed to sprintf. Coherent's cc passes every argument on the stack
  * in order, so the words arrive as they were pushed (pinned by the
  * dialect probe).
  */
 int
-wprintw(w, fmt, a, b, c, d, e, f, g, h)
+wprintw(w, fmt, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23)
 	WINDOW *w;
 	char *fmt;
-	int a, b, c, d, e, f, g, h;
+	int a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23;
 {
 	char buf[512];
 
-	sprintf(buf, fmt, a, b, c, d, e, f, g, h);
+	sprintf(buf, fmt, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23);
 	return (waddstr(w, buf));
 }
 
 int
-printw(fmt, a, b, c, d, e, f, g, h)
+printw(fmt, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23)
 	char *fmt;
-	int a, b, c, d, e, f, g, h;
+	int a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23;
 {
-	return (wprintw(stdscr, fmt, a, b, c, d, e, f, g, h));
+	return (wprintw(stdscr, fmt, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23));
 }
 
 int
-mvprintw(y, x, fmt, a, b, c, d, e, f, g, h)
+mvprintw(y, x, fmt, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23)
 	int y, x;
 	char *fmt;
-	int a, b, c, d, e, f, g, h;
+	int a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23;
 {
 	if (wmove(stdscr, y, x) == ERR)
 		return (ERR);
-	return (wprintw(stdscr, fmt, a, b, c, d, e, f, g, h));
+	return (wprintw(stdscr, fmt, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23));
 }
 
 int
-mvwprintw(w, y, x, fmt, a, b, c, d, e, f, g, h)
+mvwprintw(w, y, x, fmt, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23)
 	WINDOW *w;
 	int y, x;
 	char *fmt;
-	int a, b, c, d, e, f, g, h;
+	int a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23;
 {
 	if (wmove(w, y, x) == ERR)
 		return (ERR);
-	return (wprintw(w, fmt, a, b, c, d, e, f, g, h));
+	return (wprintw(w, fmt, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23));
 }
 
 int

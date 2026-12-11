@@ -47,22 +47,22 @@ score()
 	double		r;
 
 	printf("\n*** Your score:\n");
-	s = t = Param.klingpwr / 4 * (u = Game.killk);
+	s = t = Param.pa_klingpwr / 4 * (u = Game.killk);
 	if (t != 0)
 		printf("%d Klingons killed\t\t\t%6d\n", u, t);
-	r = Now.date - Param.date;
+	r = Now.nw_date - Param.pa_date;
 	if (r < 1.0)
 		r = 1.0;
 	r = Game.killk / r;
 	s += (t = 400 * r);
 	if (t != 0)
 		printf("Kill rate %.2f Klingons/stardate  \t%6d\n", r, t);
-	r = Now.klings;
+	r = Now.nw_klings;
 	r /= Game.killk + 1;
 	s += (t = -400 * r);
 	if (t != 0)
-		printf("Penalty for %d klingons remaining\t%6d\n", Now.klings, t);
-	if (Move.endgame > 0) {
+		printf("Penalty for %d klingons remaining\t%6d\n", Now.nw_klings, t);
+	if (Move.mv_endgame > 0) {
 		s += (t = 100 * (u = Game.skill));
 		printf("Bonus for winning a %s%s game\t\t%6d\n", Skitab[u - 1].abrev, Skitab[u - 1].full, t);
 	}

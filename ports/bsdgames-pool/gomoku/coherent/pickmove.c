@@ -418,7 +418,8 @@ makecombo2(ocbp, osp, off, s)
 	struct spotstr *fsp;
 	struct combostr *ncbp;
 	int f, r, d, c;
-	int baseB, fcnt, emask, bmask, n;
+	int baseB, fcnt, emask, n;
+	long bmask;
 	union comboval ocb, fcb;
 	struct combostr **scbpp, *fcbp;
 
@@ -1086,8 +1087,7 @@ checkframes(cbp, fcbp, osp, s, vertices)
 	struct combostr *tcbp, *lcbp;
 	int i, n, mask, flg, verts, loop, index, fcnt;
 	union comboval cb;
-	u_char *str;
-	short *ip;
+	int isect;
 
 	lcbp = NULL;
 	flg = 0;
@@ -1097,9 +1097,6 @@ checkframes(cbp, fcbp, osp, s, vertices)
 	verts = 0;
 	loop = 0;
 	index = cbp->c_nframes;
-	n = (fcbp - frames) * FAREA;
-	str = &overlap[n];
-	ip = &intersect[n];
 	/*
 	 * i == which overlap bit to test based on whether 'fcbp' is
 	 * an open or closed frame.
@@ -1112,7 +1109,7 @@ checkframes(cbp, fcbp, osp, s, vertices)
 
 		/* check for intersection of 'tcbp' with 'fcbp' */
 		index--;
-		mask = str[tcbp - frames];
+		mask = frame_overlap(fcbp, tcbp, &isect);
 		flg = cbp->c_flg;
 		n = i + ((flg & C_OPEN_1) != 0);
 		if (mask & (1 << n)) {
@@ -1128,7 +1125,7 @@ checkframes(cbp, fcbp, osp, s, vertices)
 			 * 'fcbp' to and it is a reasonable intersection
 			 * spot, then there might be a loop.
 			 */
-			n = ip[tcbp - frames];
+			n = isect;
 			if (osp != &board[n]) {
 				/* check to see if this is a valid loop */
 				if (verts)
@@ -1164,7 +1161,7 @@ checkframes(cbp, fcbp, osp, s, vertices)
 		return (-1);	/* fcbp is already included */
 
 	/* check for intersection of 'cbp' with 'fcbp' */
-	mask = str[cbp - frames];
+	mask = frame_overlap(fcbp, cbp, &isect);
 	if (mask & (1 << n)) {
 		/*
 		 * The two frames are not independent if they
@@ -1178,7 +1175,7 @@ checkframes(cbp, fcbp, osp, s, vertices)
 		 * 'fcbp' to and it is a reasonable intersection
 		 * spot, then there might be a loop.
 		 */
-		n = ip[cbp - frames];
+		n = isect;
 		if (osp != &board[n]) {
 			/* check to see if this is a valid loop */
 			if (verts)
@@ -1358,7 +1355,8 @@ markcombo(ocbp)
 	struct spotstr *sp;
 	int s, d, m, i;
 	int nframes;
-	int r, n, flg, cmask, omask;
+	int r, n, flg;
+	long cmask, omask;
 
 	/* should never happen but check anyway */
 	if ((nframes = ocbp->c_nframes) >= MAXDEPTH)
@@ -1471,7 +1469,8 @@ clearcombo(cbp, open)
 {
 	struct spotstr *sp;
 	struct combostr *tcbp;
-	int d, n, mask;
+	int d, n;
+	long mask;
 
 	for (; tcbp = cbp->c_link[1]; cbp = cbp->c_link[0]) {
 		clearcombo(tcbp, cbp->c_flg & C_OPEN_1);

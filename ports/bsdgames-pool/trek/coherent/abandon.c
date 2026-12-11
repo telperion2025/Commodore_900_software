@@ -88,16 +88,16 @@ abandon(v)
 		}
 	}
 	/* see if you can be exchanged */
-	if (Now.bases == 0 || Game.captives < 20 * Game.skill)
+	if (Now.nw_bases == 0 || Game.captives < 20 * Game.skill)
 		lose(L_CAPTURED);
 	/* re-outfit new ship */
 	printf("You are hereby put in charge of an antiquated but still\n");
 	printf("  functional ship, the Fairie Queene.\n");
 	Ship.ship = QUEENE;
 	Ship.shipname = "Fairie Queene";
-	Param.energy = Ship.energy = 3000;
-	Param.torped = Ship.torped = 6;
-	Param.shield = Ship.shield = 1250;
+	Param.pa_energy = Ship.energy = 3000;
+	Param.pa_torped = Ship.torped = 6;
+	Param.pa_shield = Ship.shield = 1250;
 	Ship.shldup = 0;
 	Ship.cloaked = 0;
 	Ship.warp = 5.0;
@@ -112,21 +112,21 @@ abandon(v)
 		unschedule(e);
 	}
 	/* get rid of some devices and redistribute probabilities */
-	i = Param.damprob[SHUTTLE] + Param.damprob[CLOAK];
-	Param.damprob[SHUTTLE] = Param.damprob[CLOAK] = 0;
+	i = Param.pa_damprob[SHUTTLE] + Param.pa_damprob[CLOAK];
+	Param.pa_damprob[SHUTTLE] = Param.pa_damprob[CLOAK] = 0;
 	while (i > 0)
 		for (j = 0; j < NDEV; j++) {
-			if (Param.damprob[j] != 0) {
-				Param.damprob[j] += 1;
+			if (Param.pa_damprob[j] != 0) {
+				Param.pa_damprob[j] += 1;
 				i--;
 				if (i <= 0)
 					break;
 			}
 		}
 	/* pick a starbase to restart at */
-	i = ranf(Now.bases);
-	Ship.quadx = Now.base[i].x;
-	Ship.quady = Now.base[i].y;
+	i = ranf(Now.nw_bases);
+	Ship.quadx = Now.nw_base[i].x;
+	Ship.quady = Now.nw_base[i].y;
 	/* setup that quadrant */
 	while (1) {
 		initquad(1);

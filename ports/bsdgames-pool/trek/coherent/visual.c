@@ -94,6 +94,6 @@ visual(z)
 	else
 		co = Sect[ix][iy];
 	printf("%c %d,%d\n", co, ix, iy);
-	Move.time = 0.05;
-	Move.free = 0;
+	Move.mv_time = 0.05;
+	Move.mv_free = 0;
 }

@@ -77,7 +77,7 @@ help(v)
 		out(SSRADIO);
 		return;
 	}
-	if (Now.bases <= 0) {
+	if (Now.nw_bases <= 0) {
 		printf("Uhura: I'm not getting any response from starbase\n");
 		return;
 	}
@@ -89,10 +89,10 @@ help(v)
 	dist = TOOLARGE;
 	if (Quad[Ship.quadx][Ship.quady].bases <= 0) {
 		/* there isn't one in this quadrant */
-		for (i = 0; i < Now.bases; i++) {
+		for (i = 0; i < Now.nw_bases; i++) {
 			/* compute distance */
-			dx = Now.base[i].x - Ship.quadx;
-			dy = Now.base[i].y - Ship.quady;
+			dx = Now.nw_base[i].x - Ship.quadx;
+			dy = Now.nw_base[i].y - Ship.quady;
 			x = dx * dx + dy * dy;
 			x = sqrt(x);
 
@@ -104,8 +104,8 @@ help(v)
 		}
 
 		/* go to that quadrant */
-		Ship.quadx = Now.base[l].x;
-		Ship.quady = Now.base[l].y;
+		Ship.quadx = Now.nw_base[l].x;
+		Ship.quady = Now.nw_base[l].y;
 		initquad(1);
 	} else {
 		dist = 0.0;

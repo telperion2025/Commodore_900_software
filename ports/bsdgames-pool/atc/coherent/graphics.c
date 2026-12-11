@@ -201,7 +201,7 @@ setup_screen(scp)
 
 	airstr = "^?>?v?<?";
 	for (i = 0; i < scp->num_airports; i++) {
-		str[0] = airstr[scp->airport[i].dir];
+		str[0] = airstr[scp->airport[i].sdir];
 		str[1] = '0' + i;
 		wmove(radar, scp->airport[i].y, scp->airport[i].x * 2);
 		waddstr(radar, str);

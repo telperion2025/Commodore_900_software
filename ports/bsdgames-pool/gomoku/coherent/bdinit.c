@@ -150,101 +150,57 @@ bdinit(bp)
 
 	sortframes[BLACK] = (struct combostr *)0;
 	sortframes[WHITE] = (struct combostr *)0;
-	init_overlap();
 }
 
 /*
- * Initialize the overlap array.
- * Each entry in the array is a bit mask with eight bits corresponding
- * to whether frame B overlaps frame A (as indexed by overlap[A * FAREA + B]).
- * The eight bits coorespond to whether A and B are open ended (length 6) or
- * closed (length 5).
- *	0	A closed and B closed
- *	1	A closed and B open
- *	2	A open and B closed
- *	3	A open and B open
- *	4	A closed and B closed and overlaps in more than one spot
- *	5	A closed and B open and overlaps in more than one spot
- *	6	A open and B closed and overlaps in more than one spot
- *	7	A open and B open and overlaps in more than one spot
- * As pieces are played, it can make frames not overlap if there are no
- * common open spaces shared between the two frames.
+ * Coherent port: 4.4BSD keeps overlap[FAREA * FAREA] (1.6M bytes) and
+ * intersect[FAREA * FAREA] (3.3M bytes), filled here and patched by
+ * update_overlap() after every move. A 16-bit machine with 64K segments
+ * cannot hold them, so frame_overlap() works the same answer out from
+ * the board when it is asked:
+ *
+ * Bit n (n = 2 * (A is open) + (B is open)) is set if frames A and B
+ * share an empty spot, counting A's sixth spot only when A is open and
+ * B's sixth only when B is open; bit 0x10 << n if they share two or
+ * more. *ip gets a shared empty spot (the last one along A), as
+ * intersect[] held. Occupied spots no longer count, which is what
+ * update_overlap() kept the tables saying.
  */
-void
-init_overlap()
+int
+frame_overlap(a, b, ip)
+	struct combostr *a, *b;
+	int *ip;
 {
-	struct spotstr *sp1, *sp2;
-	struct combostr *cbp;
-	int i, f, r, n, d1, d2;
-	int mask, bmask, vertex, s;
-	u_char *str;
-	short *ip;
+	int i, j, sa, sb, da, db, c, mask;
+	int cnt[4];
 
-	memset(overlap, 0, sizeof(overlap));
-	memset(intersect, 0, sizeof(intersect));
-	str = &overlap[FAREA * FAREA];
-	ip = &intersect[FAREA * FAREA];
-	for (cbp = frames + FAREA; --cbp >= frames; ) {		/* each frame */
-	    str -= FAREA;
-	    ip -= FAREA;
-	    sp1 = &board[vertex = cbp->c_vertex];
-	    d1 = dd[r = cbp->c_dir];
-	    /*
-	     * s = 5 if closed, 6 if open.
-	     * At this point black & white are the same.
-	     */
-	    s = 5 + sp1->s_fval[BLACK][r].c.b;
-	    /* for each spot in frame A */
-	    for (i = 0; i < s; i++, sp1 += d1, vertex += d1) {
-		/* the sixth spot in frame A only overlaps if it is open */
-		mask = (i == 5) ? 0xC : 0xF;
-		/* for each direction */
-		for (r = 4; --r >= 0; ) {
-		    bmask = BFLAG << r;
-		    sp2 = sp1;
-		    d2 = dd[r];
-		    /* for each frame that intersects at spot sp1 */
-		    for (f = 0; f < 6; f++, sp2 -= d2) {
-			if (sp2->s_occ == BORDER)
-			    break;
-			if (sp2->s_flg & bmask)
-			    continue;
-			n = sp2->s_frame[r] - frames;
-			ip[n] = vertex;
-			str[n] |= (f == 5) ? mask & 0xA : mask;
-			if (r == cbp->c_dir) {
-			    /* compute the multiple spot overlap values */
-			    switch (i) {
-			    case 0:	/* sp1 is the first spot in A */
-				if (f == 4)
-				    str[n] |= 0xA0;
-				else if (f != 5)
-				    str[n] |= 0xF0;
+	for (c = 0; c < 4; c++)
+		cnt[c] = 0;
+	da = dd[a->c_dir];
+	db = dd[b->c_dir];
+	for (i = 0, sa = a->c_vertex; i < 6; i++, sa += da) {
+		if (board[sa].s_occ != EMPTY)
+			continue;
+		for (j = 0, sb = b->c_vertex; j < 6; j++, sb += db)
+			if (sb == sa)
 				break;
-			    case 1:	/* sp1 is the second spot in A */
-				if (f == 5)
-				    str[n] |= 0xA0;
-				else
-				    str[n] |= 0xF0;
-				break;
-			    case 4:	/* sp1 is the penultimate spot in A */
-				if (f == 0)
-				    str[n] |= 0xC0;
-				else
-				    str[n] |= 0xF0;
-				break;
-			    case 5:	/* sp1 is the last spot in A */
-				if (f == 1)
-				    str[n] |= 0xC0;
-				else if (f != 0)
-				    str[n] |= 0xF0;
-				break;
-			    default:
-				str[n] |= 0xF0;
-			    }
-			}
-		    }
+		if (j == 6)
+			continue;
+		*ip = sa;
+		for (c = 0; c < 4; c++) {
+			if (i == 5 && !(c & 2))
+				continue;
+			if (j == 5 && !(c & 1))
+				continue;
+			cnt[c]++;
 		}
-	    }
 	}
+	mask = 0;
+	for (c = 0; c < 4; c++) {
+		if (cnt[c] >= 1)
+			mask |= 1 << c;
+		if (cnt[c] >= 2)
+			mask |= 0x10 << c;
+	}
+	return (mask);
 }

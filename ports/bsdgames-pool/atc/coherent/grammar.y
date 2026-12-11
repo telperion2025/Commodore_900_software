@@ -216,7 +216,7 @@ Epoint:
 		dir = dir_no($4);
 		sp->exit[sp->num_exits].x = $2;
 		sp->exit[sp->num_exits].y = $3;
-		sp->exit[sp->num_exits].dir = dir;
+		sp->exit[sp->num_exits].sdir = dir;
 		check_edge($2, $3);
 		check_edir($2, $3, dir);
 		sp->num_exits++;
@@ -249,7 +249,7 @@ Apoint:
 		dir = dir_no($4);
 		sp->airport[sp->num_airports].x = $2;
 		sp->airport[sp->num_airports].y = $3;
-		sp->airport[sp->num_airports].dir = dir;
+		sp->airport[sp->num_airports].sdir = dir;
 		check_point($2, $3);
 		sp->num_airports++;
 		}

@@ -80,18 +80,18 @@ dock(v)
 	}
 
 	/* restore resources */
-	Ship.energy = Param.energy;
-	Ship.torped = Param.torped;
-	Ship.shield = Param.shield;
-	Ship.crew = Param.crew;
-	Game.captives += Param.brigfree - Ship.brigfree;
-	Ship.brigfree = Param.brigfree;
+	Ship.energy = Param.pa_energy;
+	Ship.torped = Param.pa_torped;
+	Ship.shield = Param.pa_shield;
+	Ship.crew = Param.pa_crew;
+	Game.captives += Param.pa_brigfree - Ship.brigfree;
+	Ship.brigfree = Param.pa_brigfree;
 
 	/* reset ship's defenses */
 	Ship.shldup = 0;
 	Ship.cloaked = 0;
 	Ship.cond = DOCKED;
-	Ship.reserves = Param.reserves;
+	Ship.reserves = Param.pa_reserves;
 
 	/* recalibrate space inertial navigation system */
 	Ship.sinsbad = 0;
@@ -104,7 +104,7 @@ dock(v)
 		e = &Event[i];
 		if (e->evcode != E_FIXDV)
 			continue;
-		reschedule(e, (e->date - Now.date) * Param.dockfac);
+		reschedule(e, (e->date - Now.nw_date) * Param.pa_dockfac);
 	}
 	return;
 }
@@ -129,14 +129,14 @@ undock(v)
 		return;
 	}
 	Ship.cond = GREEN;
-	Move.free = 0;
+	Move.mv_free = 0;
 
 	/* reschedule device repair times (again) */
 	for (i = 0; i < MAXEVENTS; i++) {
 		e = &Event[i];
 		if (e->evcode != E_FIXDV)
 			continue;
-		reschedule(e, (e->date - Now.date) / Param.dockfac);
+		reschedule(e, (e->date - Now.nw_date) / Param.pa_dockfac);
 	}
 	return;
 }

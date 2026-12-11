@@ -59,19 +59,19 @@ rest(v)
 	t = getfltpar("How long");
 	if (t <= 0.0)
 		return;
-	percent = 100 * t / Now.time + 0.5;
+	percent = 100 * t / Now.nw_time + 0.5;
 	if (percent >= 70) {
 		printf("Spock: That would take %d%% of our remaining time.\n",
 			percent);
 		if (!getynpar("Are you really certain that is wise"))
 			return;
 	}
-	Move.time = t;
+	Move.mv_time = t;
 
 	/* boundary condition is the LRTB */
-	t = Now.eventptr[E_LRTB]->date - Now.date;
-	if (Ship.cond != DOCKED && Move.time > t)
-		Move.time = t + 0.0001;
-	Move.free = 0;
-	Move.resting = 1;
+	t = Now.nw_eventptr[E_LRTB]->date - Now.nw_date;
+	if (Ship.cond != DOCKED && Move.mv_time > t)
+		Move.mv_time = t + 0.0001;
+	Move.mv_free = 0;
+	Move.mv_resting = 1;
 }

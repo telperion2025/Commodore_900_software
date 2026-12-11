@@ -92,7 +92,7 @@ initquad(f)
 		Sect[rx][ry] = KLINGON;
 		Etc.klingon[i].x = rx;
 		Etc.klingon[i].y = ry;
-		Etc.klingon[i].power = Param.klingpwr;
+		Etc.klingon[i].power = Param.pa_klingpwr;
 		Etc.klingon[i].srndreq = 0;
 	}
 	compkldist(1);
@@ -123,7 +123,7 @@ initquad(f)
 		sector(&rx, &ry);
 		Sect[rx][ry] = STAR;
 	}
-	Move.newquad = 1;
+	Move.mv_newquad = 1;
 }
 
 void

@@ -96,10 +96,10 @@ move(ramflag, course, p_time, speed)
 	/* initialize delta factors for move */
 	angle = course * 0.0174532925;
 	if (damaged(SINS))
-		angle += Param.navigcrud[1] * (franf() - 0.5);
+		angle += Param.pa_navigcrud[1] * (franf() - 0.5);
 	else
 		if (Ship.sinsbad)
-			angle += Param.navigcrud[0] * (franf() - 0.5);
+			angle += Param.pa_navigcrud[0] * (franf() - 0.5);
 	dx = -cos(angle);
 	dy = sin(angle);
 	bigger = fabs(dx);
@@ -111,13 +111,13 @@ move(ramflag, course, p_time, speed)
 
 	/* check for long range tractor beams */
 	/****  TEMPORARY CODE == DEBUGGING  ****/
-	evtime = Now.eventptr[E_LRTB]->date - Now.date;
+	evtime = Now.nw_eventptr[E_LRTB]->date - Now.nw_date;
 #ifdef xTRACE
 	if (Trace)
 		printf("E.ep = %p, ->evcode = %d, ->date = %.2f, evtime = %.2f\n",
-			(char *)Now.eventptr[E_LRTB],
-			Now.eventptr[E_LRTB]->evcode,
-			Now.eventptr[E_LRTB]->date, evtime);
+			(char *)Now.nw_eventptr[E_LRTB],
+			Now.nw_eventptr[E_LRTB]->evcode,
+			Now.nw_eventptr[E_LRTB]->date, evtime);
 #endif
 	if (p_time > evtime && Etc.nkling < 3) {
 		/* then we got a LRTB */
@@ -137,7 +137,7 @@ move(ramflag, course, p_time, speed)
 	if (Trace)
 		printf("dx = %.2f, dy = %.2f, xn = %.2f, n = %d\n", dx, dy, xn, n);
 #endif
-	Move.free = 0;
+	Move.mv_free = 0;
 
 	for (i = 0; i < n; i++) {
 		ix = (x += dx);
@@ -165,7 +165,7 @@ move(ramflag, course, p_time, speed)
 			Ship.sectx = x;
 			Ship.secty = y;
 			compkldist(0);
-			Move.newquad = 2;
+			Move.mv_newquad = 2;
 			attack(0);
 			checkcond();
 			Ship.quadx = ix / NSECTS;
@@ -190,7 +190,7 @@ move(ramflag, course, p_time, speed)
 				iy = y - dy;
 				printf("Computer reports navigation error; %s stopped at %d,%d\n",
 					Ship.shipname, ix, iy);
-				Ship.energy -= Param.stopengy * speed;
+				Ship.energy -= Param.pa_stopengy * speed;
 				break;
 			}
 			/* test for a black hole */

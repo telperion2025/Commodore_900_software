@@ -60,7 +60,7 @@ dumpme(flag)
 	Ship.sectx = ranf(NSECTS);
 	Ship.secty = ranf(NSECTS);
 	x += 1.5 * franf();
-	Move.time += x;
+	Move.mv_time += x;
 	if (f) {
 		printf("%s falls into a black hole.\n", Ship.shipname);
 	} else {
@@ -72,10 +72,10 @@ dumpme(flag)
 		e = &Event[i];
 		if (e->evcode != E_FIXDV)
 			continue;
-		reschedule(e, (e->date - Now.date) + x);
+		reschedule(e, (e->date - Now.nw_date) + x);
 	}
 	events(1);
 	printf("You are now in quadrant %d,%d.  It is stardate %.2f\n",
-		Ship.quadx, Ship.quady, Now.date);
-	Move.time = 0;
+		Ship.quadx, Ship.quady, Now.nw_date);
+	Move.mv_time = 0;
 }

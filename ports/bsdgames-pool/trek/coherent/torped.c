@@ -193,7 +193,7 @@ torped(v)
 			break;
 		course += burst;
 	}
-	Move.free = 0;
+	Move.mv_free = 0;
 }
 
 
@@ -226,7 +226,7 @@ randcourse(n)
 	}
 	if (Ship.shldup || Ship.cond == DOCKED) {
 		r = Ship.shield;
-		r = 1.0 + r / Param.shield;
+		r = 1.0 + r / Param.pa_shield;
 		if (Ship.cond == DOCKED)
 			r = 2.0;
 		d *= r;

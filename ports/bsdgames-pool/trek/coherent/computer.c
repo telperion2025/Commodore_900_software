@@ -222,7 +222,7 @@ computer(v)
 			if (warpfact <= 0.0)
 				warpfact = Ship.warp;
 			cost = (dist + 0.05) * warpfact * warpfact * warpfact;
-			p_time = Param.warptime * dist / (warpfact * warpfact);
+			p_time = Param.pa_warptime * dist / (warpfact * warpfact);
 			printf("Warp %.2f distance %.2f cost %.2f stardates %d (%d w/ shlds up) units\n",
 				warpfact, dist, p_time, cost, cost + cost);
 			break;

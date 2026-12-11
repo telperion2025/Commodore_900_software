@@ -78,12 +78,12 @@ klmove(fl)
 		k = &Etc.klingon[n];
 		i = 100;
 		if (fl)
-			i = 100.0 * k->power / Param.klingpwr;
-		if (ranf(i) >= Param.moveprob[2 * Move.newquad + fl])
+			i = 100.0 * k->power / Param.pa_klingpwr;
+		if (ranf(i) >= Param.pa_moveprob[2 * Move.mv_newquad + fl])
 			continue;
 		/* compute distance to move */
 		motion = ranf(75) - 25;
-		motion *= k->avgdist * Param.movefac[2 * Move.newquad + fl];
+		motion *= k->avgdist * Param.pa_movefac[2 * Move.mv_newquad + fl];
 		/* compute direction */
 		dx = Ship.sectx - k->x + ranf(3) - 1;
 		dy = Ship.secty - k->y + ranf(3) - 1;

@@ -4,7 +4,7 @@
  * Coherent ships no curses and no termcap library. The C900 console (and
  * TERM=d1 in /etc/profile) is a VT100, so this curses writes VT100/ANSI
  * sequences directly. It covers what the BSD games use: windows and
- * subwindows, the add/move/clear family, printw (K&R: up to eight
+ * subwindows, the add/move/clear family, printw (K&R: up to 24
  * argument words), standout, input modes through sgtty, and keypad arrow
  * keys. Refresh compares each window against an image of the screen and
  * sends only the differences.

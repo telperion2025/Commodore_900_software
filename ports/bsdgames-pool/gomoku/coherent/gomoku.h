@@ -206,7 +206,7 @@ struct	elist {
 struct	spotstr {
 	short		s_occ;		/* color of occupant */
 	short		s_wval;		/* weighted value */
-	int		s_flg;		/* flags for graph walks */
+	long		s_flg;		/* flags for graph walks (20 bits: long) */
 	struct combostr	*s_frame[4];	/* level 1 combo for frame[dir] */
 	union comboval	s_fval[2][4];	/* combo value for [color][frame] */
 	union comboval	s_combo[2];	/* minimum combo value for BLK & WHT */
@@ -218,16 +218,16 @@ struct	spotstr {
 };
 
 /* flag values for s_flg */
-#define CFLAG		0x000001	/* frame is part of a combo */
-#define CFLAGALL	0x00000F	/* all frame directions marked */
-#define IFLAG		0x000010	/* legal intersection point */
-#define IFLAGALL	0x0000F0	/* any intersection points? */
-#define FFLAG		0x000100	/* frame is part of a <1,x> combo */
-#define FFLAGALL	0x000F00	/* all force frames */
-#define MFLAG		0x001000	/* frame has already been seen */
-#define MFLAGALL	0x00F000	/* all frames seen */
-#define BFLAG		0x010000	/* frame intersects border or dead */
-#define BFLAGALL	0x0F0000	/* all frames dead */
+#define CFLAG		0x000001L	/* frame is part of a combo */
+#define CFLAGALL	0x00000FL	/* all frame directions marked */
+#define IFLAG		0x000010L	/* legal intersection point */
+#define IFLAGALL	0x0000F0L	/* any intersection points? */
+#define FFLAG		0x000100L	/* frame is part of a <1,x> combo */
+#define FFLAGALL	0x000F00L	/* all force frames */
+#define MFLAG		0x001000L	/* frame has already been seen */
+#define MFLAGALL	0x00F000L	/* all frames seen */
+#define BFLAG		0x010000L	/* frame intersects border or dead */
+#define BFLAGALL	0x0F0000L	/* all frames dead */
 
 /*
  * This structure is used to store overlap information between frames.
@@ -248,8 +248,6 @@ extern	const int     dd[4];
 extern	struct	spotstr	board[BAREA];		/* info for board */
 extern	struct	combostr frames[FAREA];		/* storage for single frames */
 extern	struct	combostr *sortframes[2];	/* sorted, non-empty frames */
-extern	u_char	overlap[FAREA * FAREA];		/* frame [a][b] overlap */
-extern	short	intersect[FAREA * FAREA];	/* frame [a][b] intersection */
 extern	int	movelog[BSZ * BSZ];		/* history of moves */
 extern	int	movenum;
 extern	int	debug;
@@ -257,7 +255,7 @@ extern	int	debug;
 #define ASSERT(x)
 
 void	bdinit __P((struct spotstr *));
-void	init_overlap __P((void));
+int	frame_overlap __P((struct combostr *, struct combostr *, int *));
 int 	g_getline __P((char *, int));
 void	ask __P((const char *));
 void	dislog __P((const char *));
@@ -277,7 +275,6 @@ int	readinput __P((FILE *));
 const char   *g_stoc __P((int));
 int	g_lton __P((int));
 int	g_ctos __P((const char *));
-void	update_overlap __P((struct spotstr *));
 int	makemove __P((int, int));
 int	list_eq __P((struct combostr **, struct combostr **, int));
 void	clearcombo __P((struct combostr *, int));

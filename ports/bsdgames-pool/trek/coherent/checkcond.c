@@ -88,7 +88,7 @@ checkcond()
 		Ship.cond = RED;
 		return;
 	}
-	if (Ship.energy < Param.energylow) {
+	if (Ship.energy < Param.pa_energylow) {
 		Ship.cond = YELLOW;
 		return;
 	}

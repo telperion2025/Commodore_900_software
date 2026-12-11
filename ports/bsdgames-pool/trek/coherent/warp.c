@@ -105,11 +105,11 @@ warp(fl, c, d)
 	}
 
 	/* compute the speed we will move at, and the time it will take */
-	speed = Ship.warp2 / Param.warptime;
+	speed = Ship.warp2 / Param.pa_warptime;
 	p_time = dist / speed;
 
 	/* check to see that that value is not ridiculous */
-	percent = 100 * p_time / Now.time + 0.5;
+	percent = 100 * p_time / Now.nw_time + 0.5;
 	if (percent >= 85) {
 		printf("Spock: That would take %d%% of our remaining time.\n",
 			percent);
@@ -126,10 +126,10 @@ warp(fl, c, d)
 	}
 
 	/* do the move */
-	Move.time = move(fl, course, p_time, speed);
+	Move.mv_time = move(fl, course, p_time, speed);
 
 	/* see how far we actually went, and decrement energy appropriately */
-	dist = Move.time * speed;
+	dist = Move.mv_time * speed;
 	Ship.energy -= dist * Ship.warp3 * (Ship.shldup + 1);
 
 	/* test for bizarre events */
@@ -153,9 +153,9 @@ warp(fl, c, d)
 		if (percent < 35 || !Game.snap) {
 			/* positive time warp */
 			p_time = (Ship.warp - 8.0) * dist * (franf() + 1.0);
-			Now.date += p_time;
+			Now.nw_date += p_time;
 			printf("Positive time portal entered -- it is now Stardate %.2f\n",
-				Now.date);
+				Now.nw_date);
 			for (i = 0; i < MAXEVENTS; i++) {
 				percent = Event[i].evcode;
 				if (percent == E_FIXDV || percent == E_LRTB)
@@ -165,13 +165,13 @@ warp(fl, c, d)
 		}
 
 		/* s/he got lucky: a negative time portal */
-		p_time = Now.date;
+		p_time = Now.nw_date;
 		s = Etc.snapshot;
 		bmove(s, Quad, sizeof Quad);
 		bmove(s += sizeof Quad, Event, sizeof Event);
 		bmove(s += sizeof Event, &Now, sizeof Now);
 		printf("Negative time portal entered -- it is now Stardate %.2f\n",
-			Now.date);
+			Now.nw_date);
 		for (i = 0; i < MAXEVENTS; i++)
 			if (Event[i].evcode == E_FIXDV)
 				reschedule(&Event[i], Event[i].date - p_time);
@@ -183,6 +183,6 @@ warp(fl, c, d)
 		lose(L_TOOFAST);
 	printf("Equilibrium restored -- extreme damage occurred to ship systems\n");
 	for (i = 0; i < NDEV; i++)
-		damage(i, (3.0 * (franf() + franf()) + 1.0) * Param.damfac[i]);
+		damage(i, (3.0 * (franf() + franf()) + 1.0) * Param.pa_damfac[i]);
 	Ship.shldup = 0;
 }

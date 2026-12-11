@@ -265,7 +265,7 @@ phaser(v)
 #endif
 
 	/* actually fire the shots */
-	Move.free = 0;
+	Move.mv_free = 0;
 	for (i = 0; i < NBANKS; i++) {
 		b = &bank[i];
 		if (b->units <= 0) {

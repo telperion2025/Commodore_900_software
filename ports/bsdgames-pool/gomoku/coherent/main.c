@@ -68,8 +68,6 @@ char	fmtbuf[128];
 struct	spotstr	board[BAREA];		/* info for board */
 struct	combostr frames[FAREA];		/* storage for all frames */
 struct	combostr *sortframes[2];	/* sorted list of non-empty frames */
-u_char	overlap[FAREA * FAREA];		/* true if frame [a][b] overlap */
-short	intersect[FAREA * FAREA];	/* frame [a][b] intersection */
 int	movelog[BSZ * BSZ];		/* log of all the moves */
 int	movenum;			/* current move number */
 const char	*plyr[2];			/* who's who */
@@ -356,7 +354,7 @@ whatsup(signum)
 	FILE *fp;
 	char *str;
 	struct elist *ep;
-	struct combostr *cbp;
+	struct combostr *cbp, *cbp1;
 
 	if (!interactive)
 		quit();
@@ -413,7 +411,7 @@ top:
 		fclose(fp);
 		goto top;
 	case 'o':
-		n = 0;
+		cbp1 = frames;
 		for (str = fmtbuf + 1; *str; str++)
 			if (*str == ',') {
 				for (d1 = 0; d1 < 4; d1++)
@@ -421,7 +419,7 @@ top:
 						break;
 				str[-1] = '\0';
 				sp = &board[s1 = g_ctos(fmtbuf + 1)];
-				n = (sp->s_frame[d1] - frames) * FAREA;
+				cbp1 = sp->s_frame[d1];
 				*str++ = '\0';
 				break;
 			}
@@ -431,16 +429,16 @@ top:
 		for (d2 = 0; d2 < 4; d2++)
 			if (str[-1] == pdir[d2])
 				break;
-		n += sp->s_frame[d2] - frames;
+		n = frame_overlap(cbp1, sp->s_frame[d2], &i);
 		str = fmtbuf;
 		sprintf(str, "overlap %s%c,", g_stoc(s1), pdir[d1]);
 		str += strlen(str);
-		sprintf(str, "%s%c = %x", g_stoc(s2), pdir[d2], overlap[n]);
+		sprintf(str, "%s%c = %x", g_stoc(s2), pdir[d2], n);
 		dlog(fmtbuf);
 		goto top;
 	case 'p':
 		sp = &board[i = g_ctos(fmtbuf + 1)];
-		sprintf(fmtbuf, "V %s %x/%d %d %x/%d %d %d %x", g_stoc(i),
+		sprintf(fmtbuf, "V %s %x/%d %d %x/%d %d %d %lx", g_stoc(i),
 			sp->s_combo[BLACK].s, sp->s_level[BLACK],
 			sp->s_nforce[BLACK],
 			sp->s_combo[WHITE].s, sp->s_level[WHITE],

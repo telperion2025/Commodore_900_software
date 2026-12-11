@@ -70,7 +70,7 @@ lose(why)
 		Game.killed = 0;
 		break;
 	}
-	Move.endgame = -1;
+	Move.mv_endgame = -1;
 	score();
 	skiptonl(0);
 	longjmp(env, 1);

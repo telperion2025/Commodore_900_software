@@ -1363,7 +1363,7 @@ getcmd(row, col, cp)
 	const char *cp;
 {
 	char cmd[2], ch;
-	int i;
+	int i, i2;
 
 	i = 0;
 	move(row, col);
@@ -1372,7 +1372,10 @@ getcmd(row, col, cp)
 	move(row, col);
 	refresh();
 	do {
-		ch = getch() & 0177;
+		/* Coherent port: the end of the input ends the game */
+		if ((i2 = getch()) == ERR)
+			cleanup(0);
+		ch = i2 & 0177;
 		if (ch >= 'A' && ch <= 'Z')
 			ch += ('a' - 'A');
 		if (ch == '\f') {

@@ -89,7 +89,7 @@ ram(ix, iy)
 	for (i = 0; i < NDEV; i++) {
 		if (ranf(100) < 20)
 			continue;
-		damage(i, (2.5 * (franf() + franf()) + 1.0) * Param.damfac[i]);
+		damage(i, (2.5 * (franf() + franf()) + 1.0) * Param.pa_damfac[i]);
 	}
 
 	/* no chance that your shields remained up in all that */

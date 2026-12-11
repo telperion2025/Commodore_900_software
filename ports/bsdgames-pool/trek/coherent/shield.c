@@ -120,13 +120,13 @@ shield(f)
 	}
 	if (i) {
 		if (f >= 0)
-			Ship.energy -= Param.shupengy;
+			Ship.energy -= Param.pa_shupengy;
 		else
 			Ship.cloakgood = 0;
 	}
-	Move.free = 0;
+	Move.mv_free = 0;
 	if (f >= 0)
-		Move.shldchg = 1;
+		Move.mv_shldchg = 1;
 	*stat = i;
 	return;
 }

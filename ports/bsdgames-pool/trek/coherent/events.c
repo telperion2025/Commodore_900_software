@@ -63,8 +63,8 @@ events(t_warp)
 	int			restcancel;
 
 	/* if nothing happened, just allow for any Klingons killed */
-	if (Move.time <= 0.0) {
-		Now.time = Now.resource / Now.klings;
+	if (Move.mv_time <= 0.0) {
+		Now.nw_time = Now.nw_resource / Now.nw_klings;
 		return;
 	}
 
@@ -72,10 +72,10 @@ events(t_warp)
 	Ship.cloakgood = 1;
 
 	/* idate is the initial date */
-	idate = Now.date;
+	idate = Now.nw_date;
 
 	/* schedule attacks if resting too long */
-	if (Move.time > 0.5 && Move.resting)
+	if (Move.mv_time > 0.5 && Move.mv_resting)
 		schedule(E_ATTACK, 0.5, 0, 0, 0);
 
 	/* scan the event list */
@@ -83,7 +83,7 @@ events(t_warp)
 		restcancel = 0;
 		evnum = -1;
 		/* xdate is the date of the current event */
-		xdate = idate + Move.time;
+		xdate = idate + Move.mv_time;
 
 		/* find the first event that has happened */
 		for (i = 0; i < MAXEVENTS; i++) {
@@ -99,18 +99,18 @@ events(t_warp)
 		e = ev;
 
 		/* find the time between events */
-		rtime = xdate - Now.date;
+		rtime = xdate - Now.nw_date;
 
 		/* decrement the magic "Federation Resources" pseudo-variable */
-		Now.resource -= Now.klings * rtime;
+		Now.nw_resource -= Now.nw_klings * rtime;
 		/* and recompute the time left */
-		Now.time = Now.resource / Now.klings;
+		Now.nw_time = Now.nw_resource / Now.nw_klings;
 
 		/* move us up to the next date */
-		Now.date = xdate;
+		Now.nw_date = xdate;
 
 		/* check for out of time */
-		if (Now.time <= 0.0)
+		if (Now.nw_time <= 0.0)
 			lose(L_NOTIME);
 #ifdef xTRACE
 		if (evnum >= 0 && Trace)
@@ -134,11 +134,11 @@ events(t_warp)
 
 		  case E_LRTB:			/* long range tractor beam */
 			/* schedule the next one */
-			xresched(e, E_LRTB, Now.klings);
+			xresched(e, E_LRTB, Now.nw_klings);
 			/* LRTB cannot occur if we are docked */
 			if (Ship.cond != DOCKED) {
 				/* pick a new quadrant */
-				i = ranf(Now.klings) + 1;
+				i = ranf(Now.nw_klings) + 1;
 				for (ix = 0; ix < NQUADS; ix++) {
 					for (iy = 0; iy < NQUADS; iy++) {
 						q = &Quad[ix][iy];
@@ -163,21 +163,21 @@ events(t_warp)
 				Ship.secty = ranf(NSECTS);
 				initquad(0);
 				/* truncate the move time */
-				Move.time = xdate - idate;
+				Move.mv_time = xdate - idate;
 			}
 			break;
 
 		  case E_KATSB:			/* Klingon attacks starbase */
 			/* if out of bases, forget it */
-			if (Now.bases <= 0) {
+			if (Now.nw_bases <= 0) {
 				unschedule(e);
 				break;
 			}
 
 			/* check for starbase and Klingons in same quadrant */
-			for (i = 0; i < Now.bases; i++) {
-				ix = Now.base[i].x;
-				iy = Now.base[i].y;
+			for (i = 0; i < Now.nw_bases; i++) {
+				ix = Now.nw_base[i].x;
+				iy = Now.nw_base[i].y;
 				/* see if a Klingon exists in this quadrant */
 				q = &Quad[ix][iy];
 				if (q->klings <= 0)
@@ -198,7 +198,7 @@ events(t_warp)
 				break;
 			}
 			e = ev;
-			if (i >= Now.bases) {
+			if (i >= Now.nw_bases) {
 				/* not now; wait a while and see if some Klingons move in */
 				reschedule(e, 0.5 + 3.0 * franf());
 				break;
@@ -289,7 +289,7 @@ events(t_warp)
 			}
 
 			/* play stork and schedule the first baby */
-			e = schedule(E_REPRO, Param.eventdly[E_REPRO] * franf(), e->x, e->y, e->systemname);
+			e = schedule(E_REPRO, Param.pa_eventdly[E_REPRO] * franf(), e->x, e->y, e->systemname);
 
 			/* report the disaster if we can */
 			if (!damaged(SSRADIO)) {
@@ -313,7 +313,7 @@ events(t_warp)
 			/* reproduce one Klingon */
 			ix = e->x;
 			iy = e->y;
-			if (Now.klings == 127)
+			if (Now.nw_klings == 127)
 				break;		/* full right now */
 			if (q->klings >= MAXKLQUAD) {
 				/* this quadrant not ok, pick an adjacent one */
@@ -340,7 +340,7 @@ events(t_warp)
 			}
 			/* deliver the child */
 			q->klings++;
-			Now.klings++;
+			Now.nw_klings++;
 			if (ix == Ship.quadx && iy == Ship.quady) {
 				/* we must position Klingon */
 				sector(&ix, &iy);
@@ -348,13 +348,13 @@ events(t_warp)
 				k = &Etc.klingon[Etc.nkling++];
 				k->x = ix;
 				k->y = iy;
-				k->power = Param.klingpwr;
+				k->power = Param.pa_klingpwr;
 				k->srndreq = 0;
 				compkldist(Etc.klingon[0].dist == Etc.klingon[0].avgdist ? 0 : 1);
 			}
 
 			/* recompute time left */
-			Now.time = Now.resource / Now.klings;
+			Now.nw_time = Now.nw_resource / Now.nw_klings;
 			break;
 
 		  case E_SNAP:		/* take a snapshot of the galaxy */
@@ -367,7 +367,7 @@ events(t_warp)
 			break;
 
 		  case E_ATTACK:	/* Klingons attack during rest period */
-			if (!Move.resting) {
+			if (!Move.mv_resting) {
 				unschedule(e);
 				break;
 			}
@@ -387,7 +387,7 @@ events(t_warp)
 			switch (i) {
 
 			  case LIFESUP:
-				Ship.reserves = Param.reserves;
+				Ship.reserves = Param.pa_reserves;
 				break;
 
 			  case SINS:
@@ -409,28 +409,28 @@ events(t_warp)
 			break;
 		}
 
-		if (restcancel && Move.resting && getynpar("Spock: Shall we cancel our rest period"))
-			Move.time = xdate - idate;
+		if (restcancel && Move.mv_resting && getynpar("Spock: Shall we cancel our rest period"))
+			Move.mv_time = xdate - idate;
 
 	}
 
 	/* unschedule an attack during a rest period */
-	if ((e = Now.eventptr[E_ATTACK]) != NULL)
+	if ((e = Now.nw_eventptr[E_ATTACK]) != NULL)
 		unschedule(e);
 
 	if (!t_warp) {
 		/* eat up energy if cloaked */
 		if (Ship.cloaked)
-			Ship.energy -= Param.cloakenergy * Move.time;
+			Ship.energy -= Param.pa_cloakenergy * Move.mv_time;
 
 		/* regenerate resources */
-		rtime = 1.0 - exp(-Param.regenfac * Move.time);
-		Ship.shield += (Param.shield - Ship.shield) * rtime;
-		Ship.energy += (Param.energy - Ship.energy) * rtime;
+		rtime = 1.0 - exp(-Param.pa_regenfac * Move.mv_time);
+		Ship.shield += (Param.pa_shield - Ship.shield) * rtime;
+		Ship.energy += (Param.pa_energy - Ship.energy) * rtime;
 
 		/* decrement life support reserves */
 		if (damaged(LIFESUP) && Ship.cond != DOCKED)
-			Ship.reserves -= Move.time;
+			Ship.reserves -= Move.mv_time;
 	}
 	return;
 }

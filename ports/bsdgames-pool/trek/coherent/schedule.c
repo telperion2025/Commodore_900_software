@@ -55,7 +55,7 @@ schedule(type, offset, x, y, z)
 	int		i;
 	double			date;
 
-	date = Now.date + offset;
+	date = Now.nw_date + offset;
 	for (i = 0; i < MAXEVENTS; i++) {
 		e = &Event[i];
 		if (e->evcode)
@@ -71,7 +71,7 @@ schedule(type, offset, x, y, z)
 		e->x = x;
 		e->y = y;
 		e->systemname = z;
-		Now.eventptr[type] = e;
+		Now.nw_eventptr[type] = e;
 		return (e);
 	}
 	syserr("Cannot schedule event %d parm %d %d %d", type, x, y, z);
@@ -97,7 +97,7 @@ reschedule(e1, offset)
 
 	e = e1;
 
-	date = Now.date + offset;
+	date = Now.nw_date + offset;
 	e->date = date;
 #ifdef xTRACE
 	if (Trace)
@@ -127,7 +127,7 @@ unschedule(e1)
 		printf("unschedule: type %d @ %.2f parm %d %d %d\n",
 			e->evcode, e->date, e->x, e->y, e->systemname);
 #endif
-	Now.eventptr[e->evcode & E_EVENT] = 0;
+	Now.nw_eventptr[e->evcode & E_EVENT] = 0;
 	e->date = TOOLARGE;
 	e->evcode = 0;
 	return;
@@ -153,7 +153,7 @@ xsched(ev1, factor, x, y, z)
 	double when;
 
 	ev = ev1;
-	when = -Param.eventdly[ev] * Param.time * log(franf()) / factor;
+	when = -Param.pa_eventdly[ev] * Param.pa_time * log(franf()) / factor;
 	return (schedule(ev, when, x, y, z));
 }
 
@@ -177,6 +177,6 @@ xresched(e1, ev1, factor)
 
 	ev = ev1;
 	e = e1;
-	when = -Param.eventdly[ev] * Param.time * log(franf()) / factor;
+	when = -Param.pa_eventdly[ev] * Param.pa_time * log(franf()) / factor;
 	reschedule(e, when);
 }

@@ -198,6 +198,104 @@ def ast_pass(files, incs):
                 self.generic_visit(n)
 
         V().visit(ast)
+        member_pass(ast, f)
+
+# Coherent cc keeps one namespace for the members of every struct (the
+# old K&R rule): a member name may be declared again only with the same
+# type at the same offset, else "identifier X is being redeclared".
+_members = {}   # name -> (offset, type text, struct, file, line)
+_SIZES = {'char': 1, 'short': 2, 'int': 2, 'unsigned': 2, 'signed': 2,
+          'long': 4, 'float': 4, 'double': 8, 'void': 1}
+
+def member_pass(ast, f):
+    from pycparser import c_ast, c_generator
+    gen = c_generator.CGenerator()
+    typedefs, structs = {}, {}
+
+    def const(e):
+        try:
+            return int(eval(gen.visit(e).replace('L', '').replace('U', ''), {}))
+        except Exception:
+            return None
+
+    def size(t):
+        """(size, align) of a type node on the C900, None if unknown"""
+        if isinstance(t, c_ast.TypeDecl):
+            return size(t.type)
+        if isinstance(t, c_ast.PtrDecl):
+            return (4, 2)
+        if isinstance(t, c_ast.ArrayDecl):
+            e, n = size(t.type), const(t.dim) if t.dim is not None else 0
+            if e is None or n is None:
+                return None
+            return (e[0] * n, e[1])
+        if isinstance(t, c_ast.Enum):
+            return (2, 2)
+        if isinstance(t, (c_ast.Struct, c_ast.Union)):
+            d = t.decls if t.decls is not None else structs.get(t.name)
+            if d is None:
+                return None
+            off, top = 0, 0
+            for m in d:
+                z = size(m.type)
+                if z is None:
+                    return None
+                if z[1] == 2 and off % 2:
+                    off += 1
+                if isinstance(t, c_ast.Union):
+                    top = max(top, z[0])
+                else:
+                    off += z[0]
+            tot = top if isinstance(t, c_ast.Union) else off
+            return (tot + tot % 2, 2)
+        if isinstance(t, c_ast.IdentifierType):
+            names = [n for n in t.names if n not in ('unsigned', 'signed')] or ['int']
+            if names[0] in typedefs:
+                return size(typedefs[names[0]])
+            if 'long' in names and 'double' not in names:
+                return (4, 2)
+            z = _SIZES.get(names[-1])
+            if z is None:
+                return None
+            return (z, 1 if z == 1 else 2)
+        return None
+
+    class S(c_ast.NodeVisitor):
+        def visit_Typedef(self, n):
+            typedefs[n.name] = n.type
+            self.generic_visit(n)
+
+        def visit_Struct(self, n):
+            self.generic_visit(n)
+            if n.decls is None:
+                return
+            if n.name:
+                structs[n.name] = n.decls
+            off = 0
+            for m in n.decls:
+                z = size(m.type)
+                if z is not None and z[1] == 2 and off is not None and off % 2:
+                    off += 1
+                # c900.h defines const and volatile away
+                ty = re.sub(r'\b(const|volatile)\s+', '', gen.visit(m.type)).strip()
+                where = (_file(m), _line(m))
+                prev = _members.get(m.name)
+                if prev is None:
+                    _members[m.name] = (off, ty, n.name, where)
+                elif (prev[0], prev[1]) != (off, ty) and prev[3] != where and \
+                        (_from_source(m, f) or prev[3][0].startswith(
+                            os.path.dirname(os.path.abspath(f)))):
+                    msg = (f'member {m.name} of struct {n.name or "?"} is also a '
+                           f'member of struct {prev[2] or "?"} ({prev[3][0]}:{prev[3][1]}) '
+                           f'with another type or offset: Coherent cc has one '
+                           f'namespace for struct members (rename one)')
+                    e = f'{where[0]}:{where[1]}: error: {msg}'
+                    if e not in errors:
+                        errors.append(e)
+                if off is not None:
+                    off = None if z is None else off + z[0]
+
+    S().visit(ast)
 
 def _is_void(p):
     from pycparser import c_ast

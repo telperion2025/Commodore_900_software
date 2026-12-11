@@ -70,19 +70,21 @@ typedef struct {
 	RULE	*rule;
 } STATE;
 
+/* Coherent cc: one namespace for struct members, so STACK's differ
+ * from RULE's and STATE's */
 typedef struct {
-	char	str[20];
-	int	state;
-	int	rule;
-	int	ch;
-	int	pos;
+	char	s_str[20];
+	int	s_state;
+	int	s_rule;
+	int	s_ch;
+	int	s_pos;
 } STACK;
 
-#define T_RULE		stack[level].rule
-#define T_STATE		stack[level].state
-#define T_STR		stack[level].str
-#define T_POS		stack[level].pos
-#define	T_CH		stack[level].ch
+#define T_RULE		stack[level].s_rule
+#define T_STATE		stack[level].s_state
+#define T_STR		stack[level].s_str
+#define T_POS		stack[level].s_pos
+#define	T_CH		stack[level].s_ch
 
 #define NUMELS(a)	(sizeof (a) / sizeof (*(a)))
 
@@ -285,10 +287,10 @@ getcommand()
 	dest_type = T_NODEST;
 
 	for (i = 0; i < level; i++) {
-		func = st[stack[i].state].rule[stack[i].rule].func;
+		func = st[stack[i].s_state].rule[stack[i].s_rule].func;
 		if (func != NULL)
-			if ((s = (*func)(stack[i].ch)) != NULL) {
-				ioerror(stack[i].pos, strlen(stack[i].str), s);
+			if ((s = (*func)(stack[i].s_ch)) != NULL) {
+				ioerror(stack[i].s_pos, strlen(stack[i].s_str), s);
 				return (-1);
 			}
 	}

@@ -75,15 +75,15 @@ capture(v)
 
 	/* if there is more than one Klingon, find out which one */
 	k = selectklingon();
-	Move.free = 0;
-	Move.time = 0.05;
+	Move.mv_free = 0;
+	Move.mv_time = 0.05;
 
 	/* check out that Klingon */
 	k->srndreq++;
-	x = Param.klingpwr;
+	x = Param.pa_klingpwr;
 	x *= Ship.energy;
 	x /= k->power * Etc.nkling;
-	x *= Param.srndrprob;
+	x *= Param.pa_srndrprob;
 	i = x;
 #ifdef xTRACE
 	if (Trace)
@@ -92,9 +92,9 @@ capture(v)
 	if (i > ranf(100)) {
 		/* guess what, he surrendered!!! */
 		printf("Klingon at %d,%d surrenders\n", k->x, k->y);
-		i = ranf(Param.klingcrew);
+		i = ranf(Param.pa_klingcrew);
 		if ( i > 0 )
-			printf("%d klingons commit suicide rather than be taken captive\n", Param.klingcrew - i);
+			printf("%d klingons commit suicide rather than be taken captive\n", Param.pa_klingcrew - i);
 		if (i > Ship.brigfree)
 			i = Ship.brigfree;
 		Ship.brigfree -= i;

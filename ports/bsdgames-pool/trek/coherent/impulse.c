@@ -67,7 +67,7 @@ impulse(v)
 		printf("Aye aye, sir\n");
 	}
 	p_time = dist / 0.095;
-	percent = 100 * p_time / Now.time + 0.5;
+	percent = 100 * p_time / Now.nw_time + 0.5;
 	if (percent >= 85) {
 		printf("Spock: That would take %d%% of our remaining time.\n",
 			percent);
@@ -75,6 +75,6 @@ impulse(v)
 			return;
 		printf("(He's finally gone mad)\n");
 	}
-	Move.time = move(0, course, p_time, 0.095);
-	Ship.energy -= 20 + 100 * Move.time * 0.095;
+	Move.mv_time = move(0, course, p_time, 0.095);
+	Ship.energy -= 20 + 100 * Move.mv_time * 0.095;
 }

@@ -56,11 +56,11 @@ dcrept(v)
 
 	/* set up the magic factors to output the time till fixed */
 	if (Ship.cond == DOCKED) {
-		m1 = 1.0 / Param.dockfac;
+		m1 = 1.0 / Param.pa_dockfac;
 		m2 = 1.0;
 	} else {
 		m1 = 1.0;
-		m2 = Param.dockfac;
+		m2 = Param.pa_dockfac;
 	}
 	printf("Damage control report:\n");
 	f = 1;
@@ -79,7 +79,7 @@ dcrept(v)
 		}
 
 		/* compute time till fixed, then adjust by the magic factors */
-		x = e->date - Now.date;
+		x = e->date - Now.nw_date;
 		printf("%-24s%7.2f  %7.2f\n",
 			Device[e->systemname].name, x * m1 + 0.005, x * m2 + 0.005);
 

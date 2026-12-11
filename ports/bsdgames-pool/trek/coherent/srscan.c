@@ -102,7 +102,7 @@ srscan(f)
 		if (statinfo)
 			switch (i) {
 			  case 0:
-				printf("stardate      %.2f", Now.date);
+				printf("stardate      %.2f", Now.nw_date);
 				break;
 			  case 1:
 				printf("condition     %s", Color[Ship.cond]);
@@ -128,14 +128,14 @@ srscan(f)
 					s = "up";
 				if (damaged(SHIELD))
 					s = "damaged";
-				percent = 100.0 * Ship.shield / Param.shield;
+				percent = 100.0 * Ship.shield / Param.pa_shield;
 				printf("shields       %s, %d%%", s, percent);
 				break;
 			  case 7:
-				printf("Klingons left %d", Now.klings);
+				printf("Klingons left %d", Now.nw_klings);
 				break;
 			  case 8:
-				printf("time left     %.2f", Now.time);
+				printf("time left     %.2f", Now.nw_time);
 				break;
 			  case 9:
 				printf("life support  ");
@@ -151,7 +151,7 @@ srscan(f)
 	if (f < 0) {
 		printf("current crew  %d\n", Ship.crew);
 		printf("brig space    %d\n", Ship.brigfree);
-		printf("Klingon power %d\n", Param.klingpwr);
+		printf("Klingon power %d\n", Param.pa_klingpwr);
 		p = &Lentab[Game.length - 1];
 		if (Game.length > 2)
 			p--;

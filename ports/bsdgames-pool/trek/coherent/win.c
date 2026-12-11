@@ -55,7 +55,7 @@ win()
 
 	sleep(1);
 	printf("\nCongratulations, you have saved the Federation\n");
-	Move.endgame = 1;
+	Move.mv_endgame = 1;
 
 	/* print and return the score */
 	s = score();

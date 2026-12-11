@@ -64,7 +64,7 @@ damage(dev1, dam)
 
 	/* find actual length till it will be fixed */
 	if (Ship.cond == DOCKED)
-		dam *= Param.dockfac;
+		dam *= Param.pa_dockfac;
 	/* set the damage flag */
 	f = damaged(dev);
 	if (!f) {
@@ -79,7 +79,7 @@ damage(dev1, dam)
 		if (e->evcode != E_FIXDV || e->systemname != dev)
 			continue;
 		/* got the right one; add on the new damages */
-		reschedule(e, e->date - Now.date + dam);
+		reschedule(e, e->date - Now.nw_date + dam);
 		return;
 	}
 	syserr("Cannot find old damages %d\n", dev);
