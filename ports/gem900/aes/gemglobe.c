@@ -21,12 +21,12 @@
 GLOBAL THEGLO		D;
 
 
-	VOID
+	UWORD		/* [C900] matches aesproto.h; callers use the result */
 far_call(fcode, fdata)
 	WORD		(*fcode)();
 	LONG		fdata;
 {
-	(*fcode)(fdata);
+	return (*fcode)(fdata);
 }
 #endif
 

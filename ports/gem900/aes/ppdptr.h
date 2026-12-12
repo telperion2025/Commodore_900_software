@@ -7,7 +7,13 @@
 *                                                                       
 */
 
+#ifdef C900CC
+#define __PACIFIC_TYPES__
+#endif
 #ifdef __PACIFIC__
+#define __PACIFIC_TYPES__
+#endif
+#ifdef __PACIFIC_TYPES__
 typedef FAR VOID   *LPVOID;
 typedef FAR LPVOID *LPLPTR;
 typedef FAR BYTE   *LPBYTE;

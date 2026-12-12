@@ -29,6 +29,10 @@
 
 #define DEBUG 0					/* Include code for debugging? */
 
+#ifndef __PACIFIC__
+#define C900CC 1				/* [C900] Coherent 0.7.3 cc on the Z8001 */
+#endif
+
 #include "portab.h"				/* Original GEM headers */
 #include "machine.h"
 #include "obdefs.h"

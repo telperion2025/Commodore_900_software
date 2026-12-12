@@ -14,14 +14,19 @@
 *	-------------------------------------------------------------
 */
 
-#define	PCDOS	1	/* IBM PC DOS */
+/* [C900] Commodore 900 / Coherent 0.7.3 on the Z8001: big-endian, 16-bit
+   int, 32-bit pointers - the 68000 (Atari ST, Alcyon C) model, so the
+   C900 build takes the MC68K branches for byte order and addressing.
+   OS services come from Coherent, not PC-DOS (see C900 below). */
+#define C900	1	/* Commodore 900, Coherent 0.7.3 */
+#define	PCDOS	0	/* IBM PC DOS */
 #define	CPM	0	/* CP/M version 2.2 */
 #define GEMDOS	0	/* GEM DOS		*/
 
-#define HILO 0		/* how bytes are stored */
+#define HILO 1		/* how bytes are stored */
 
-#define I8086	1	/* Intel 8086/8088 */
-#define	MC68K	0	/* Motorola 68000 */
+#define I8086	0	/* Intel 8086/8088 */
+#define	MC68K	1	/* Motorola 68000 (and the C900's Z8001, see above) */
 #define ALCYON	0	/* Alcyon C Compiler */
 
 #define MULTIAPP 0

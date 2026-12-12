@@ -17,7 +17,9 @@
 ****************************************************************************/
 
 #ifndef __PACIFIC__
-#error This file is set up for the Pacific C compiler
+#ifndef C900CC
+#error This file is set up for the Pacific C compiler (or C900CC: Coherent cc)
+#endif
 #endif
 
 
@@ -42,8 +44,15 @@ typedef unsigned long ULONG;			/* Unsigned long           */
 #define	GLOBAL	/**/				/* Global variable	   */
 
 #define VOID void
+#ifdef C900CC
+#define FAR					/* one flat 32-bit pointer kind */
+#define NEAR
+#define far					/* Pacific keywords used directly */
+#define near
+#else
 #define FAR  far
 #define NEAR near
+#endif
 
 #ifndef METAWARE
 #define	DEFAULT	int				/* Default size		   */
