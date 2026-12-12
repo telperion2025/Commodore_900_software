@@ -1081,10 +1081,16 @@ wall_:
 	ldl	tz2_, rr2
 	ldl	rr2, vtx_(r1)
 	ldl	tx2_, rr2
-/	near clip: both ends in front is the common case; else C's nclip
+/	near clip: both ends in front is the common case, both behind
+/	(nothing to draw) the next; else C's nclip
 	ldl	rr0, tz1_
 	cpl	rr0, $8
-	jr	lt, NC1
+	jr	ge, NC0
+	ldl	rr0, tz2_
+	cpl	rr0, $8
+	jp	lt, WRET
+	jr	un, NC1
+NC0:
 	ldl	rr0, tz2_
 	cpl	rr0, $8
 	jr	lt, NC1
