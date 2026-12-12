@@ -15,6 +15,9 @@
 #define PANEL_Y		8
 #define MSG_Y		(MAP_PX_H + 12)
 #define ROW_PITCH	20
+#define PG_X		8			/* byte column of the page */
+#define PG_Y		16
+#define PG_PITCH	24
 #define MAXTILES	128
 #ifndef GX_MEMDEV
 #define GX_MEMDEV	"/dev/mem"
@@ -30,6 +33,8 @@ static unsigned dbl[256];		/* byte -> 16 bits, each bit doubled */
 static char mapt[GX_MAPH][GX_MAPW];
 static char ptext[GX_PROWS][GX_PCOLS];
 static char mtext[GX_MROWS][GX_MCOLS];
+static char pgtext[GX_PGROWS][GX_PGCOLS];
+static int pgmode;
 static char dirty[NBANDS];
 static char buf[BAND * FB_PITCH];
 
@@ -147,6 +152,31 @@ void gx_clrpanel()
 	touch(0, MAP_PX_H);
 }
 
+void gx_page(on)
+int on;
+{
+	int r, c;
+
+	if (on == pgmode)
+		return;
+	pgmode = on;
+	if (on)
+		for (r = 0; r < GX_PGROWS; r++)
+			for (c = 0; c < GX_PGCOLS; c++)
+				pgtext[r][c] = ' ';
+	touch(0, MAP_PX_H);
+}
+
+void gx_ptext(row, col, s)
+int row, col;
+char *s;
+{
+	if (row < 0 || row >= GX_PGROWS)
+		return;
+	puttext(pgtext[row], GX_PGCOLS, col, s);
+	touch(PG_Y + row * PG_PITCH, 16);
+}
+
 void gx_clrmsg()
 {
 	int r, c;
@@ -194,7 +224,13 @@ int b;
 		p = &buf[ly * FB_PITCH];
 		for (x = 0; x < FB_PITCH; x++)
 			p[x] = 0;
-		if (y < MAP_PX_H) {
+		if (y < MAP_PX_H && pgmode) {
+			r = (y - PG_Y) / PG_PITCH;
+			if (y >= PG_Y && r < GX_PGROWS &&
+			    (y - PG_Y) % PG_PITCH < 16)
+				textline(p + PG_X, pgtext[r], GX_PGCOLS,
+				    (y - PG_Y) % PG_PITCH);
+		} else if (y < MAP_PX_H) {
 			ty = ly >> 1;			/* tile row, art is 2x */
 			for (x = 0; x < GX_MAPW; x++) {
 				t = &tiles[(mapt[b][x] & 0x7F) * 32 + ty * 2];
@@ -205,6 +241,8 @@ int b;
 				p[4 * x + 2] = w >> 8;
 				p[4 * x + 3] = w;
 			}
+		}
+		if (y < MAP_PX_H) {
 			p[96] = 0x0C;			/* panel rule at x 772 */
 			r = (y - PANEL_Y) / ROW_PITCH;
 			if (y >= PANEL_Y && r < GX_PROWS &&

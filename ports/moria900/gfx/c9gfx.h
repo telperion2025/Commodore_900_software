@@ -7,6 +7,8 @@
  *   map      24 x 19 tiles of 16x16 art drawn at 2x (768 x 608 pixels)
  *   panel    30 text columns at x = 784, 30 rows of 20 pixels
  *   messages 128 text columns under the map, 9 rows of 20 pixels
+ *   page     instead of the map, an 80 x 24 text page (menus, stores,
+ *            the character sheet), rows 24 pixels apart
  * Everything is kept in shadow arrays and written in 32-line bands, one
  * lseek and one 4 KB write per changed band.
  *
@@ -19,6 +21,8 @@
 #define GX_PROWS	30
 #define GX_MCOLS	128
 #define GX_MROWS	9
+#define GX_PGCOLS	80
+#define GX_PGROWS	24
 #define GX_INVERSE	0x80	/* or into a text char for inverse video */
 
 int gx_open();		/* (tilefile, fontfile) -> 0 or -1 */
@@ -30,3 +34,5 @@ void gx_clrpanel();
 void gx_clrmsg();
 void gx_flush();	/* write every changed band to the screen */
 void gx_redraw();	/* mark the whole screen changed */
+void gx_page();		/* (on) 1: show the text page in place of the map */
+void gx_ptext();	/* (row, col, str) page text */

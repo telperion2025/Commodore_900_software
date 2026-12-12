@@ -212,6 +212,18 @@ def main():
         for i, n in enumerate(order):
             f.write(f'#define T_{n.upper() if not n.startswith(("m_", "M_")) else n}\t{i}\n')
         f.write(f'#define T_COUNT\t{len(order)}\n')
+        # monster symbol -> tile, for the front end (128 entries)
+        idx = {n: i for i, n in enumerate(order)}
+        tab = []
+        for c in range(128):
+            ch = chr(c)
+            n = ('m_' + ch) if ch.islower() else ('M_' + ch) if ch.isupper() else \
+                {',': 'm_mushroom', '$': 'm_coins', '@': 'player'}.get(ch)
+            tab.append(idx.get(n, idx['misc']))
+        f.write('#define T_MONTAB { \\\n')
+        for i in range(0, 128, 16):
+            f.write('\t' + ', '.join(str(v) for v in tab[i:i+16]) +
+                    (', \\\n' if i < 112 else ' }\n'))
     with open(os.path.join(out, 'font.bin'), 'wb') as f:
         f.write(unifont())
     print(f'{len(order)} tiles, {32*len(order)} bytes; font.bin 1520 bytes')
