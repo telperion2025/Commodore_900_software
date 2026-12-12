@@ -1,0 +1,26 @@
+: check - compile and run the pas900 battery inside Coherent: sh check
+: results go to pcheck.log, one ok or FAIL line per program
+L=pcheck.log
+echo "== pas900 in-Coherent check" >$L
+ls -l /usr/bin/pc /usr/lib/libpas.a >>$L
+for t in `cat tests.list`
+do
+	if pc $t.pas >$t.cc 2>&1
+	then
+		if test -f $t.in
+		then ./$t <$t.in >$t.out 2>&1
+		else ./$t </dev/null >$t.out 2>&1
+		fi
+		if cmp $t.out $t.exp >/dev/null
+		then echo "ok $t" >>$L
+		else echo "FAIL $t (output)" >>$L
+			cat $t.out >>$L
+		fi
+	else
+		echo "FAIL $t (compile)" >>$L
+		cat $t.cc >>$L
+	fi
+	rm -f $t $t.c $t.o
+done
+sh errors.sh pc >>$L 2>&1
+echo "== end" >>$L
