@@ -320,10 +320,9 @@ C1:
 	ld	r8, ybot_(r1)
 	cp	r9, r8
 	jp	gt, CNEXT
-	ldl	rr0, wyc_
-	ldb	rl1, rh1
-	ldb	rh1, rl0
-	ld	r7, r1
+	ldl	rr6, wyc_
+	ldb	rl7, rh7
+	ldb	rh7, rl6
 	ldl	rr0, wyf_
 	ldb	rl1, rh1
 	ldb	rh1, rl0
@@ -406,10 +405,10 @@ PN9:
 	cp	r13, we2_
 	jr	eq, SH0
 /	wall shade (r12): light less the fade at this 1/z
+/	(iz >> 13: iz < 2^21, so the high word of iz << 3)
 	ldl	rr0, wiz_
-	ldb	rl1, rh1
-	ldb	rh1, rl0
-	sra	r1, $5
+	slal	rr0, $3
+	ld	r1, r0
 	cp	r1, $255
 	jr	le, SH1
 	ld	r1, $255
@@ -949,7 +948,9 @@ XB1:
 	sra	r1, $2
 	sub	r3, r1
 	exts	rr2
-	slal	rr2, $8
+	ldb	rl2, rh3
+	ldb	rh3, rl3
+	clrb	rl3
 	ld	r5, wdx_
 	clr	r4
 	calr	LDV
@@ -1155,7 +1156,10 @@ EDGE:
 	calr	PROJ
 	ldl	rr4, wp1_
 	subl	rr2, rr4
-	slal	rr2, $8
+/	(both PROJ results fit 16 bits, so << 8 is byte moves)
+	ldb	rl2, rh3
+	ldb	rh3, rl3
+	clrb	rl3
 	ld	r5, wdx_
 	clr	r4
 	calr	LDV
@@ -1163,7 +1167,9 @@ EDGE:
 	ldl	rr2, rr0
 	calr	MLT
 	ldl	rr4, wp1_
-	slal	rr4, $8
+	ldb	rl4, rh5
+	ldb	rh5, rl5
+	clrb	rl5
 	addl	rr2, rr4
 	ret	un
 
