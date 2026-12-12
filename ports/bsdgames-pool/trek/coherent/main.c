@@ -150,9 +150,6 @@ main(argc, argv)
 	ac = argc;
 	av++;
 	srandomdev();
-	/* Coherent port: unbuffered, so a run that is stopped (the CI smoke
-	 * test's time limit) still shows how far it got */
-	setbuf(stdout, (char *)0);
 	while (ac > 1 && av[0][0] == '-') {
 #ifdef xTRACE
 		switch (av[0][1]) {
