@@ -245,6 +245,7 @@ def main():
         where[name] = 'src' + trees[part][-1]
     w(os.path.join(out, 'm9c', 'segld', 'segld.c'), open(os.path.join(HERE, 'segld', 'segld.c')).read())
     w(os.path.join(out, 'm9c', 'segld', 'libref.c'), ref)
+    w(os.path.join(out, 'm9c', 'segld', 'bft.c'), BFT)	# DEBUG (temporary)
     os.makedirs(os.path.join(out, 'm9c', 'lib'))
     for f in ('tiles.bin', 'font.bin'):
         shutil.copy(os.path.join(tiles, f), os.path.join(out, 'm9c', 'lib', f))
@@ -257,6 +258,27 @@ def main():
                    for r, _, fs in os.walk(os.path.join(out, t)) for f in fs)
         print(f'{t}: {size} bytes')
     print(f'libref: {len(names)} libc names')
+
+BFT = r"""/* DEBUG (temporary): does a store to a bit field clobber fval? */
+typedef struct ct { unsigned char a, b, f; unsigned int lr : 1, fm : 1, pl : 1, tl : 1; } ct;
+ct c[8];
+dumpc(s) char *s; { int i; unsigned char *q = (unsigned char *)c;
+  printf("%s:", s); for (i = 0; i < 16; i++) printf(" %02x", q[i]); printf("\n");
+  for (i = 0; i < 32; i++) q[i] = 0; }
+main()
+{
+  register ct *p; ct *u; register int j; int k; unsigned char fl = 2;
+  printf("sizeof %d\n", sizeof(ct));
+  c[0].f = 7; dumpc("f=7");
+  c[0].lr = 1; dumpc("lr=1");
+  c[0].tl = 1; dumpc("tl=1");
+  c[0].f = 7; c[0].lr = 1; dumpc("f=7 lr=1");
+  p = &c[0]; for (j = 0; j < 3; j++) { p->f = fl; p->lr = 1; p++; } dumpc("reg loop");
+  u = &c[0]; for (k = 0; k < 3; k++) { u->f = fl; u->lr = 1; u++; } dumpc("auto loop");
+  p = &c[0]; for (j = 0; j < 3; j++) { p->f = fl; p++; } dumpc("reg f only");
+  return 0;
+}
+"""
 
 def mkmoria(names, where):
     """Coherent sh (':' comments only, no case, no backticks): compile,
@@ -273,7 +295,9 @@ def mkmoria(names, where):
     o += [f'nm {LIBDIR}/obj/variable.o >> $L 2>&1',
           'echo "== segld" >> $L', 'cd /work/m9/segld',
           'cc segld.c libref.c > err.txt 2>&1', 'echo "cc $?" >> $L', 'sed -n 1,20p err.txt >> $L',
-          f'mv l.out {LIBDIR}/segld', f'size {LIBDIR}/segld >> $L 2>&1', 'cd /work/m9']
+          f'mv l.out {LIBDIR}/segld', f'size {LIBDIR}/segld >> $L 2>&1',
+          'echo "== bft" >> $L', f'{CCX} -o bft bft.c >> $L 2>&1', 'echo "cc $?" >> $L', './bft >> $L 2>&1',
+          'cd /work/m9']
     for i, n in enumerate(names):
         o.append(f'echo {LIBDIR}/obj/{n[:-2]}.o {">" if i == 0 else ">>"} {LIBDIR}/moria.lst')
     o += [f'echo SEGLD={LIBDIR}/segld > /usr/games/moria', 'echo export SEGLD >> /usr/games/moria',
