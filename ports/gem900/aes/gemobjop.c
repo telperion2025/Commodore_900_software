@@ -60,7 +60,7 @@ ob_sst(tree, obj, pspec, pstate, ptype, pflags, pt, pth)
 	  case G_BOXTEXT:
 	  case G_FTEXT:
 	  case G_FBOXTEXT:
-		th = ((LPTEDI)ltop(*pspec))->te_thickness;	/* [C900] ltop */
+		th = ((LPTEDI)(*pspec))->te_thickness;
 		break;
 	  case G_BOX:
 	  case G_BOXCHAR:
