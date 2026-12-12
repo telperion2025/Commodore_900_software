@@ -32,18 +32,30 @@
  */
 
 #include "externs.h"
+#include "pathnames.h"
+
+/*
+ * Coherent port: the room descriptions (66K of text) live in _PATH_ROOMS,
+ * NUL-terminated, at the offset the room table holds; the data segment
+ * of a Coherent program is 64K.
+ */
+static FILE *roomfp;
 
 void
 writedes()
 {
 	int compass;
-	const char *p;
-	unsigned int c;
+	int c;
 
 	printf("\n\t%s\n", location[position].name);
-	if (beenthere[position] < 3) {
+	if (beenthere[position] < 3 && location[position].desc != 0L) {
 		compass = NORTH;
-		for (p = location[position].desc; (c = *p++) != 0;)
+		if (roomfp == NULL && (roomfp = fopen(_PATH_ROOMS, "r")) == NULL) {
+			perror(_PATH_ROOMS);
+			return;
+		}
+		fseek(roomfp, location[position].desc, 0);
+		while ((c = getc(roomfp)) != 0 && c != EOF)
 			if (c != '-' && c != '*' && c != '+') {
 				putchar((int)c);
 			} else {

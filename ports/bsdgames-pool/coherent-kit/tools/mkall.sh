@@ -33,14 +33,17 @@ do
 	cd $top/$g
 	echo "$g start" >>$R
 	sync
-	tmo 1800 make >build.log 2>&1
+	tmo 1800 make </dev/null >build.log 2>&1
 	s=$?
-	tmo 600 make install >>build.log 2>&1
+	size $g >>build.log 2>&1
+	tmo 600 make install </dev/null >>build.log 2>&1
 	echo "$g make $s install $?" >>$R
 	sync
 	if test -f smoke.sh
 	then
-		tmo 300 sh smoke.sh >smoke.log 2>&1
+		: stdin is /dev/null - tmo kills the sh, not a game it started,
+		: and a game left reading the console would eat the next commands
+		tmo 300 sh smoke.sh </dev/null >smoke.log 2>&1
 		echo "$g smoke $?" >>$R
 	fi
 	rm -f *.o

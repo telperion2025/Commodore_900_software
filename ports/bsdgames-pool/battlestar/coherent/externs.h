@@ -225,7 +225,7 @@ struct room {
 #define access	link[5]
 #define down	link[6]
 #define flyhere	link[7]
-	const char *desc;
+	long desc;	/* Coherent port: offset in _PATH_ROOMS (data segment is 64K) */
 	unsigned int objects[NUMOFWORDS];
 };
 extern struct room dayfile[];

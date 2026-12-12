@@ -29,4 +29,5 @@
  *	@(#)pathnames.h	8.1 (Berkeley) 5/31/93
  */
 
+#define	_PATH_ROOMS	"/usr/games/lib/bstar.rooms"
 #define	_PATH_SCORE	"/usr/games/lib/battlestar.log"
