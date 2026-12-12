@@ -367,14 +367,20 @@ C2B:
 	ldl	rr0, wtabf_
 	ldl	wtab_, rr0
 	calr	FILLT
+/	clamp cy, fy to the window; r12 bit 8 / bit 9 records that the
+/	top / bottom was clamped (no edge pixel there), the shade goes in
+/	its low bits below
 C3:
+	clr	r12
 	cp	r7, r9
 	jr	ge, C3A
 	ld	r7, r9
+	or	r12, $256
 C3A:
 	cp	r6, r8
 	jr	le, C3B
 	ld	r6, r8
+	or	r12, $512
 C3B:
 /	panel seam: u = (u/z) / (1/z) masked to its panel; a change from
 /	the last visible column draws this column as an edge (shade 0, as
@@ -410,16 +416,17 @@ PN9:
 SH1:
 	ldb	rl0, fogtab_(r1)
 	extsb	r0
-	ld	r12, wlt_
-	sub	r12, r0
+	ld	r1, wlt_
+	sub	r1, r0
 	jr	ge, SH2
 SH0:
-	clr	r12
+	clr	r1
 SH2:
-	cp	r12, $16
+	cp	r1, $16
 	jr	le, SH3
-	ld	r12, $16
+	ld	r1, $16
 SH3:
+	or	r12, r1
 	test	wn_
 	jp	pl, CPORT
 /	solid wall: cy..fy, black edge pixels top and bottom
@@ -429,21 +436,16 @@ SH3:
 	ld	r5, r6
 	ld	r1, r12
 	calr	FILLV
-	test	r12
+	ld	r0, r12
+	and	r0, $31
 	jp	eq, CS2
-	ldl	rr0, wyc_
-	ldb	rl1, rh1
-	ldb	rh1, rl0
-	cp	r1, r7
+	bit	r12, $8
 	jr	ne, CS1
 	ldl	rr2, rr10
 	add	r3, r7
 	clrb	(rr2)
 CS1:
-	ldl	rr0, wyf_
-	ldb	rl1, rh1
-	ldb	rh1, rl0
-	cp	r1, r6
+	bit	r12, $9
 	jr	ne, CS1B
 	ldl	rr2, rr10
 	add	r3, r6
@@ -697,8 +699,12 @@ LDV:
 	subl	rr0, rr0
 	subl	rr0, rr2
 LD1:
-	sral	rr0, $15
-	cpl	rr0, rr4
+/	|n| >> 15 < d, without the 15-place shift: below 2^30, |n| << 1
+/	has |n| >> 15 in its high word (and from 2^30 up it is >= d)
+	cp	r0, $16384
+	jr	ge, LD2
+	slal	rr0, $1
+	cp	r0, r5
 	jr	ge, LD2
 	div	rr2, r5
 	ld	r1, r3
@@ -721,18 +727,24 @@ LD2:
 rinit_:
 	dec	r15, $16
 	ldm	(rr14), r6, $8
-	ld	r0, vw_
+/	ytop_ all 0 and ybot_ all vh - 1: the first word set, then a
+/	block move copies each word onto the next
 	ldl	rr2, $ytop_
-	ldl	rr4, $ybot_
-	ld	r1, vh_
-	dec	r1, $1
-RI1:
 	clr	(rr2)
-	ld	(rr4), r1
-	inc	r3, $2
+	ldl	rr4, rr2
 	inc	r5, $2
+	ld	r1, vw_
+	dec	r1, $1
+	ldir	(rr4), (rr2), r1
+	ldl	rr2, $ybot_
+	ld	r0, vh_
 	dec	r0, $1
-	jr	ne, RI1
+	ld	(rr2), r0
+	ldl	rr4, rr2
+	inc	r5, $2
+	ld	r1, vw_
+	dec	r1, $1
+	ldir	(rr4), (rr2), r1
 	clr	r12
 RI2:
 	ld	r13, vh_
@@ -1220,9 +1232,36 @@ RL1:
 	ld	r8, r6
 	add	r8, r8
 	ld	r9, qsec_(r8)
+/	the sector's ceiling and floor row tables: rowtabs_ (C) when
+/	they need building, else lrow_[clamp(slight[s], 0, 16)] here
+	test	lrowok_
+	jr	ne, RT1
 	push	(rr14), r9
 	calr	rowtabs_
 	inc	r15, $2
+	jr	un, RT9
+RT1:
+	ld	r1, r9
+	add	r1, r1
+	ld	r1, slight_(r1)
+	test	r1
+	jr	pl, RT2
+	clr	r1
+RT2:
+	cp	r1, $16
+	jr	le, RT3
+	ld	r1, $16
+RT3:
+	ld	r0, r1
+	sla	r0, $7
+	sla	r1, $5
+	add	r1, r0
+	ldl	rr2, $lrow_
+	add	r3, r1
+	ldl	wtabc_, rr2
+	add	r3, $80
+	ldl	wtabf_, rr2
+RT9:
 	ld	r10, r9
 	add	r10, r10
 	ld	r11, swall0_(r10)

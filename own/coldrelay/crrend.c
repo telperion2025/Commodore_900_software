@@ -79,7 +79,7 @@ int qhd, qdrop;
 /* ceiling and floor shade per row for each light level, built once;
    word aligned for tfill's word copy. csh/fsh point at the current
    sector's pair. */
-static int lrow[NSHADE][2][VH / 2];
+int lrow[NSHADE][2][VH / 2];     /* rloop_ (crblit.s) indexes it too */
 int lrowok;
 static char *csh, *fsh;
 
