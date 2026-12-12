@@ -6,4 +6,4 @@ D=$(cd "$(dirname "$0")/.." && pwd)
 gcc -std=gnu89 -DHOST -O2 -Wall -Wno-implicit-int -Wno-return-type \
     -Wno-implicit-function-declaration -Wno-char-subscripts \
     -I"$D" -o "${1:-crhost}" \
-    "$D/crmain.c" "$D/crrend.c" "$D/crplat.c" "$D/crmap.c" "$D/crtab.c" "$D/crworld.c"
+    "$D/crmain.c" "$D/crrend.c" "$D/crplat.c" "$D/crmap.c" "$D/crtab.c" "$D/crworld.c" "$D/crthing.c" "$D/crspr.c"

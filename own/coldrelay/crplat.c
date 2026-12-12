@@ -249,6 +249,47 @@ plclr()
 #endif
 }
 
+/*
+ * The status strip below the view: one line of text in the 5x7 font
+ * (crspr.c) at twice size, rows HUDY..HUDY+13, from the left margin.
+ * Drawn only when it changes.
+ */
+#define HUDY    496
+#define HUDX    8                       /* first byte */
+extern char fontch[], fontgl[];
+static int hudw[14 * FB_PITCH / 2];
+
+void
+plhud(t)
+char *t;
+{
+	char *b, *g, *q;
+	int i, r, c, bit, x, px;
+
+	b = (char *)hudw;
+	for (i = 0; i < 14 * FB_PITCH; i++)
+		b[i] = 0;
+	x = HUDX * 8;
+	for (; *t && x + 12 <= 1024 - 64; t++, x += 12) {
+		for (q = fontch; *q && *q != *t; q++)
+			;
+		if (!*q)
+			continue;
+		g = fontgl + (q - fontch) * 7;
+		for (r = 0; r < 7; r++)
+			for (c = 0; c < 5; c++) {
+				if (!((g[r] >> (7 - c)) & 1))
+					continue;
+				for (bit = 0; bit < 2; bit++) {
+					px = x + c * 2 + bit;
+					b[(r * 2) * FB_PITCH + (px >> 3)] |= 0x80 >> (px & 7);
+					b[(r * 2 + 1) * FB_PITCH + (px >> 3)] |= 0x80 >> (px & 7);
+				}
+			}
+	}
+	plput(b, HUDY, 14);
+}
+
 /* keys already typed and waiting (TIOCQUERY), so the play loop can
    take every key that arrived during a frame before drawing the next */
 int

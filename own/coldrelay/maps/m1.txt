@@ -91,3 +91,17 @@ d 11 96
 l 7 64 160
 
 p 192 96 256 0
+
+# things: e KIND X Y SECTOR (c crawler, w warden, r rivets, k arc
+# cells, h patch kit)
+e r 300 300 0
+e h 50 340 0
+e c 300 560 1
+e c 400 900 2
+e k 530 980 2
+e r 420 190 3
+e w 640 300 6
+e c 736 40 9
+e w 840 120 8
+e h 860 400 8
+e k 736 400 7

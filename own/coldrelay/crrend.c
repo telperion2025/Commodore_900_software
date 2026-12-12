@@ -15,6 +15,8 @@
  */
 #include <stdio.h>
 #include "cr.h"
+extern int shead[];
+void snap();
 #ifdef HOST
 #include <string.h>
 #endif
@@ -573,6 +575,8 @@ rloop()
 	for (vis = 0; head < qtl && vis < MAXVIS; vis++) {
 		s = qsec[head];
 		rowtabs(s);
+		if (shead[s] >= 0)
+			snap(s, qxa[head], qxb[head]);
 		w = swall0[s];
 		wend = w + snwall[s];
 		for (; w < wend; w++)
@@ -585,6 +589,9 @@ rloop()
 void rinit();
 void rfin();
 void rloop();
+extern int shead[], snn;
+void snap();
+void thdraw();
 
 void
 render()
@@ -612,7 +619,9 @@ render()
 	qxa[0] = 0;
 	qxb[0] = vw - 1;
 	qdrop = 0;
+	snn = 0;
 	rloop();
 	if (qhd < qtl || qdrop)
 		rfin();
+	thdraw();
 }

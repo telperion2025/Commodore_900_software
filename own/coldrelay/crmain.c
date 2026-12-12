@@ -3,7 +3,11 @@
  *
  *   coldrelay          play: w/s walk, a/d turn, , and . sidestep,
  *                      e opens a door or works a lift, - and = make the
- *                      view smaller and larger (faster and slower), q quits
+ *                      view smaller and larger (faster and slower), space
+ *                      or f fires, 1 and 2 pick the rivet driver or the
+ *                      arc caster, r restarts after death, q quits
+ *   coldrelay t        the same, but the world moves one tick per key
+ *                      (the CI harness's repeatable tour)
  *   coldrelay b N      benchmark: N frames turning a full circle, render
  *                      and blit, a '|' mark after every frame
  *   coldrelay r N      the same, render only
@@ -106,12 +110,43 @@ int dist, dir;
 	    (int)(((long)dist * sintab[a]) >> 14));
 }
 
+extern int pdead, php, prv, pcl, pwep, hudchg, pmsgt;
+extern char *pmsg;
+void thinit();
+void thfire();
+void thtool();
+int thtick();
+int thkills();
+void plhud();
+
+static void
+restart()
+{
+	px = px0;
+	py = py0;
+	pa = pa0;
+	ps = ps0;
+	pz = sfloor[ps] + EYE;
+	thinit();
+}
+
 /* one key's action; nonzero to quit */
 static int
 act(k)
 int k;
 {
+	if (pdead) {                    /* only restart, resize and quit */
+		if (k == 'r')
+			restart();
+		else if (k == '-' || k == '=')
+			goto size;
+		return 0;
+	}
 	switch (k) {
+	case ' ':
+	case 'f': thfire(); break;
+	case '1': thtool(0); break;
+	case '2': thtool(1); break;
 	case 'w': walk(MOVE, 0); break;
 	case 's': walk(-MOVE, 0); break;
 	case ',': walk(MOVE, ANG / 4); break;
@@ -119,10 +154,27 @@ int k;
 	case 'a': pa = (pa + TURN) & AMASK; break;
 	case 'd': pa = (pa - TURN) & AMASK; break;
 	case 'e': wuse(); break;
-	case '-': vsize(vsz + 1); plclr(); break;
-	case '=': vsize(vsz - 1); plclr(); break;
+	case '-':
+	case '=':
+	size:
+		vsize(k == '-' ? vsz + 1 : vsz - 1);
+		plclr();
+		hudchg = 1;
+		break;
 	}
 	return 0;
+}
+
+/* the status strip */
+static void
+hud()
+{
+	char b[100];
+
+	sprintf(b, "HEALTH %d  RIVETS %d  CELLS %d  %s  %s", php, prv, pcl,
+	    pwep ? "ARC CASTER" : "RIVET DRIVER", pmsg);
+	plhud(b);
+	hudchg = 0;
 }
 
 static void
@@ -130,6 +182,8 @@ frame()
 {
 	render();
 	plblit();
+	if (hudchg)
+		hud();
 }
 
 main(argc, argv)
@@ -150,13 +204,14 @@ char *argv[];
 	pa = pa0;
 	ps = ps0;
 	pz = sfloor[ps] + EYE;
-	if (mode == 'x') {              /* play, printing every wall */
+	thinit();
+	if (mode == 'x') {              /* test play, printing every wall */
 		wdbgon = 1;
-		mode = 'p';
+		mode = 't';
 	}
-	plinit(mode == 'p');
+	plinit(mode == 'p' || mode == 't');
 	plclr();
-	if (mode != 'p') {
+	if (mode != 'p' && mode != 't') {
 		if (mode == 'd')
 			plmode = 1;
 		if (mode == 'k')
@@ -185,12 +240,20 @@ char *argv[];
 	frame();
 	busy = 0;
 	for (;;) {
-		/* nothing moving and no key waiting: sleep until a key */
-		if (!busy && plpend() <= 0) {
+		/* nothing moving and no key waiting: sleep until a key. The
+		   test mode (t) always waits, and the world takes one tick
+		   per key, so the same keys always give the same frames */
+		if (mode == 't' || (!busy && plpend() <= 0)) {
 			k = plkey();
 			if (k < 0 || k == 'q')
 				break;
 			act(k);
+			if (mode == 't') {
+				wtick();
+				thtick();
+				frame();
+				continue;
+			}
 		}
 		/* then every key that queued up while the last frame was
 		   drawn: walking speed does not depend on the frame rate */
@@ -201,10 +264,12 @@ char *argv[];
 			act(k);
 		}
 		busy = wtick();
+		busy |= thtick();
 		frame();
 	}
 out:
 	pldone();
-	printf("coldrelay: x=%d y=%d a=%d sector=%d\n", px, py, pa, ps);
+	printf("coldrelay: x=%d y=%d a=%d sector=%d health=%d wrecked=%d\n",
+	    px, py, pa, ps, php, thkills());
 	exit(0);
 }

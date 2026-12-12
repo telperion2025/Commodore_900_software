@@ -1337,6 +1337,16 @@ RT3:
 RT9:
 	ld	r10, r9
 	add	r10, r10
+/	a sector holding things: keep this visit's window (snap, crthing.c)
+	ld	r0, shead_(r10)
+	test	r0
+	jr	mi, SN9
+	push	(rr14), qxb_(r8)
+	push	(rr14), qxa_(r8)
+	push	(rr14), r9
+	calr	snap_
+	inc	r15, $6
+SN9:
 	ld	r11, swall0_(r10)
 	ld	r12, snwall_(r10)
 	test	r12

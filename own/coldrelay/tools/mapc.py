@@ -8,7 +8,8 @@ t SECTOR PANEL TRIMLOW TRIMHIGH (wall detail: panel seam spacing, a
 power of two, and trim lines above the floor / below the ceiling; 0 is
 none), d SECTOR OPENCEIL (a door: shut at start, opens to OPENCEIL),
 l SECTOR LOW HIGH (a lift between two floor heights, starts LOW),
-p X Y ANGLE SECTOR (start).
+p X Y ANGLE SECTOR (start), e KIND X Y SECTOR (a thing: c crawler,
+w warden, r rivets, k arc cells, h patch kit).
 
 Checks every sector is convex and wound clockwise (seen from above,
 y north), pairs shared edges into portals, and precomputes each
@@ -21,7 +22,7 @@ import sys
 
 def main():
     src, out = sys.argv[1], sys.argv[2]
-    verts, names, sectors, start, style, movers = [], {}, [], None, {}, []
+    verts, names, sectors, start, style, movers, things = [], {}, [], None, {}, [], []
     for ln, line in enumerate(open(src), 1):
         f = line.split('#', 1)[0].split()
         if not f:
@@ -41,6 +42,10 @@ def main():
             movers.append((int(f[1]), 'l', 0, int(f[2]), int(f[3])))
         elif f[0] == 'p':
             start = [int(x) for x in f[1:5]]
+        elif f[0] == 'e':
+            if f[1] not in 'cwrkh' or len(f[1]) != 1:
+                raise SystemExit(f'{src}:{ln}: unknown thing {f[1]}')
+            things.append(('cwrkh'.index(f[1]), int(f[2]), int(f[3]), int(f[4])))
         else:
             raise SystemExit(f'{src}:{ln}: unknown record {f[0]}')
     for x, y in verts:
@@ -92,6 +97,16 @@ def main():
             sectors[si] = (lo, ce, li, vs, ln)
     if start is None:
         raise SystemExit('no player start')
+    if len(things) > 32:
+        raise SystemExit('more than 32 things (MAXTH)')
+    if len(sectors) > 64:
+        raise SystemExit('more than 64 sectors (MAXSECT)')
+    for k, x, y, si in things:
+        vs = sectors[si][3]
+        for j in range(len(vs)):
+            (x1, y1), (x2, y2) = verts[vs[j]], verts[vs[(j + 1) % len(vs)]]
+            if (x - x1) * (y2 - y1) - (y - y1) * (x2 - x1) < 0:
+                raise SystemExit(f'thing at {x},{y} is not inside sector {si}')
 
     def arr(name, vals):
         body = ''
@@ -124,6 +139,12 @@ def main():
         o.write(arr('mopen', [m[2] for m in mv]))
         o.write(arr('mlow', [m[3] for m in mv]))
         o.write(arr('mhigh', [m[4] for m in mv]))
+        th = things or [(0, 0, 0, 0)]
+        o.write(f'int nthm = {len(things)};\n')
+        o.write(arr('thmk', [t[0] for t in th]))
+        o.write(arr('thmx', [t[1] for t in th]))
+        o.write(arr('thmy', [t[2] for t in th]))
+        o.write(arr('thms', [t[3] for t in th]))
         o.write(f'int px0 = {start[0]}, py0 = {start[1]}, '
                 f'pa0 = {start[2]}, ps0 = {start[3]};\n')
     print(f'{out}: {len(verts)} vertices, {len(sectors)} sectors, '
