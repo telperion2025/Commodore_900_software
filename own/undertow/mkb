@@ -1,0 +1,6 @@
+cc -c -O -DBOOT game.c render.c actor.c hud.c level.c data.c plat.c
+cc -c boot.s fill.s dda.s blit.s
+ld -i -o boot.out boot.o game.o render.o actor.o hud.o level.o data.o plat.o fill.o dda.o blit.o /lib/crts0.o -lc
+ls -l boot.out
+size boot.out
+nm boot.out > bnm.txt

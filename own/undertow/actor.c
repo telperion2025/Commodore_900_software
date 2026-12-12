@@ -305,8 +305,44 @@ fire()
  */
 extern unsigned char wmask[4][40][8], wbits[4][40][8];
 
+#ifndef NOASM
+/* the weapon as a list of the bytes it touches (about 120 of the 320),
+ * for wpnops() in blit.s: fb offset, ~mask, bits */
+#define MAXWOP	136
+static int wopn[4], wopo[4][MAXWOP];
+static unsigned char wopm[4][MAXWOP], wopb[4][MAXWOP];
+static int wsetn[4], wseto[4][MAXWOP];	/* opaque bytes: a plain store */
+static unsigned char wsetb[4][MAXWOP];
+#endif
+
 wpninit()
 {
+#ifndef NOASM
+	int f, y, x, n;
+
+	int o, k;
+
+	for (f = 0; f < 4; f++) {
+		n = k = 0;
+		for (y = 0; y < 40; y++)
+			for (x = 0; x < 8; x++) {
+				o = (VH - 40 + y) * FBP + SCR_X + VWB / 2 - 4 + x;
+				if (wmask[f][y][x] == 0xFF && k < MAXWOP) {
+					wseto[f][k] = o;
+					wsetb[f][k] = wbits[f][y][x];
+					k++;
+				} else if ((wmask[f][y][x] || wbits[f][y][x]) &&
+				    n < MAXWOP) {
+					wopo[f][n] = o;
+					wopm[f][n] = ~wmask[f][y][x];
+					wopb[f][n] = wbits[f][y][x];
+					n++;
+				}
+			}
+		wopn[f] = n;
+		wsetn[f] = k;
+	}
+#endif
 }
 
 drawweapon()
@@ -331,6 +367,7 @@ drawweapon()
 		}
 	}
 	f = 2 * weapon + (flash > 0);
+#ifdef NOASM
 	for (y = 0; y < 40; y++) {
 		p = &fb[VH - 40 + y][SCR_X + VWB / 2 - 4];
 		m = wmask[f][y];
@@ -342,4 +379,8 @@ drawweapon()
 			b++;
 		}
 	}
+#else
+	wpnops(wopn[f], wopo[f], wopm[f], wopb[f]);
+	wpnset(wsetn[f], wseto[f], wsetb[f]);
+#endif
 }

@@ -14,8 +14,10 @@
  *   1 2  weapons            q  quit
  *   z    low/full detail
  */
+#ifndef BOOT
 #include <stdio.h>
 #include <sgtty.h>
+#endif
 #include "ray.h"
 #include "trig.h"
 
@@ -45,10 +47,16 @@ int ftime();
 
 static long nowms()
 {
+#ifdef BOOT
+	long plms();
+
+	return plms();		/* the CIO counter, no kernel (plat.c) */
+#else
 	struct tb t;
 
 	ftime(&t);
 	return t.time * 1000L + t.millitm;
+#endif
 }
 
 #define PR	72		/* player radius, 8.8 */
@@ -181,6 +189,21 @@ static int use()
 	return 0;
 }
 
+#ifdef BOOT
+/* the boot build reads the keyboard itself (plat.c) */
+ttyraw()
+{
+}
+
+ttyrestore()
+{
+}
+
+int pollkey()
+{
+	return plkey();
+}
+#else
 /* console in raw-ish mode: every key wakes us, no echo */
 static struct sgttyb oldtty;
 
@@ -213,6 +236,7 @@ int pollkey()
 		return -1;
 	return c & 0177;
 }
+#endif
 
 /*
  * Play one level.  Returns 1 if finished, 0 if the player died,
@@ -322,6 +346,7 @@ char **t;
 	}
 }
 
+#ifndef BOOT
 /* the benchmark and the renderer dump use the first level */
 static bench(argc, argv)
 int argc;
@@ -345,6 +370,7 @@ char *argv[];
 	t1 = time((long *)0);
 	printf("ray bench frames=%d blit=%d secs=%ld\n", n, blit, t1 - t0);
 }
+#endif
 
 main(argc, argv)
 int argc;
@@ -353,6 +379,13 @@ char *argv[];
 	int i, r;
 
 	rinit();
+	wpninit();
+#ifdef BOOT
+	/* no Coherent: from boot to power-off, game after game */
+	plopen();
+	for (;;)
+		session();
+#else
 	if (plopen() < 0) {
 		printf("ray: cannot open /dev/mem\n");
 		exit(1);
@@ -379,13 +412,28 @@ char *argv[];
 		exit(0);
 	}
 	ttyraw();
+	r = session();
+	ttyrestore();
+	plclear();
+	if (r == 1)
+		printf("ray: all levels clear, score %d\n", score);
+	else if (r == 0)
+		printf("ray: killed on level %d, score %d\n", level, score);
+	else
+		printf("ray: quit on level %d, score %d\n", level, score);
+	exit(0);
+#endif
+}
+
+/* title, the floors, the ending: 1 all clear, 0 killed, 2 quit */
+int session()
+{
+	int r;
+
 	setdetail(1);		/* low detail by default: z toggles */
 	plclear();
-	if (!card(titletext)) {
-		ttyrestore();
-		plclear();
-		exit(0);
-	}
+	if (!card(titletext))
+		return 2;
 	health = 100;
 	ammo = 8;
 	keys = 0;
@@ -408,13 +456,5 @@ char *argv[];
 		card(wintext);
 	else if (r == 0)
 		card(deadtext);
-	ttyrestore();
-	plclear();
-	if (r == 1)
-		printf("ray: all levels clear, score %d\n", score);
-	else if (r == 0)
-		printf("ray: killed on level %d, score %d\n", level, score);
-	else
-		printf("ray: quit on level %d, score %d\n", level, score);
-	exit(0);
+	return r;
 }

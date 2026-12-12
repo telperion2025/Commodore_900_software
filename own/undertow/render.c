@@ -43,7 +43,7 @@ static unsigned char patl[17][4];	/* shade, row&3 -> high nibble */
 unsigned char pat2[256][4];		/* [left<<4|right][row&3] -> byte */
 unsigned char pat4[4][256][4];		/* pat2 rotated: [phase][s][k] = pat2[s][(phase+k)&3] */
 static unsigned char patr[17][4];	/* shade, row&3 -> low nibble */
-unsigned char texs[NTEX][8][8];	/* [tex][u][v] shade */
+int texs[NTEX][8][8];		/* [tex][u][v] shade (words for dda.s) */
 unsigned char shadetab[17][17];	/* [light][shade] -> shade*17 (0..15 in both nibbles) */
 int lighttab[64];		/* perp>>7 -> light 0..16 */
 
@@ -66,7 +66,7 @@ int dray, rdx, rdy;
 /* run lists per ray, bytes (fill.s reads these: 24 per list) */
 unsigned char rend[NRAY][MAXRUN], rsh[NRAY][MAXRUN];
 
-static int hexv(c)
+hexv(c)
 int c;
 {
 	if (c >= '0' && c <= '9')
@@ -121,7 +121,7 @@ rinit()
 /*
  * Cast ray r and build its run list in rend[r], rsh[r].
  */
-static castray(r)
+castray(r)
 int r;
 {
 	register int sdx, sdy, mi, ddx, ddy;
@@ -129,7 +129,8 @@ int r;
 	int perp, tex, n, e, pos8, dp;
 	unsigned char *ep, *sp;
 	long t, wl;
-	unsigned char *tp, *lp;
+	unsigned char *lp;
+	int *tp;
 
 	rdx = cdx + (int)(((long)cplx * camtab[r]) >> 14);
 	rdy = cdy + (int)(((long)cply * camtab[r]) >> 14);
@@ -371,11 +372,23 @@ int b;
 /*
  * Draw sprites, far to near, masked by zbuf.
  */
-static drawsprites()
+#ifdef NOASM
+#define MULS(a, b)	((long)(a) * (b))
+#define DIVS(n, d)	((int)((n) / (d)))
+#else
+/* blit.s: 16x16->32 mult and 32/16 div (quotient must fit an int) */
+extern long muls();
+#define MULS(a, b)	muls(a, b)
+#define DIVS(n, d)	divs((long)(n), d)
+#endif
+
+drawsprites()
 {
 	int i, j, k, t, n, sx, sy, depth, lat, h, top, c0, c1, c, tu, v;
 	int ra, rb, s, light, w, sh;
-	int ord[MAXSPR], dep[MAXSPR];
+	int ord[MAXSPR], dep[MAXSPR], lats[MAXSPR];
+	int rows[17];
+	unsigned char spal[16];
 	unsigned char m, nm, *pt, *p;
 	unsigned char *col;
 
@@ -383,28 +396,35 @@ static drawsprites()
 	for (i = 0; i < nspr; i++) {
 		sx = sprx[i] - px;
 		sy = spry[i] - py;
-		depth = (int)(((long)cdx * sx + (long)cdy * sy) >> 14);
+		depth = (int)((MULS(cdx, sx) + MULS(cdy, sy)) >> 14);
 		if (depth < 40)
+			continue;
+		/* far to the side (|lat| >= 16 depth puts the centre more
+		 * than 18 view widths out): never on screen, and the
+		 * projection below needs |lat| * 100 * NRAY/2 / depth to fit
+		 * an int */
+		lat = (int)((MULS(cdx, sy) - MULS(cdy, sx)) >> 14);
+		if ((lat < 0 ? -lat : lat) >> 4 >= depth)
 			continue;
 		/* insertion sort, far first */
 		for (j = n; j > 0 && dep[j - 1] < depth; j--) {
 			dep[j] = dep[j - 1];
 			ord[j] = ord[j - 1];
+			lats[j] = lats[j - 1];
 		}
 		dep[j] = depth;
 		ord[j] = i;
+		lats[j] = lat;
 		n++;
 	}
 	for (k = 0; k < n; k++) {
 		i = ord[k];
 		depth = dep[k];
-		sx = sprx[i] - px;
-		sy = spry[i] - py;
-		lat = (int)(((long)cdx * sy - (long)cdy * sx) >> 14);
-		/* ray coordinate of the centre: NRAY/2 * (1 + lat/(0.66 depth)) */
-		c = NRAY / 2 + (int)(((long)lat * (NRAY / 2) * 100L) /
-			(66L * depth));
-		h = (int)(HSCALE / depth);
+		lat = lats[k];
+		/* ray coordinate of the centre: NRAY/2 * (1 + lat/(0.66 depth));
+		 * (x/depth)/66 truncates exactly as x/(66 depth) */
+		c = NRAY / 2 + DIVS(MULS(lat, NRAY / 2 * 100), depth) / 66;
+		h = DIVS(HSCALE, depth);
 		if (h > 4 * VH)
 			h = 4 * VH;
 		w = h >> 2;		/* rays across: square sprite */
@@ -414,10 +434,23 @@ static drawsprites()
 		c1 = c0 + w;
 		top = VMID - (h >> 1);
 		light = lighttab[(depth >> 7) & 63];
+		j = 0;
 		for (c = c0 < 0 ? 0 : c0; c < c1 && c < NRAY; c++) {
 			if (zbuf[c] <= depth)
 				continue;
-			tu = (int)(((long)(c - c0) * 16) / w);
+			if (!j) {
+				/* once per visible sprite, not per texel: row
+				 * ends (h <= 4*VH, so h*16 fits an int) and
+				 * the lit shades */
+				j = 1;
+				for (v = 0, t = 0; v <= 16; v++, t += h) {
+					ra = top + (t >> 4);
+					rows[v] = ra < 0 ? 0 : ra > VH ? VH : ra;
+				}
+				for (s = 0; s < 15; s++)
+					spal[s] = shadetab[light][nibsh[s]] & 15;
+			}
+			tu = ((c - c0) * 16) / w;
 			m = (c & 1) ? 0x0F : 0xF0;
 			nm = ~m;
 			sh = (tu & 1) ? 0 : 4;
@@ -426,13 +459,9 @@ static drawsprites()
 				s = (col[tu >> 1] >> sh) & 15;
 				if (s == 15)
 					continue;
-				s = shadetab[light][nibsh[s]] & 15;
-				ra = top + (int)(((long)h * v) >> 4);
-				rb = top + (int)(((long)h * (v + 1)) >> 4);
-				if (ra < 0)
-					ra = 0;
-				if (rb > VH)
-					rb = VH;
+				s = spal[s];
+				ra = rows[v];
+				rb = rows[v + 1];
 				pt = (c & 1) ? patr[s] : patl[s];
 				p = &fb[ra][SCR_X + (c >> 1)];
 				for (t = ra; t < rb; t++) {
@@ -468,19 +497,30 @@ render()
 
 	cdx = COS(pang);
 	cdy = SIN(pang);
-	cplx = (int)(((long)-cdy * 66) / 100);
-	cply = (int)(((long)cdx * 66) / 100);
+	cplx = DIVS(MULS(-cdy, 66), 100);
+	cply = DIVS(MULS(cdx, 66), 100);
+#ifdef BOOT
+	pltick();		/* the boot build's clock is polled (plat.c) */
+#endif
 #ifdef NOASM
 	for (b = 0; b < ncast; b++)
 		castray(b);
 #else
 	castall();		/* dda.s */
 #endif
+#ifdef BOOT
+	pltick();
+#endif
 	if (lowdet) {
+#ifdef NOASM
 		for (b = VWB - 1; b >= 0; b--)	/* the sprites want a depth a ray */
 			zbuf[2 * b + 1] = zbuf[2 * b] = zbuf[b];
+#endif
 		fillall1();
 	} else
 		fillall();
+#ifdef BOOT
+	pltick();
+#endif
 	drawsprites();
 }

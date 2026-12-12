@@ -60,11 +60,87 @@ char *s;
 
 unsigned char *scrp;	/* the view's first byte on screen (blit.s) */
 
+#ifdef BOOT
+/*
+ * The boot-disk build has no kernel: boot.s maps the bitmap at segment
+ * 0x3A as Coherent does, and the keyboard and the clock come straight
+ * from CIO1 (Z8036; register r is at port 2r+1, C900P.Cio).  Counter 3
+ * runs continuously; nobody takes its interrupt, so pltick() polls its
+ * IP bit, often enough (between the frame's stages) not to miss one.
+ * Time constant 64000: twice Coherent's 100 Hz setting as the emulator
+ * models it (period Tc/2 steps at 1.6M steps a second), so about 20 ms
+ * [TBD: the counter's input clock on real hardware].
+ */
+#define MCCR	0x03		/* master configuration */
+#define CSC3	0x19		/* counter 3 command/status */
+#define TC3H	0x35		/* counter 3 time constant */
+#define TC3L	0x37
+#define MODE3	0x3D		/* counter 3 mode */
+#define KCS	0x11		/* port A (keyboard) command/status */
+#define KDATA	0x1B		/* port A data: the scan code */
+#define KAUX	0x1F		/* port C: bit 2 set for a key release */
+#define MSTICK	20
+
+static long ticks;
+
+/* scan codes (IBM set 1, as the C900 keyboard sends) to the game's keys */
+static char keymap[128] = {
+	-1, -1, '1', '2', -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+	'q', 'w', 'e', -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 'a', 's',
+	'd', -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 'z', -1, -1, -1,
+	-1, -1, -1, ',', '.', -1, -1, -1, -1, ' ', -1, -1, -1, -1, -1, -1,
+	-1, -1, -1, -1, -1, -1, -1, -1, 'w', -1, -1, 'a', -1, 'd', -1, -1,
+	's', -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+	-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+	-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1
+};
+
+int plopen()
+{
+	scrp = (unsigned char *)0x3A000000L + SCR_Y * FBP + SCR_X;
+	outb(MCCR, inb(MCCR) | 0x10);	/* enable counter 3 */
+	outb(MODE3, 0x80);		/* continuous */
+	outb(TC3H, 0xFA);		/* 64000 */
+	outb(TC3L, 0x00);
+	outb(CSC3, 0x06);		/* gate and trigger: go */
+	return 0;
+}
+
+pltick()
+{
+	if (inb(CSC3) & 0x20) {
+		outb(CSC3, 0xA4);	/* clear IP, keep the gate */
+		ticks++;
+	}
+}
+
+long plms()
+{
+	pltick();
+	return ticks * MSTICK;
+}
+
+/* the next key pressed, or -1 */
+int plkey()
+{
+	register int c, rel;
+
+	pltick();
+	if (!(inb(KCS) & 0x20))
+		return -1;
+	rel = inb(KAUX) & 0x04;
+	c = inb(KDATA);
+	if (rel || (c & 0x80))
+		return -1;
+	return keymap[c & 0x7F];
+}
+#else
 int plopen()
 {
 	scrp = (unsigned char *)0x3A000000L + SCR_Y * FBP + SCR_X;
 	return 0;
 }
+#endif
 
 /* screen row y (below 512), byte x */
 static unsigned char *scr(y, x)

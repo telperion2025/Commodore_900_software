@@ -108,9 +108,9 @@ loop:
 	jr	ge, ystep
 	add	r8, r11
 	add	r10, r6
-	ldb	rl1, map_(r10)
-	testb	rl1
+	testb	map_(r10)
 	jr	eq, loop
+	ldb	rl1, map_(r10)
 	cp	r1, $8
 	jr	ge, xdoor
 	ld	r0, r8
@@ -157,9 +157,9 @@ xdoor:
 ystep:
 	add	r9, r12
 	add	r10, r7
-	ldb	rl1, map_(r10)
-	testb	rl1
+	testb	map_(r10)
 	jr	eq, loop
+	ldb	rl1, map_(r10)
 	cp	r1, $8
 	jr	ge, ydoor
 	ld	r0, r9
@@ -210,6 +210,13 @@ done:
 p1:
 	ld	r13, dray_
 	add	r13, r13
+/ low detail: a ray a byte, and the sprites want a depth every 4
+/ pixels, so it goes in twice (render.c no longer spreads zbuf)
+	test	lowdet_
+	jr	eq, p2
+	add	r13, r13
+	ld	zbuf_+2(r13), r0
+p2:
 	ld	zbuf_(r13), r0
 / r7 = h = 74240 / perp, at most 960
 	ldl	rr6, $HSCALE
@@ -247,11 +254,12 @@ l1:
 	dec	r2, $1
 	and	r2, $7
 t1:
-/ r10 = texs index tex*64 + (u>>5)*8, r11 = shadetab row light*17
-	sla	r2, $6
+/ r10 = texs (words) index tex*128 + (u>>5)*16, r11 = shadetab row
+/ light*17
+	sla	r2, $7
 	ld	r10, r3
 	sra	r10, $5
-	sla	r10, $3
+	sla	r10, $4
 	add	r10, r2
 	ld	r11, r9
 	sla	r11, $4
@@ -293,6 +301,9 @@ c3:
 	ldb	rsh_(r13), rl5
 	inc	r13, $1
 c4:
+/ rh5 = the shade of the last run: a cell (or floor band) of the same
+/ shade just moves that run's end down (same pixels, fewer runs)
+	ldb	rh5, rl5
 / eight wall cells, ends stepped in eighths of a row (r6 = pos8);
 / short walls take every 2nd or 4th texel: r3 texel step, r1 = h*step,
 / r12 cells to go
@@ -328,20 +339,26 @@ c4c:
 c5f:
 	ld	r2, rel8w_(r9)
 	add	r2, r8
-	ldb	rend_(r13), rl2
-	clr	r4
-	ldb	rl4, texs_(r10)
+	ld	r4, texs_(r10)
 	add	r4, r11
 	ldb	rl5, shadetab_(r4)
+	cpb	rl5, rh5
+	jr	ne, c5g
+	dec	r13, $1
+c5g:
+	ldb	rend_(r13), rl2
 	ldb	rsh_(r13), rl5
+	ldb	rh5, rl5
 	inc	r13, $1
-	add	r10, r3
+	add	r10, r0
 	add	r9, r0
 	dec	r12, $1
 	jr	ne, c5f
 	jr	un, f0
 / taller walls: step and clamp
 c4s:
+	ld	r0, r3
+	add	r0, r0
 	ld	r6, r8
 	sla	r6, $3
 c5:
@@ -357,14 +374,22 @@ c6:
 	jr	le, c7
 	ld	r2, $VH
 c7:
-	ldb	rend_(r13), rl2
-	clr	r4
-	ldb	rl4, texs_(r10)
+/ clamped cells above or below the view are empty: skip them
+	cpb	rl2, rend_-1(r13)
+	jr	eq, c7n
+	ld	r4, texs_(r10)
 	add	r4, r11
 	ldb	rl5, shadetab_(r4)
+	cpb	rl5, rh5
+	jr	ne, c7g
+	dec	r13, $1
+c7g:
+	ldb	rend_(r13), rl2
 	ldb	rsh_(r13), rl5
+	ldb	rh5, rl5
 	inc	r13, $1
-	add	r10, r3
+c7n:
+	add	r10, r0
 	dec	r12, $1
 	jr	ne, c5
 / floor bands below the wall
@@ -374,9 +399,14 @@ f1:
 	ld	r4, flend_(r12)
 	cp	r4, r2
 	jr	le, f2
+	ld	r0, flsh_(r12)
+	cpb	rl0, rh5
+	jr	ne, f1g
+	dec	r13, $1
+f1g:
 	ldb	rend_(r13), rl4
-	ld	r5, flsh_(r12)
-	ldb	rsh_(r13), rl5
+	ldb	rsh_(r13), rl0
+	ldb	rh5, rl0
 	inc	r13, $1
 f2:
 	inc	r12, $2
