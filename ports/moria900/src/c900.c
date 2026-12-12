@@ -141,3 +141,10 @@ int m;
 {
 	return (0);
 }
+
+/* a long read through a pointer: see mkport.py's lgetfix() */
+long lget(p)
+long *p;
+{
+	return (*p);
+}

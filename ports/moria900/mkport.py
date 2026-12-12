@@ -73,9 +73,19 @@ def stripvoid(text):
     text = re.sub(r'\(void\)\s*(?=[A-Za-z_(*])', '', text)
     return re.sub(r',(\s*)\}', r'\1}', text)
 
-# cc2 "address error ... Fatal error: asmgen" on long fields read through
-# register struct pointers in these files: compile them without register
+# cc2 "address error ... Fatal error: asmgen": the Z8000 has no 32-bit
+# AND/OR, and cc2 cannot split a long operand reached through a pointer
+# into its two words. In these files, compile without register (that
+# alone fixes some) and read the long bit-flag fields through lget()
+# (c900.c), so the operand is a value in registers.
 NOREG = ('dungeon.c', 'misc1.c', 'moria1.c', 'moria2.c', 'recall.c')
+_IDX = r'\[(?:[^\[\]]|\[[^\[\]]*\])*\]'
+LONGF = re.compile(r'(?<![\w.>&])((?:\w+(?:' + _IDX + r')*(?:->|\.))+)'
+                   r'(cmove|spells|r_cmove|r_spells|flags|status)\b'
+                   r'(?!\s*(?:\.|->|[-+*/|&^]?=(?!=)|\+\+|--))')
+
+def lgetfix(text):
+    return 'long lget();\n' + LONGF.sub(r'lget(&\1\2)', text)
 
 def w(path, text, mode='w'):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -160,7 +170,10 @@ def main():
         extra = ('-Dmain=umain',) if name == 'main.c' else ()
         if name in NOREG:
             extra += ('-Dregister=',)
-        mods.append((name, preprocess(work, sysroot, os.path.join(hdr, name), extra)))
+        text = preprocess(work, sysroot, os.path.join(hdr, name), extra)
+        if name in NOREG:
+            text = lgetfix(text)
+        mods.append((name, text))
     for path in ('src/io900.c', 'src/c900.c', 'gfx/c9gfx.c'):
         shutil.copy(os.path.join(HERE, path), hdr)
         mods.append((os.path.basename(path),
