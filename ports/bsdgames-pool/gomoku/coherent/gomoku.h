@@ -250,7 +250,7 @@ extern	char	fmtbuf[];
 extern	const char	pdir[];
 
 extern	const int     dd[4];
-extern	struct	spotstr	board[BAREA];		/* info for board */
+extern	struct	spotstr	*board;	/* info for board: BAREA, from calloc (Coherent: bss over 32K wraps) */
 extern	struct	combostr *frames;		/* storage for single frames: FAREA, from calloc */
 extern	struct	combostr *sortframes[2];	/* sorted, non-empty frames */
 extern	int	movelog[BSZ * BSZ];		/* history of moves */

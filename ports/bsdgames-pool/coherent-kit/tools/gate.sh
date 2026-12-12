@@ -17,7 +17,7 @@ if [ ${#games[@]} -eq 0 ]; then
 fi
 fail=0
 echo "== kit"
-(cd "$pool/coherent-kit/lib" && python3 "$kr" --lib compat.c curses.c && python3 "$kr" tmo.c) || fail=1
+(cd "$pool/coherent-kit/lib" && python3 "$kr" --lib c_*.c curses.c && python3 "$kr" tmo.c) || fail=1
 for g in "${games[@]}"; do
   dir="$pool/$g/coherent"
   echo "== $g"

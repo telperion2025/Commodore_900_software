@@ -3,7 +3,13 @@
 # in /usr/lib, where `cc ... -lc900` finds it. The headers go in first:
 # curses.c includes <c900.h>.
 
-OBJS = compat.o curses.o
+# the compat routines are split by group (c_*.c) so that a game links
+# only what it calls: a program's text is 64K
+COMPAT = c_bcopy.o c_err.o c_fgetln.o c_getopt.o c_host.o c_memcmp.o \
+	c_memcpy.o c_memset.o c_prog.o c_random.o c_snprnt.o c_strcase.o \
+	c_strchr.o c_strdup.o c_strerr.o c_strlcpy.o c_strspn.o c_strstr.o \
+	c_strtok.o c_strtol.o c_term.o c_usleep.o
+OBJS = $(COMPAT) curses.o
 
 all: hdrs libc900.a tmo
 	echo libc900 ready
@@ -20,7 +26,7 @@ libc900.a: $(OBJS)
 	ar rc libc900.a $(OBJS)
 	ranlib libc900.a
 
-compat.o: compat.c c900.h
+$(COMPAT): c900.h
 curses.o: curses.c curses.h c900.h
 
 install: all

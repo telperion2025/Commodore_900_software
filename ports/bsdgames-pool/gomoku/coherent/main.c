@@ -65,7 +65,7 @@ FILE	*inputfp;		/* file for debug input */
 const char	pdir[4]		= "-\\|/";
 char	fmtbuf[128];
 
-struct	spotstr	board[BAREA];		/* info for board */
+struct	spotstr	*board;			/* info for board: BAREA, from calloc */
 /*
  * Coherent port: FAREA frames are more static data than the linker will
  * place in one object (Ld: "frames_: undefined"), so they come from
@@ -142,6 +142,13 @@ again:
 	if (frames == NULL &&
 	    (frames = (struct combostr *)calloc(FAREA, sizeof(struct combostr))) == NULL) {
 		fprintf(stderr, "gomoku: no memory for the frames\n");
+		exit(1);
+	}
+	/* Coherent port: the board (25K) is on the heap too - a program's
+	 * static data and bss share one 64K segment, and past 32K it wraps */
+	if (board == NULL &&
+	    (board = (struct spotstr *)calloc(BAREA, sizeof(struct spotstr))) == NULL) {
+		fprintf(stderr, "gomoku: no memory for the board\n");
 		exit(1);
 	}
 	bdinit(board);			/* initialize board contents */

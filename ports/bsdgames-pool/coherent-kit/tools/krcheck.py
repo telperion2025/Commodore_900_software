@@ -444,7 +444,8 @@ def link_pass(files, incs, is_lib):
         if p.returncode == 0:
             objs.append(o)
     libobjs = []
-    for f in ('compat.c', 'curses.c'):
+    for f in sorted(x for x in os.listdir(LIBDIR)
+                    if x.endswith('.c') and (x.startswith('c_') or x == 'curses.c')):
         o = os.path.join(tmp, 'lib_' + f + '.o')
         subprocess.run(['gcc', '-c', '-w', '-o', o] + base_flags([]) +
                        [os.path.join(LIBDIR, f)], capture_output=True)
