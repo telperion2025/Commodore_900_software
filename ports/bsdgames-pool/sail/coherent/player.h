@@ -104,7 +104,7 @@ char done_curses;
 char loaded, fired, changed, repaired;
 char dont_adjust;
 int viewrow, viewcol;
-char movebuf[sizeof SHIP(0)->file->movebuf];
+char movebuf[60];	/* Coherent cc: sizeof SHIP(0)->file->movebuf, see struct File */
 extern char version[];
 int player;
 struct ship *ms;		/* memorial structure, &cc->ship[player] */

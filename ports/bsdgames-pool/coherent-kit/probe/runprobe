@@ -1,4 +1,4 @@
-: Coherent probe round 6. Writes probe.log here.
+: Coherent probe round 8. Writes probe.log here.
 L=probe.log
 echo "== probe start" >$L
 cc -f sc.c >>$L 2>&1
@@ -15,9 +15,29 @@ echo "cc big huge status $?" >>$L
 echo "big huge status $?" >>$L
 ls -l /lib/libl.a /usr/lib/libl.a /lib/liby.a /usr/lib/liby.a >>$L 2>&1
 ls /usr/lib /lib >>$L 2>&1
-cc tx1.c tx2.c tx3.c >>$L 2>&1
-echo "cc tx status $?" >>$L
+cc ta.c >>$L 2>&1
+echo "cc ta status $?" >>$L
 size l.out >>$L 2>&1
 ./l.out >>$L 2>&1
-echo "tx status $? expect first and last -16384" >>$L
+echo "ta status $?" >>$L
+cc tb.c >>$L 2>&1
+echo "cc tb status $?" >>$L
+size l.out >>$L 2>&1
+./l.out >>$L 2>&1
+echo "tb status $?" >>$L
+cc tc.c >>$L 2>&1
+echo "cc tc status $?" >>$L
+size l.out >>$L 2>&1
+./l.out >>$L 2>&1
+echo "tc status $?" >>$L
+cc td.c >>$L 2>&1
+echo "cc td status $?" >>$L
+size l.out >>$L 2>&1
+./l.out >>$L 2>&1
+echo "td status $?" >>$L
+cc bss.c >>$L 2>&1
+echo "cc bss status $?" >>$L
+size l.out >>$L 2>&1
+./l.out >>$L 2>&1
+echo "bss status $?" >>$L
 echo "== probe end" >>$L
