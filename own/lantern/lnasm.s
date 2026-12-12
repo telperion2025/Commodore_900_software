@@ -114,7 +114,8 @@ P1:
 	ldb	rr8(132), rh5
 	add	r11, $32
 	add	r9, $256
-	djnz	r0, P1
+	dec	r0, $1		/ the body is too long for djnz's reach
+	jp	ne, P1
 	ldm	r6, (rr14), $8
 	add	r15, $16
 	ret	un
