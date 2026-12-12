@@ -33,6 +33,9 @@ EXTERN LONG 	ad_sysmenu;
 #endif
 
 WORD		w_bldactive();
+#ifdef C900CC
+VOID		c9_wdbg();
+#endif
 
 EXTERN PD	*fpdnm();
 						/* in GEMFLAG.C		*/
