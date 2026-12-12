@@ -426,6 +426,17 @@ int *qtail;
 	xform(a, b);
 	if (!nclip(wlen[w]))
 		return;
+	/* before the divides: a wall whose estimated columns (tx * foc / tz,
+	   within 2 of the exact projection when |tx| < 4096 and r is not
+	   capped) miss wxa..wxb by 3 or more cannot be drawn (wall_ too) */
+	if (tz1 > (foc >> 3) && tz2 > (foc >> 3) && tz1 < 32768L &&
+	    tz2 < 32768L && tx1 < 4096 && tx1 > -4096 && tx2 < 4096 &&
+	    tx2 > -4096) {
+		if (tx1 * foc >= (long)(wxb + 3 - hw) * tz1)
+			return;
+		if (tx2 * foc <= (long)(wxa - 3 - hw) * tz2)
+			return;
+	}
 	/* one divide per end: r = foc / z with 12 fraction bits; every
 	   projection is then a multiply (DIVL costs the Z8000 about 744
 	   cycles, MULTL about 282) */

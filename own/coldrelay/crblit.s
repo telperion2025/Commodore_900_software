@@ -833,6 +833,49 @@ NC1:
 	test	r1
 	jp	eq, WRET
 NC2:
+/	early out before the divides (see wall() in crrend.c): r6 foc,
+/	rr4 foc >> 3; tz in foc/8+1..32767 and |tx| < 4096 at both ends
+	ld	r6, foc_+2
+	ld	r5, r6
+	sra	r5, $3
+	exts	rr4
+	ldl	rr2, tz1_
+	cpl	rr2, rr4
+	jp	le, EO9
+	cpl	rr2, $32767
+	jp	gt, EO9
+	ldl	rr2, tz2_
+	cpl	rr2, rr4
+	jp	le, EO9
+	cpl	rr2, $32767
+	jp	gt, EO9
+	ldl	rr2, tx1_
+	addl	rr2, $4095
+	jp	mi, EO9
+	cpl	rr2, $8190
+	jp	gt, EO9
+	ldl	rr2, tx2_
+	addl	rr2, $4095
+	jp	mi, EO9
+	cpl	rr2, $8190
+	jp	gt, EO9
+	ld	r1, tx1_+2
+	mult	rr0, r6
+	ld	r3, rr14(26)
+	add	r3, $3
+	sub	r3, hw_
+	mult	rr2, tz1_+2
+	cpl	rr0, rr2
+	jp	ge, WRET
+	ld	r1, tx2_+2
+	mult	rr0, r6
+	ld	r3, rr14(24)
+	sub	r3, $3
+	sub	r3, hw_
+	mult	rr2, tz2_+2
+	cpl	rr0, rr2
+	jp	le, WRET
+EO9:
 /	1/z scales: r = (foc << 12) / z, at most 32767
 	ldl	rr2, foc_
 	slal	rr2, $12
