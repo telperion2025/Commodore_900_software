@@ -13,7 +13,6 @@
  * screen x with 8 fraction bits: the projected top and bottom edges
  * of a wall are straight lines, and 1/z is linear in screen x.
  */
-#include <stdio.h>
 #include "cr.h"
 extern int shead[];
 void snap();

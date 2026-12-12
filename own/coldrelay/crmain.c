@@ -19,7 +19,6 @@
  * calls on unopened descriptors 90, 91 and 92 (see plsync), which the
  * CI harness timestamps in emulated instructions.
  */
-#include <stdio.h>
 #include "cr.h"
 
 int atoi();

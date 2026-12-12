@@ -5,6 +5,56 @@
  * go back on their own after a wait. The renderer needs nothing new:
  * a closed door is a portal with no opening.
  */
+
+int write();
+
+/* text without stdio (whose printf family costs some 4K of the 64K):
+   cps appends a string, cpi/cpl a number, cout writes b up to p */
+char *
+cps(p, s)
+char *p, *s;
+{
+	while (*s)
+		*p++ = *s++;
+	return p;
+}
+
+char *
+cpl(p, n)
+char *p;
+long n;
+{
+	char t[12];
+	int i;
+
+	if (n < 0) {
+		*p++ = '-';
+		n = -n;
+	}
+	i = 0;
+	do
+		t[i++] = '0' + (int)(n % 10);
+	while ((n /= 10) != 0);
+	while (i)
+		*p++ = t[--i];
+	return p;
+}
+
+char *
+cpi(p, n)
+char *p;
+int n;
+{
+	return cpl(p, (long)n);
+}
+
+void
+cout(b, p)
+char *b, *p;
+{
+	write(1, b, p - b);
+}
+
 #include "cr.h"
 
 #define DSPEED  8       /* units per frame */
