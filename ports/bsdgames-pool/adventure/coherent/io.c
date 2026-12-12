@@ -195,6 +195,39 @@ next()
 
 char breakch;				/* tell which char ended rnum */
 
+/*
+ * Coherent port: the encrypted database (56K) was the data.c array
+ * data_file[]; with the game's other tables it is more than the 64K
+ * data segment of a Coherent program holds. setup now writes it to a
+ * file, read here into the heap.
+ */
+char *data_file;
+
+static void
+loaddata()
+{
+	FILE *fp;
+	long size;
+
+	if ((fp = fopen(_PATH_DATA, "r")) == NULL) {
+		perror(_PATH_DATA);
+		exit(1);
+	}
+	fseek(fp, 0L, 2);
+	size = ftell(fp);
+	fseek(fp, 0L, 0);
+	if (size <= 0L || size > 65000L ||
+	    (data_file = malloc((unsigned) size)) == NULL) {
+		fprintf(stderr, "adventure: cannot load %s\n", _PATH_DATA);
+		exit(1);
+	}
+	if (fread(data_file, 1, (int) size, fp) != (int) size) {
+		perror(_PATH_DATA);
+		exit(1);
+	}
+	fclose(fp);
+}
+
 /* "read" data from virtual file */
 void
 rdata()
@@ -202,6 +235,7 @@ rdata()
 	int sect;
 	char ch;
 
+	loaddata();
 	inptr = data_file;		/* Pointer to virtual data file */
 	srandom(SEED);			/* which is lightly encrypted. */
 

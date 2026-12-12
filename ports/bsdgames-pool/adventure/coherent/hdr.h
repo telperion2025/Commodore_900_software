@@ -61,7 +61,8 @@
 int datfd;			/* message file descriptor */
 volatile sig_atomic_t delhit;
 int yea;
-extern char data_file[];	/* Virtual data file */
+extern char *data_file;	/* Virtual data file (Coherent: read from _PATH_DATA) */
+#define	_PATH_DATA	"/usr/games/lib/advent.dat"
 
 #define TAB     011
 #define LF      012

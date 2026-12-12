@@ -1,2 +1,3 @@
-# data.c is generated inside Coherent by setup: no link check
---lib *.c
+# two programs: the game, and setup (writes advent.dat)
+main.c init.c done.c save.c subr.c vocab.c wizard.c io.c crc.c
+setup.c crc.c

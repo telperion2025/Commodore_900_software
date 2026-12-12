@@ -65,27 +65,19 @@ main(argc, argv)
 	char **argv;
 {
 	FILE *infile;
-	int c, count, linestart;
+	int c, linestart;
 
 	if (argc != 2)
 		errx(1, USAGE);
 
 	if ((infile = fopen(argv[1], "r")) == NULL)
 		err(1, "Can't read file %s", argv[1]);
-	puts("/*\n * data.c: created by setup from the ascii data file.");
-	puts(SIG1);
-	puts(SIG2);
-	puts(" */");
-	printf("\n\nunsigned char data_file[] =\n{");
 	srandom(SEED);
-	count = 0;
 	linestart = YES;
 
 	while ((c = getc(infile)) != EOF) {
 		if (linestart && c == ' ') {	/* Convert first spaces to tab */
-			if (count++ % LINE == 0)
-				printf("\n\t");
-			printf("0x%02lx,", ('\t' ^ random()) & 0xFF);
+			putchar((int) (('\t' ^ random()) & 0xFF));
 			while ((c = getc(infile)) == ' ' && c != EOF);
 			/* Drop the non-whitespace character through */
 			linestart = NO;
@@ -98,11 +90,9 @@ main(argc, argv)
 			linestart = YES; /* Ready to convert spaces again */
 			break;
 		}
-		if (count++ % LINE == 0)
-			printf("\n\t");
-		printf("0x%02lx,", (c ^ random()) & 0xFF);
+		putchar((int) ((c ^ random()) & 0xFF));
 	}
-	puts("\n\t0\n};");
+	putchar(0);
 	fclose(infile);
 	exit(0);
 }
