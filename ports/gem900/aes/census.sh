@@ -15,3 +15,6 @@ do
 done
 ls -l *.o >sizes.txt
 size *.o >>sizes.txt 2>&1
+cc sjprobe.c >sjprobe.txt 2>&1
+./l.out >>sjprobe.txt 2>&1
+echo rc $? >>sjprobe.txt

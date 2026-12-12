@@ -429,7 +429,7 @@ EXTERN VOID bfill();
 EXTERN WORD strlen();
 EXTERN WORD strcmp();
 EXTERN WORD strchk();
-EXTERN WORD strcpy();
+EXTERN BYTE *strcpy();
 
 /* LARGE.AS */
 

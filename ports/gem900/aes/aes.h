@@ -33,6 +33,16 @@
 #define C900CC 1				/* [C900] Coherent 0.7.3 cc on the Z8001 */
 #endif
 
+#ifdef C900CC
+/* [C900] GEM's own string routines differ from libc's (strcmp is TRUE
+ * when equal, strcpy returns the end of the copy), so give them names
+ * of their own; c900lib.c holds them. */
+#define strcpy	g_strcpy
+#define strcmp	g_strcmp
+#define strlen	g_strlen
+#define toupper	g_toupper
+#endif
+
 #include "portab.h"				/* Original GEM headers */
 #include "machine.h"
 #include "obdefs.h"
