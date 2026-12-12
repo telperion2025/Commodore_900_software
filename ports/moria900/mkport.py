@@ -84,6 +84,14 @@ LONGF = re.compile(r'(?<![\w.>&])((?:\w+(?:' + _IDX + r')*(?:->|\.))+)'
                    r'(cmove|spells|r_cmove|r_spells|flags|status)\b'
                    r'(?!\s*(?:\.|->|[-+*/|&^]?=(?!=)|\+\+|--))')
 
+# the same cc2 limit in code lgetfix() cannot reach: (file, old, new)
+PATCHES = [
+    ('misc1.c', '''    if (*test & mask) {
+      *test &= ~mask;''', '''    if ((v = *test) & mask) {
+      *test = v & ~mask;'''),
+    ('misc1.c', '''   int32u mask = 0x1;''', '''   int32u mask = 0x1, v;'''),
+]
+
 def lgetfix(text):
     return 'long lget();\n' + LONGF.sub(r'lget(&\1\2)', text)
 
@@ -173,6 +181,11 @@ def main():
         text = preprocess(work, sysroot, os.path.join(hdr, name), extra)
         if name in NOREG:
             text = lgetfix(text)
+        for f, old, new in PATCHES:
+            if f == name:
+                if old not in text:
+                    raise SystemExit(f'patch for {f} no longer applies:\n{old}')
+                text = text.replace(old, new)
         mods.append((name, text))
     for path in ('src/io900.c', 'src/c900.c', 'gfx/c9gfx.c'):
         shutil.copy(os.path.join(HERE, path), hdr)
