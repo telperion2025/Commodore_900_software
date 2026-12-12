@@ -84,7 +84,9 @@ long time();
 #define MAXPLY  48
 #define MAXM    1600
 #define MAXHIST 300
-#define TTSIZE  512
+#ifndef TTSIZE
+#define TTSIZE  1024
+#endif
 
 #define TT_EXACT 1
 #define TT_LOWER 2

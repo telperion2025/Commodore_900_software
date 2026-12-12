@@ -55,7 +55,7 @@ computer plays from a small opening book for the first few moves.
   moves on time; quiescence search; check extensions; null-move pruning;
   late-move reductions; futility and reverse-futility pruning; mate
   distance pruning.
-- 512-entry transposition table, pawn-structure cache, killer moves, history heuristic,
+- 1024-entry transposition table, pawn-structure cache, killer moves, history heuristic,
   MVV-LVA capture ordering.
 - Tapered evaluation: material, piece-square terms (computed from
   rules), doubled/isolated/passed pawns, mobility, rooks on open files,
