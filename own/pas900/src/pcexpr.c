@@ -206,6 +206,12 @@ struct expr *e; int to;
 		return cat3("((double)(", e->s, "))");
 	if (k == TY_STR) return strof(e);
 	if (k == TY_PTR && kindof(e->etype) == TY_NIL) return "0";
+	/* no prototypes in K&R C: an int handed to a long parameter (or
+	   the other way) must be cast, or the stack frame is wrong */
+	if (k == TY_LONG && kindof(e->etype) != TY_LONG)
+		return cat3("((long)(", e->s, "))");
+	if (k == TY_INT && kindof(e->etype) == TY_LONG)
+		return cat3("((int)(", e->s, "))");
 	return e->s;
 }
 

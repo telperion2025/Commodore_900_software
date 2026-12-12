@@ -9,7 +9,7 @@ arr
 chars
 comments
 constvar
-echo
+echochar
 fordownto
 foreval
 forto
@@ -20,7 +20,7 @@ logic
 negcmp
 noparen
 proc
-read
+readchar
 repeat
 sieve
 strwrite
