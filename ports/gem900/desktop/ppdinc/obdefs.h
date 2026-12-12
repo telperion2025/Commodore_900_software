@@ -138,9 +138,8 @@
 #define DYELLOW 14
 #define DMAGENTA 15
 
-#ifndef C900CC
-#pragma pack(1)		/* Ensure no "gaps" */
-#endif
+/* [C900] #pragma pack(1) removed: Coherent cpp rejects any #pragma,
+ * even in a skipped block; Pacific C needs it to ensure no "gaps" */
 
 typedef struct object
 {
