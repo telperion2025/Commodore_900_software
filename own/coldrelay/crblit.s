@@ -791,51 +791,113 @@ smul_:
 	mult	rr0, r3
 	ret	un
 
-/	sprcol(p, col, v, vs, n, adj): n pixels down from p, each texel
-/	col[v >> 8] (v 8.8, stepping by vs): 0 see-through, 1 black, else
-/	shade + 1, moved by adj within 0..16; returns how many were drawn.
-/	The C reference is in crthing.c.
-/	  rr6 p, rr2 col, r4 v, r5 vs, r8 count, r9 drawn, r10 adj,
-/	  rr12 texel address
-	.globl	sprcol_
-sprcol_:
+/	sprrun(): the picture columns spxa_..spxb_ from the parameter block
+/	in crthing.c (the C reference). Per column: rows clipped to spy0_..
+/	spy1_-1 and spt_[x]..spb_[x], texel column (spu_ >> 8, at most
+/	spw_-1) * sph_, v from (ya - spy0_) * spvs_. Per pixel col[v >> 8]:
+/	0 see-through, 1 black, else shade + 1 moved by spadj_ within 0..16.
+/	  r10 x, rr8 the column in scr_; pixels: r0 count, r1 texel (rh1
+/	  stays 0), r2:r3 col (r12 = r2), r4 v, r5 vs, rr6 p, r11 drawn
+	.globl	sprrun_
+sprrun_:
 	dec	r15, $16
 	ldm	(rr14), r6, $8
-	ldl	rr6, rr14(20)
-	ldl	rr2, rr14(24)
-	ld	r4, rr14(28)
-	ld	r5, rr14(30)
-	ld	r8, rr14(32)
-	ld	r10, rr14(34)
-	clr	r9
-SC1:
-	ld	r1, r4
+	clr	sphit_
+	ld	r10, spxa_
+	ld	r1, r10
+	sla	r1, $4
+	ld	r0, r1
+	sla	r1, $2
+	add	r1, r0
+	ldl	rr8, scr_
+	add	r9, r1
+SR1:
+	cp	r10, spxb_
+	jp	gt, SR9
+	ld	r4, spy0_
+	ld	r5, spy1_
+	ldl	rr12, spt_
+	testl	rr12
+	jr	eq, SR2
+	ld	r1, r10
+	add	r1, r1
+	add	r13, r1
+	ld	r0, (rr12)
+	cp	r0, r4
+	jr	le, SR3
+	ld	r4, r0
+SR3:
+	ldl	rr12, spb_
+	add	r13, r1
+	ld	r0, (rr12)
+	inc	r0, $1
+	cp	r0, r5
+	jr	ge, SR2
+	ld	r5, r0
+SR2:
+	sub	r5, r4
+	jp	le, SRN
+	ld	r1, spu_
 	ldb	rl1, rh1
 	clrb	rh1
-	ldl	rr12, rr2
+	cp	r1, spw_
+	jr	lt, SR4
+	ld	r1, spw_
+	dec	r1, $1
+SR4:
+	mult	rr0, sph_
+	ldl	rr2, spd_
+	add	r3, r1
+	ld	r0, r5
+	ldl	rr6, rr8
+	add	r7, r4
+	sub	r4, spy0_
+	ld	r13, r4
+	mult	rr12, spvs_
+	ld	r4, r13
+	ld	r5, spvs_
+	ld	r12, r2
+	clr	r11
+	clr	r1
+SP1:
+	ldb	rl1, rh4
+	ld	r13, r3
 	add	r13, r1
 	ldb	rl1, (rr12)
 	testb	rl1
-	jr	eq, SC2
-	inc	r9, $1
+	jr	eq, SP2
+	inc	r11, $1
 	dec	r1, $1
-	jr	eq, SC3
-	add	r1, r10
-	jr	pl, SC4
+	jr	eq, SP3
+	add	r1, spadj_
+	jr	pl, SP4
 	clr	r1
-	jr	un, SC3
-SC4:
+	jr	un, SP3
+SP4:
 	cp	r1, $16
-	jr	le, SC3
+	jr	le, SP3
 	ld	r1, $16
-SC3:
+SP3:
 	ldb	(rr6), rl1
-SC2:
+SP2:
 	inc	r7, $1
 	add	r4, r5
-	dec	r8, $1
-	jr	ne, SC1
-	ld	r1, r9
+	dec	r0, $1
+	jr	ne, SP1
+	test	r11
+	jr	eq, SRN
+	cp	r10, hw_
+	jr	ne, SRN
+	ld	r0, $1
+	ld	sphit_, r0
+SRN:
+	ld	r1, spu_
+	add	r1, spus_
+	ld	spu_, r1
+	inc	r10, $1
+	add	r9, $80
+	jp	un, SR1
+SR9:
 	ldm	r6, (rr14), $8
 	inc	r15, $16
 	ret	un

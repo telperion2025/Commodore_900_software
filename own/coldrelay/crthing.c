@@ -159,34 +159,66 @@ int s, xa, xb;
 extern long vsn, vcs;
 
 /*
- * One column of a picture: n pixels down from p, texel col[v >> 8]
- * with v stepping by vs (8.8, 16 bits); a texel is shade + 1 (0 is
- * see-through), black stays black and the rest move by adj within
- * 0..16. The number drawn. sprcol_ in crblit.s on the C900.
+ * The parameter block of sprrun (globals: the C900 version, sprrun_
+ * in crblit.s, reads them by direct address). Picture data spd, sph
+ * texels a column and spw columns; spu the 8.8 texel column at view
+ * column spxa, stepping by spus; spvs the 8.8 row step; rows spy0 up
+ * to (not including) spy1; spt/spb the clip rows a column (spt 0:
+ * none); spadj the shade move. sphit: set when view column hw drew.
  */
-#ifdef HOST
-int
-sprcol(p, col, v, vs, n, adj)
-char *p, *col;
-int v, vs, n, adj;
-{
-	int c, d;
+char *spd;
+int sph, spw, spu, spus, spvs, spxa, spxb, spy0, spy1, spadj, sphit;
+int *spt, *spb;
 
-	d = 0;
-	do {
-		c = col[(unsigned)v >> 8];
-		if (c) {
-			if (--c) {
-				c += adj;
-				c = c < 0 ? 0 : (c > 16 ? 16 : c);
-			}
-			*p = c;
-			d++;
+#ifdef HOST
+/*
+ * Columns spxa..spxb of the picture; a texel is shade + 1 (0 is
+ * see-through), black stays black and the rest move by spadj within
+ * 0..16.
+ */
+void
+sprrun()
+{
+	register int x, n, v, c, d;
+	register char *p, *col;
+	int ya, yb;
+
+	sphit = 0;
+	for (x = spxa; x <= spxb; x++, spu += spus) {
+		ya = spy0;
+		yb = spy1;
+		if (spt) {
+			if (spt[x] > ya)
+				ya = spt[x];
+			if (spb[x] + 1 < yb)
+				yb = spb[x] + 1;
 		}
-		p++;
-		v += vs;
-	} while (--n);
-	return d;
+		n = yb - ya;
+		if (n <= 0)
+			continue;
+		c = (unsigned)spu >> 8;
+		if (c >= spw)
+			c = spw - 1;
+		col = spd + c * sph;
+		v = (ya - spy0) * spvs;
+		p = scr + COL(x) + ya;
+		d = 0;
+		do {
+			c = col[(unsigned)v >> 8];
+			if (c) {
+				if (--c) {
+					c += spadj;
+					c = c < 0 ? 0 : (c > 16 ? 16 : c);
+				}
+				*p = c;
+				d++;
+			}
+			p++;
+			v += spvs;
+		} while (--n);
+		if (d && x == hw)
+			sphit = 1;
+	}
 }
 /* a 16 x 16 -> 32 bit product (smul_, one MULT, on the C900) */
 long
@@ -196,7 +228,7 @@ int a, b;
 	return (long)a * b;
 }
 #else
-int sprcol();
+void sprrun();
 long smul();
 #endif
 long ldv();
@@ -213,8 +245,7 @@ int n, x0, x1, y0, y1, adj, xa, xb;
 int *t, *b;
 int th;
 {
-	int w, h, x, ya, yb, us, vs, u, c;
-	char *d;
+	int w, h;
 
 	if (x1 <= x0 || y1 <= y0)
 		return;
@@ -226,26 +257,22 @@ int th;
 		return;
 	w = sprw[n];
 	h = sprh[n];
-	d = sprdat + sproff[n];
-	us = (w << 8) / (x1 - x0);
-	vs = (h << 8) / (y1 - y0);
-	u = (xa - x0) * us;
-	for (x = xa; x <= xb; x++, u += us) {
-		ya = t ? t[x] : 0;
-		yb = t ? b[x] : vh - 1;
-		if (ya < y0)
-			ya = y0;
-		if (yb > y1 - 1)
-			yb = y1 - 1;
-		if (ya > yb)
-			continue;
-		c = (unsigned)u >> 8;
-		if (c >= w)
-			c = w - 1;
-		if (sprcol(scr + COL(x) + ya, d + c * h, (ya - y0) * vs, vs,
-		    yb - ya + 1, adj) && x == hw && th >= 0)
-			aimth = th;
-	}
+	spd = sprdat + sproff[n];
+	sph = h;
+	spw = w;
+	spus = (w << 8) / (x1 - x0);
+	spvs = (h << 8) / (y1 - y0);
+	spu = (xa - x0) * spus;
+	spxa = xa;
+	spxb = xb;
+	spy1 = y1;
+	spt = t;
+	spb = b;
+	spy0 = y0;		/* t 0 (the tool): y0 >= 0, y1 <= vh */
+	spadj = adj;
+	sprrun();
+	if (sphit && th >= 0)
+		aimth = th;
 }
 
 /* the picture a thing shows now */
