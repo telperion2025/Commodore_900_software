@@ -222,7 +222,11 @@ typedef struct bit_block
 
 typedef struct user_blk
 {
+#ifdef C900CC
+	WORD	(*ub_code)();	/* [C900] the PPDUBLK below is this one */
+#else
 	LONG	ub_code;
+#endif
 	LONG	ub_parm;
 } USERBLK;
 
@@ -328,12 +332,19 @@ typedef FILLPAT FAR * LPFILL;
  
 typedef WORD (*USERFUNC)();
 
+#ifdef C900CC
+/* [C900] Coherent cc has one name space for all structure members, so
+ * ub_code and ub_parm cannot be in two structures at different places;
+ * the AES calls ub_code directly, so a USERBLK is all that is needed */
+typedef USERBLK PPDUBLK;
+#else
 typedef struct ppd_userblk
 {
 	LPVOID		ub_reserved[2];
 	USERFUNC	ub_code;
 	LONG		ub_parm;
 } PPDUBLK;
+#endif
 
 
 typedef PPDUBLK FAR * LPPBLK;

@@ -341,8 +341,7 @@ x_mul_div(m1, m2, d1)
 }
 
 /* make an object a user-drawn one. The AES calls ub_code with the
- * PARMBLK's address and reads code and parm from ob_spec, so ob_spec
- * points at the PPDUBLK's ub_code (ub_parm follows it). */
+ * PARMBLK's address; a PPDUBLK is a USERBLK here (obdefs.h). */
 	VOID
 ppd_userdef(tree, nobj, ub)
 	LPTREE		tree;
@@ -350,7 +349,7 @@ ppd_userdef(tree, nobj, ub)
 	LPPBLK		ub;
 {
 	tree[nobj].ob_type = (tree[nobj].ob_type & 0xFF00) | G_USERDEF;
-	tree[nobj].ob_spec = (LPVOID)&ub->ub_code;
+	tree[nobj].ob_spec = (LPVOID)ub;
 }
 
 /* the PC Desktop's take-overs of the keyboard, screen and DOS while it

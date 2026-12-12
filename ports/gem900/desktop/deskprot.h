@@ -211,7 +211,7 @@ VOID win_ocalc();
 VOID win_icalc();
 VOID win_blt();
 /*VOID win_slide(WORD wh, WORD sl_value); // DESKTOP v1.2 has 2 sliders... */
-VOID win_slide(WORD wh, WORD sl_value, WORD vertical);
+VOID win_slide();
 VOID win_arrow();
 VOID win_srtall();
 VOID win_bdall();
