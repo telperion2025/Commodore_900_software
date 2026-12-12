@@ -15,7 +15,7 @@
 /	n passes of two pixel pairs (n = view width / 4).
 /	  s: scr_ + row (logical pixel (x, row) is at s + x * 80)
 /	  o: four output rows at pitch 128 (64 bytes each, word aligned)
-/	Each pixel pair (a, b) makes k = a * 256 + b, and comb_[r][k] (four
+/	Each pixel pair (a, b) makes k = a * 256 + b, and comb_[k + 17 * r] (four
 /	4113-byte tables, crplat.c) is the dithered output byte for row r.
 /	Two pairs per pass, one word store per output row. Most passes
 /	repeat the last one's pairs (a floor row, a wall's flat shade), so
@@ -78,17 +78,17 @@ D1:
 	jr	eq, D2A
 	ld	r10, r8
 	ldb	rh0, comb_(r8)
-	ldb	rh1, comb_+4113(r8)
-	ldb	rh6, comb_+8226(r8)
-	ldb	rh7, comb_+12339(r8)
+	ldb	rh1, comb_+17(r8)
+	ldb	rh6, comb_+34(r8)
+	ldb	rh7, comb_+51(r8)
 D2A:
 	cp	r4, r5
 	jr	eq, D2B
 	ld	r5, r4
 	ldb	rl0, comb_(r4)
-	ldb	rl1, comb_+4113(r4)
-	ldb	rl6, comb_+8226(r4)
-	ldb	rl7, comb_+12339(r4)
+	ldb	rl1, comb_+17(r4)
+	ldb	rl6, comb_+34(r4)
+	ldb	rl7, comb_+51(r4)
 D2B:
 	ld	rr12(0), r0
 	ld	rr12(128), r1
@@ -103,17 +103,17 @@ D2B:
 	jr	eq, D3A
 	ld	r10, r8
 	ldb	rh0, comb_(r8)
-	ldb	rh1, comb_+4113(r8)
-	ldb	rh6, comb_+8226(r8)
-	ldb	rh7, comb_+12339(r8)
+	ldb	rh1, comb_+17(r8)
+	ldb	rh6, comb_+34(r8)
+	ldb	rh7, comb_+51(r8)
 D3A:
 	cp	r4, r5
 	jr	eq, D3B
 	ld	r5, r4
 	ldb	rl0, comb_(r4)
-	ldb	rl1, comb_+4113(r4)
-	ldb	rl6, comb_+8226(r4)
-	ldb	rl7, comb_+12339(r4)
+	ldb	rl1, comb_+17(r4)
+	ldb	rl6, comb_+34(r4)
+	ldb	rl7, comb_+51(r4)
 D3B:
 	ld	rr12(512), r0
 	ld	rr12(640), r1
@@ -142,17 +142,17 @@ L1:
 	jr	eq, L2
 	ld	r10, r8
 	ldb	rh0, comb_(r8)
-	ldb	rh1, comb_+4113(r8)
-	ldb	rh6, comb_+8226(r8)
-	ldb	rh7, comb_+12339(r8)
+	ldb	rh1, comb_+17(r8)
+	ldb	rh6, comb_+34(r8)
+	ldb	rh7, comb_+51(r8)
 L2:
 	cp	r4, r5
 	jr	eq, L3
 	ld	r5, r4
 	ldb	rl0, comb_(r4)
-	ldb	rl1, comb_+4113(r4)
-	ldb	rl6, comb_+8226(r4)
-	ldb	rl7, comb_+12339(r4)
+	ldb	rl1, comb_+17(r4)
+	ldb	rl6, comb_+34(r4)
+	ldb	rl7, comb_+51(r4)
 L3:
 	ld	(rr12), r0
 	ld	rr12(128), r1

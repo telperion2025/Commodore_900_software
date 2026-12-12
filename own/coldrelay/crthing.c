@@ -18,7 +18,7 @@
 #include "crspr.h"
 
 #define MAXTH   32
-#define MAXSNAP 12
+#define MAXSNAP 8
 #define MAXSECT 64
 
 /* kinds: the two machines, then the pickups */

@@ -27,7 +27,7 @@
 #define FB_BASE 0x3E0000L
 #define MEMDEV  "/dev/mem"
 #endif
-#define BAND    32              /* output rows per write */
+#define BAND    16              /* output rows per write (and the status strip's buffer) */
 
 int open();
 int read();
@@ -69,7 +69,11 @@ static struct sgttyb sgsave;
    the big-endian Z8000; the table is built through the same read, so
    the host preview gets its own byte order right) */
 #define NCOMB   (16 * 256 + 17)
-char comb[4][NCOMB];            /* global: crblit.s indexes it */
+/* the four row tables share one array: a pair's low byte is 0..16, so
+   table r at offset 17 * r fills bytes 17r..17r+16 of every 256 and
+   none overlaps (crblit.s indexes comb_ + 17 * r) */
+char comb[NCOMB + 3 * 17];
+#define COMB(r) (comb + 17 * (r))
 static int bandw[BAND * FB_PITCH / 2];   /* word aligned for dline */
 #define BANDP(y) ((char *)bandw + (y) * FB_PITCH)
 
@@ -110,7 +114,7 @@ int raw;
 			for (b = 0; b < NSHADE; b++) {
 				((char *)&pair)[0] = a;
 				((char *)&pair)[1] = b;
-				comb[r][pair] = (nib(a, r) << 4) | nib(b, r);
+				COMB(r)[pair] = (nib(a, r) << 4) | nib(b, r);
 			}
 	memfd = open(MEMDEV, 2);
 	if (memfd < 0) {
@@ -169,10 +173,10 @@ plblit()
 
 	ox = (1024 - vw * CELL) / 16;           /* view's left byte */
 	top = OUT_CY - vh * CELL / 2;           /* view's top row */
-	c0 = comb[0];
-	c1 = comb[1];
-	c2 = comb[2];
-	c3 = comb[3];
+	c0 = COMB(0);
+	c1 = COMB(1);
+	c2 = COMB(2);
+	c3 = COMB(3);
 #ifndef HOST
 	if (plmode == 5) {              /* the game's mode: one call */
 		dframe(scr, fbp + (unsigned)top * FB_PITCH + ox, vw / 4, vh);
@@ -257,7 +261,6 @@ plclr()
 #define HUDY    496
 #define HUDX    8                       /* first byte */
 extern char fontch[], fontgl[];
-static int hudw[14 * FB_PITCH / 2];
 
 void
 plhud(t)
@@ -266,7 +269,7 @@ char *t;
 	char *b, *g, *q;
 	int i, r, c, bit, x, px;
 
-	b = (char *)hudw;
+	b = BANDP(0);
 	for (i = 0; i < 14 * FB_PITCH; i++)
 		b[i] = 0;
 	x = HUDX * 8;
