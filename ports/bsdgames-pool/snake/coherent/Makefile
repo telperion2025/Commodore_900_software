@@ -6,11 +6,11 @@ all: snake snscore
 	echo snake ready
 
 snake: snake.c pathnames.h
-	cc -f -O snake.c -lc900 -lm
+	cc -i -f -O snake.c -lc900 -lm
 	mv l.out snake
 
 snscore: snscore.c pathnames.h
-	cc -O snscore.c -lc900
+	cc -i -O snscore.c -lc900
 	mv l.out snscore
 
 install: snake snscore

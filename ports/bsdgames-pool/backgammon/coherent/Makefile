@@ -14,11 +14,11 @@ all: backgammon teachgammon
 	echo backgammon ready
 
 backgammon: $(BGOBJS) $(COMMON)
-	cc $(BGOBJS) $(COMMON) -lc900
+	cc -i $(BGOBJS) $(COMMON) -lc900
 	mv l.out backgammon
 
 teachgammon: $(TTOBJS) $(COMMON)
-	cc $(TTOBJS) $(COMMON) -lc900
+	cc -i $(TTOBJS) $(COMMON) -lc900
 	mv l.out teachgammon
 
 $(COMMON) $(BGOBJS): back.h

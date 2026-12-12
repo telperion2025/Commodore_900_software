@@ -5,7 +5,7 @@ OBJS=	cards.o execute.o getinp.o houses.o jail.o misc.o monop.o \
 	morg.o print.o prop.o rent.o roll.o spec.o trade.o
 
 monop: $(OBJS)
-	cc $(OBJS) -lc900
+	cc -i $(OBJS) -lc900
 	mv l.out monop
 
 $(OBJS): monop.h deck.h

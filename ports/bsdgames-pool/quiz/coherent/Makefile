@@ -2,7 +2,7 @@
 # Needs libc900 (`make install` in ../kit first). cc has no -o.
 
 quiz: quiz.c rxp.c quiz.h pathnames.h
-	cc -O quiz.c rxp.c -lc900
+	cc -i -O quiz.c rxp.c -lc900
 	mv l.out quiz
 
 install: quiz

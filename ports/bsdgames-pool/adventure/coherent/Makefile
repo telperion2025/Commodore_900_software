@@ -10,11 +10,11 @@ all: adventure advent.dat
 	echo adventure ready
 
 adventure: $(OBJS)
-	cc $(OBJS) -lc900
+	cc -i $(OBJS) -lc900
 	mv l.out adventure
 
 setup: setup.c crc.c hdr.h
-	cc -O setup.c crc.c -lc900
+	cc -i -O setup.c crc.c -lc900
 	mv l.out setup
 
 advent.dat: glorkz setup

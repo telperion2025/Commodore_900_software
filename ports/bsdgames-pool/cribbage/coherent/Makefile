@@ -4,7 +4,7 @@
 OBJS=	cards.o crib.o extern.o instr.o io.o score.o support.o
 
 cribbage: $(OBJS)
-	cc $(OBJS) -lc900
+	cc -i $(OBJS) -lc900
 	mv l.out cribbage
 
 $(OBJS): cribbage.h cribcur.h deck.h pathnames.h

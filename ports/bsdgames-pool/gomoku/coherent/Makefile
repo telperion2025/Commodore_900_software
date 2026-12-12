@@ -4,7 +4,7 @@
 OBJS=	bdinit.o bdisp.o main.o makemove.o pickmove.o stoc.o
 
 gomoku: $(OBJS)
-	cc $(OBJS) -lc900
+	cc -i $(OBJS) -lc900
 	mv l.out gomoku
 
 $(OBJS): gomoku.h

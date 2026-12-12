@@ -7,7 +7,7 @@ OBJS=	endgame.o extern.o getguess.o getword.o main.o playgame.o \
 	prdata.o prman.o prword.o setup.o
 
 hangman: $(OBJS)
-	cc $(OBJS) -lc900
+	cc -i $(OBJS) -lc900
 	mv l.out hangman
 
 $(OBJS): hangman.h pathnames.h

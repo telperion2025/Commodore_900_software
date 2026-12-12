@@ -66,8 +66,20 @@ blocks (about 5 MB) and has about 3 MB free, while all 18 source trees
 take 2.7 MB. Build a few games at a time and delete each tree once it is
 installed (`sh mkall -c GAME...` does that, keeping only the logs).
 
+Memory: a Coherent program on the Z8001 gets one 64K segment for its
+code. Without a flag its initialised data shares that segment too, and a
+program whose code plus data passes 64K exits at once (status 211) or
+starts and prints nothing. Every game links with `cc -i`, which gives
+the data a 64K segment of its own (`-n` does the same). Code over 64K
+still does not run (CI probe rounds 7 to 9). Single arrays over 32K do not
+link, so big tables come from `malloc`, which hands out blocks in other
+segments. libc900's compat routines are one small object per group of
+functions, so a game links only what it calls.
+
 Notes:
 - `cc` has no `-o`: the Makefiles do `mv l.out GAME`.
+- sail is two programs: `sail` (the player, and `sail -s` for the log)
+  starts `/usr/games/saildriver` for each game.
 - Games that compute in floating point (trek, snake, battlestar, sail,
   phantasia) link with `cc -f ... -lm`.
 - adventure and phantasia build their data files inside Coherent in a

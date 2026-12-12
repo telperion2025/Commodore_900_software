@@ -16,11 +16,11 @@ all: sail saildriver
 	size sail saildriver
 
 sail: $(COMMON) $(PLOBJS)
-	cc -f $(COMMON) $(PLOBJS) -lc900 -lm
+	cc -i -f $(COMMON) $(PLOBJS) -lc900 -lm
 	mv l.out sail
 
 saildriver: $(COMMON) $(DROBJS)
-	cc -f $(COMMON) $(DROBJS) -lc900 -lm
+	cc -i -f $(COMMON) $(DROBJS) -lc900 -lm
 	mv l.out saildriver
 
 $(OBJS): externs.h machdep.h pathnames.h

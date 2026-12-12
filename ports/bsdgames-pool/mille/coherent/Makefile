@@ -5,7 +5,7 @@ OBJS=	comp.o end.o extern.o init.o mille.o misc.o move.o print.o \
 	roll.o save.o types.o varpush.o
 
 mille: $(OBJS)
-	cc $(OBJS) -lc900
+	cc -i $(OBJS) -lc900
 	mv l.out mille
 
 $(OBJS): mille.h

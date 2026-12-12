@@ -3,7 +3,7 @@
 # cc has no -o: the program comes out as l.out.
 
 fish: fish.c pathnames.h
-	cc -O fish.c -lc900
+	cc -i -O fish.c -lc900
 	mv l.out fish
 
 install: fish

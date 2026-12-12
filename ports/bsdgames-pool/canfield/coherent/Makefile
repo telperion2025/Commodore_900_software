@@ -5,11 +5,11 @@ all: canfield cfscores
 	echo canfield ready
 
 canfield: canfield.c pathnames.h
-	cc -O canfield.c -lc900
+	cc -i -O canfield.c -lc900
 	mv l.out canfield
 
 cfscores: cfscores.c pathnames.h
-	cc -O cfscores.c -lc900
+	cc -i -O cfscores.c -lc900
 	mv l.out cfscores
 
 install: canfield cfscores

@@ -5,7 +5,7 @@ OBJS=	extern.o flush_in.o init_field.o main.o make_level.o move.o \
 	move_robs.o play_level.o query.o rnd_pos.o score.o
 
 robots: $(OBJS)
-	cc $(OBJS) -lc900
+	cc -i $(OBJS) -lc900
 	mv l.out robots
 
 $(OBJS): robots.h pathnames.h

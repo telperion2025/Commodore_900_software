@@ -12,7 +12,7 @@ OBJS=	abandon.o attack.o autover.o capture.o cgetc.o check_out.o \
 	torped.o utility.o visual.o warp.o win.o
 
 trek: $(OBJS)
-	cc -f $(OBJS) -lc900 -lm
+	cc -i -f $(OBJS) -lc900 -lm
 	mv l.out trek
 
 $(OBJS): trek.h getpar.h

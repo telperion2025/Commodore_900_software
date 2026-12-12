@@ -8,7 +8,7 @@ OBJS=	battlestar.o command1.o command2.o command3.o command4.o \
 	parse.o room.o save.o words.o
 
 battlestar: $(OBJS)
-	cc -f $(OBJS) -lc900 -lm
+	cc -i -f $(OBJS) -lc900 -lm
 	mv l.out battlestar
 
 $(OBJS): externs.h

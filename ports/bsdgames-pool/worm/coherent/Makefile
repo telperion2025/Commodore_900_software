@@ -2,7 +2,7 @@
 # Needs libc900 (`make install` in ../kit first). cc has no -o.
 
 worm: worm.c
-	cc -O worm.c -lc900
+	cc -i -O worm.c -lc900
 	mv l.out worm
 
 install: worm

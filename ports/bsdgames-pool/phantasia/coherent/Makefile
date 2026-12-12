@@ -11,11 +11,11 @@ all: phantasia setup characs
 	echo phantasia ready
 
 phantasia: $(OBJS)
-	cc -f $(OBJS) -lc900 -lm
+	cc -i -f $(OBJS) -lc900 -lm
 	mv l.out phantasia
 
 setup: setup.o phantglobs.o
-	cc -f setup.o phantglobs.o -lc900 -lm
+	cc -i -f setup.o phantglobs.o -lc900 -lm
 	mv l.out setup
 
 characs: setup monsters.asc
