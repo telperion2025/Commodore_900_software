@@ -1,10 +1,13 @@
 : check - compile and run the pas900 battery inside Coherent: sh check
 : results go to pcheck.log, one ok or FAIL line per program
+: a test program must not share a name with a command this script runs,
+: such as echo, test, cmp, cat or rm: the shell finds ./NAME first
 L=pcheck.log
 echo "== pas900 in-Coherent check" >$L
 ls -l /usr/bin/pc /usr/lib/libpas.a >>$L
 for t in `cat tests.list`
 do
+	echo $t
 	if pc $t.pas >$t.cc 2>&1
 	then
 		if test -f $t.in
