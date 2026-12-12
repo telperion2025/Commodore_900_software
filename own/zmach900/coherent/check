@@ -1,0 +1,25 @@
+: check - run the zm900 test stories inside Coherent: sh check
+: results go to zmcheck.log, one ok or FAIL line per test
+L=zmcheck.log
+echo "== zm900 in-Coherent check" >$L
+ls -l zm >>$L
+echo x | ./zm -d czech.z3 >czech3.out 2>&1
+if grep 'Failed: 0,' czech3.out >/dev/null
+then echo "ok czech v3" >>$L
+else echo "FAIL czech v3" >>$L
+fi
+grep 'Passed:' czech3.out >>$L
+echo x | ./zm -d czech.z5 >czech5.out 2>&1
+if grep 'Failed: 0,' czech5.out >/dev/null
+then echo "ok czech v5" >>$L
+else echo "FAIL czech v5" >>$L
+fi
+grep 'Passed:' czech5.out >>$L
+echo all | ./zm -d -s 42 praxix.z5 >praxix.out 2>&1
+if grep 'All tests passed' praxix.out >/dev/null
+then echo "ok praxix" >>$L
+else echo "FAIL praxix" >>$L
+fi
+grep 'tests failed' praxix.out >>$L
+echo "== end" >>$L
+rm -f *.o *.out
