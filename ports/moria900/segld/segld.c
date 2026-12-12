@@ -313,6 +313,8 @@ struct mod *m;
 			s = lookup(e);
 			if (s == NULL)
 				s = enter(e, -1L);
+			if (a < 0)	/* cc sign-extends sizes of 32-64 KB */
+				a &= 0xFFFFL;
 			if (a > s->csize)
 				s->csize = a;
 			m->local[i] = s;
