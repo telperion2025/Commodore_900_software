@@ -15,6 +15,9 @@
  */
 #include <stdio.h>
 #include "cr.h"
+#ifdef HOST
+#include <string.h>
+#endif
 
 int scrbuf[VW * VH / 2];
 char *scr = (char *)scrbuf;
@@ -103,6 +106,13 @@ wdbg()
 }
 char *wtab, *wtabc, *wtabf;
 void wcol();
+/* the flats the view starts from: rinit copies pfcol (rows above the
+   horizon from the player's sector's ceiling table pfc, below from its
+   floor table pff) into every column, and wcol skips a ceiling or
+   floor fill that would write the same shades */
+char *pfc, *pff;
+int pfcol[VH / 2];
+static int pfsz = -1;
 
 /*
  * Column fills. On the C900 these are Z8000 assembly in crblit.s
@@ -300,10 +310,16 @@ wcol()
 			cy = (int)(wyc >> 8);
 			fy = (int)(wyf >> 8);
 			/* ceiling and floor of this sector */
-			if (cy > yt)
-				tfill(x, yt, (cy <= yb ? cy : yb + 1) - 1, wtabc);
-			if (fy < yb)
-				tfill(x, (fy >= yt ? fy : yt - 1) + 1, yb, wtabf);
+			if (cy > yt) {
+				k = (cy <= yb ? cy : yb + 1) - 1;
+				if (wtabc != pfc || k >= hh)
+					tfill(x, yt, k, wtabc);
+			}
+			if (fy < yb) {
+				k = (fy >= yt ? fy : yt - 1) + 1;
+				if (wtabf != pff || k < hh)
+					tfill(x, k, yb, wtabf);
+			}
 			if (cy < yt)
 				cy = yt;
 			if (fy > yb)
@@ -512,6 +528,7 @@ rinit()
 	for (x = 0; x < vw; x++) {
 		ytop[x] = 0;
 		ybot[x] = vh - 1;
+		memcpy(scr + COL(x), (char *)pfcol, vh);
 	}
 }
 
@@ -553,6 +570,14 @@ render()
 {
 	int x;
 
+	rowtabs(ps);
+	if (wtabc != pfc || wtabf != pff || vsz != pfsz) {
+		pfc = wtabc;
+		pff = wtabf;
+		pfsz = vsz;
+		for (x = 0; x < vh; x++)
+			((char *)pfcol)[x] = x < hh ? pfc[x] : pff[x];
+	}
 	rinit();
 	if (++fno == 0) {               /* wrapped: no stale matches */
 		for (x = 0; x < MAXVERT; x++)

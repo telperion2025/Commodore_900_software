@@ -223,6 +223,19 @@ WF3:
 	jr	eq, WF4
 	or	r0, $8
 WF4:
+/	bits 4 and 5: the ceiling or floor table is the one rinit_ laid
+/	down (pfc_, pff_ above and below the horizon), so a fill on its
+/	side of the horizon would change nothing
+	ldl	rr2, wtabc_
+	cpl	rr2, pfc_
+	jr	ne, WF5
+	or	r0, $16
+WF5:
+	ldl	rr2, wtabf_
+	cpl	rr2, pff_
+	jr	ne, WF6
+	or	r0, $32
+WF6:
 	ld	wcf_, r0
 	ld	r1, r13
 	sla	r1, $4
@@ -259,6 +272,11 @@ C1:
 	ld	r5, r7
 C1A:
 	dec	r5, $1
+	bit	wcf_, $4
+	jr	eq, C1B
+	cp	r5, hh_
+	jr	lt, C2
+C1B:
 	ldl	rr0, wtabc_
 	ldl	wtab_, rr0
 	calr	FILLT
@@ -274,6 +292,11 @@ C2:
 C2A:
 	inc	r4, $1
 	ld	r5, r8
+	bit	wcf_, $5
+	jr	eq, C2B
+	cp	r4, hh_
+	jr	ge, C3
+C2B:
 	ldl	rr0, wtabf_
 	ldl	wtab_, rr0
 	calr	FILLT
@@ -469,7 +492,7 @@ CNEXT:
 	addl	rr0, wizs_
 	ldl	wiz_, rr0
 	ld	r2, wcf_
-	test	r2
+	and	r2, $15
 	jr	eq, CN4
 	bit	r2, $0
 	jr	eq, CN1
@@ -620,21 +643,35 @@ LD2:
 	ldl	rr0, rr2
 	ret	un
 
-/	rinit(): every column's window open, rows 0..vh-1.
+/	rinit(): every column's window open, rows 0..vh-1, and every
+/	column starts as the flats template pfcol_ (vh bytes, one block
+/	move of vh / 2 words a column).
+/	  r9 columns left, r8 column * 2, rr6 column base, r0 vh - 1,
+/	  r10 vh / 2
 	.globl	rinit_
 rinit_:
-	ld	r0, vw_
-	ldl	rr2, $ytop_
-	ldl	rr4, $ybot_
-	ld	r1, vh_
-	dec	r1, $1
-RI1:
-	clr	(rr2)
-	ld	(rr4), r1
-	inc	r3, $2
-	inc	r5, $2
+	dec	r15, $10
+	ldm	(rr14), r6, $5
+	ld	r9, vw_
+	clr	r8
+	ldl	rr6, scr_
+	ld	r0, vh_
+	ld	r10, r0
+	sra	r10, $1
 	dec	r0, $1
+RI1:
+	clr	ytop_(r8)
+	ld	ybot_(r8), r0
+	ldl	rr2, rr6
+	ldl	rr4, $pfcol_
+	ld	r1, r10
+	ldir	(rr2), (rr4), r1
+	add	r7, $80
+	inc	r8, $2
+	dec	r9, $1
 	jr	ne, RI1
+	ldm	r6, (rr14), $5
+	inc	r15, $10
 	ret	un
 
 /	rfin(): columns still open after the walls (a visit cap hit) go
