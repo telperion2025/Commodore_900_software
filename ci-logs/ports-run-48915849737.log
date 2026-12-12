@@ -1,0 +1,508 @@
+== ports/bsdgames-pool/wump/coherent/wump.c
+gate result: 0
+== kit
+krcheck: 2 file(s), 0 error(s), 0 warning(s)
+krcheck: 1 file(s), 0 error(s), 0 warning(s)
+== adventure
+save.c:51:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:52:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:53:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:54:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:55:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:56:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:57:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:58:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:59:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:60:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:61:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:62:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:63:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:64:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:65:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:66:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:67:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:68:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:69:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:70:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:71:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:72:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:73:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:74:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:75:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:76:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:77:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:78:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:79:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:80:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:81:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:82:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:83:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:84:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:85:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:86:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:87:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:88:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:89:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:90:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:91:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:92:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:93:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:94:3: warning: initialization of ‘char *’ from incompatible pointer type ‘struct travlist **’ [-Wincompatible-pointer-types]
+save.c:95:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:96:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:99:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:100:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:101:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:102:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:103:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:104:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:105:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:106:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:107:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:108:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:109:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:110:3: warning: initialization of ‘char *’ from incompatible pointer type ‘int *’ [-Wincompatible-pointer-types]
+save.c:140:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:167:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+init.c:50: warning: constant 0100000 does not fit a 16-bit int (add L)
+krcheck: 9 file(s), 0 error(s), 61 warning(s)
+krcheck: 2 file(s), 0 error(s), 0 warning(s)
+== atc
+input.c:374:8: warning: passing argument 1 of ‘bcopy’ from incompatible pointer type [-Wincompatible-pointer-types]
+input.c:374:12: warning: passing argument 2 of ‘bcopy’ from incompatible pointer type [-Wincompatible-pointer-types]
+log.c:195:12: warning: passing argument 1 of ‘bcopy’ from incompatible pointer type [-Wincompatible-pointer-types]
+log.c:196:7: warning: passing argument 2 of ‘bcopy’ from incompatible pointer type [-Wincompatible-pointer-types]
+log.c:198:12: warning: passing argument 1 of ‘bcopy’ from incompatible pointer type [-Wincompatible-pointer-types]
+log.c:198:24: warning: passing argument 2 of ‘bcopy’ from incompatible pointer type [-Wincompatible-pointer-types]
+log.c:206:10: warning: passing argument 1 of ‘bcopy’ from incompatible pointer type [-Wincompatible-pointer-types]
+log.c:206:22: warning: passing argument 2 of ‘bcopy’ from incompatible pointer type [-Wincompatible-pointer-types]
+log.c:217:10: warning: passing argument 1 of ‘qsort’ from incompatible pointer type [-Wincompatible-pointer-types]
+update.c:303:8: warning: passing argument 1 of ‘bzero’ from incompatible pointer type [-Wincompatible-pointer-types]
+update.c:358:8: warning: passing argument 1 of ‘bcopy’ from incompatible pointer type [-Wincompatible-pointer-types]
+update.c:358:12: warning: passing argument 2 of ‘bcopy’ from incompatible pointer type [-Wincompatible-pointer-types]
+krcheck: 9 file(s), 0 error(s), 12 warning(s)
+== backgammon
+main.c:452:17: warning: ‘*’ in boolean context, suggest ‘&&’ instead [-Wint-in-bool-context]
+save.c:117:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:118:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:119:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:120:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:121:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:122:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:123:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:124:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:125:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:126:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:127:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:149:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:150:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:151:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:152:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:153:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:154:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:155:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:156:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:157:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:158:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:159:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+subs.c:432: warning: (void) cast (cc1 "no match" on pointer-valued calls: drop it)
+krcheck: 15 file(s), 0 error(s), 24 warning(s)
+save.c:117:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:118:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:119:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:120:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:121:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:122:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:123:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:124:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:125:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:126:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:127:15: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:149:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:150:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:151:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:152:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:153:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:154:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:155:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:156:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:157:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:158:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:159:14: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+subs.c:432: warning: (void) cast (cc1 "no match" on pointer-valued calls: drop it)
+krcheck: 15 file(s), 0 error(s), 23 warning(s)
+== battlestar
+/home/runner/work/Commodore_900_software/Commodore_900_software/ports/bsdgames-pool/coherent-kit/sysroot/include/stdio.h:20:14: warning: returning ‘char *’ from a function with incompatible return type ‘struct wlist *’ [-Wincompatible-pointer-types]
+save.c:55:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:56:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:57:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:58:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:61:20: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:62:20: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:64:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:65:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:67:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:68:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:69:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:70:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:71:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:72:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:73:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:74:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:75:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:76:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:77:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:78:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:79:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:80:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:81:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:82:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:83:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:84:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:85:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:86:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:87:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:88:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:90:12: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:116:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:117:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:118:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:120:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:122:21: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:123:21: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:125:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:126:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:128:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:129:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:130:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:131:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:132:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:133:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:134:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:135:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:136:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:137:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:138:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:139:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:140:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:141:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:142:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:143:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:144:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:145:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:146:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:147:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:148:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:149:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+save.c:150:9: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+krcheck: 22 file(s), 0 error(s), 63 warning(s)
+== canfield
+krcheck: 2 file(s), 0 error(s), 0 warning(s)
+== cribbage
+score.c:50: warning: constant 271827 does not fit a 16-bit int (add L)
+score.c:50: warning: constant 278883 does not fit a 16-bit int (add L)
+score.c:50: warning: constant 332319 does not fit a 16-bit int (add L)
+score.c:50: warning: constant 347769 does not fit a 16-bit int (add L)
+score.c:50: warning: constant 261129 does not fit a 16-bit int (add L)
+score.c:50: warning: constant 250653 does not fit a 16-bit int (add L)
+score.c:50: warning: constant 253203 does not fit a 16-bit int (add L)
+score.c:50: warning: constant 248259 does not fit a 16-bit int (add L)
+score.c:51: warning: constant 243435 does not fit a 16-bit int (add L)
+score.c:51: warning: constant 256275 does not fit a 16-bit int (add L)
+score.c:51: warning: constant 237435 does not fit a 16-bit int (add L)
+score.c:51: warning: constant 231051 does not fit a 16-bit int (add L)
+score.c:51: warning: constant 412815 does not fit a 16-bit int (add L)
+score.c:51: warning: constant 295707 does not fit a 16-bit int (add L)
+score.c:51: warning: constant 349497 does not fit a 16-bit int (add L)
+score.c:52: warning: constant 267519 does not fit a 16-bit int (add L)
+score.c:52: warning: constant 262521 does not fit a 16-bit int (add L)
+score.c:52: warning: constant 259695 does not fit a 16-bit int (add L)
+score.c:52: warning: constant 254019 does not fit a 16-bit int (add L)
+score.c:52: warning: constant 250047 does not fit a 16-bit int (add L)
+score.c:52: warning: constant 262887 does not fit a 16-bit int (add L)
+score.c:52: warning: constant 244047 does not fit a 16-bit int (add L)
+score.c:52: warning: constant 237663 does not fit a 16-bit int (add L)
+score.c:53: warning: constant 333987 does not fit a 16-bit int (add L)
+score.c:53: warning: constant 388629 does not fit a 16-bit int (add L)
+score.c:53: warning: constant 262017 does not fit a 16-bit int (add L)
+score.c:53: warning: constant 266787 does not fit a 16-bit int (add L)
+score.c:53: warning: constant 262971 does not fit a 16-bit int (add L)
+score.c:53: warning: constant 252729 does not fit a 16-bit int (add L)
+score.c:53: warning: constant 254475 does not fit a 16-bit int (add L)
+score.c:54: warning: constant 267315 does not fit a 16-bit int (add L)
+score.c:54: warning: constant 248475 does not fit a 16-bit int (add L)
+score.c:54: warning: constant 242091 does not fit a 16-bit int (add L)
+score.c:54: warning: constant 422097 does not fit a 16-bit int (add L)
+score.c:54: warning: constant 302787 does not fit a 16-bit int (add L)
+score.c:55: warning: constant 256437 does not fit a 16-bit int (add L)
+score.c:55: warning: constant 263751 does not fit a 16-bit int (add L)
+score.c:55: warning: constant 257883 does not fit a 16-bit int (add L)
+score.c:55: warning: constant 254271 does not fit a 16-bit int (add L)
+score.c:55: warning: constant 267111 does not fit a 16-bit int (add L)
+score.c:55: warning: constant 248271 does not fit a 16-bit int (add L)
+score.c:55: warning: constant 241887 does not fit a 16-bit int (add L)
+score.c:56: warning: constant 427677 does not fit a 16-bit int (add L)
+score.c:56: warning: constant 387837 does not fit a 16-bit int (add L)
+score.c:56: warning: constant 349173 does not fit a 16-bit int (add L)
+score.c:56: warning: constant 347985 does not fit a 16-bit int (add L)
+score.c:56: warning: constant 423861 does not fit a 16-bit int (add L)
+score.c:56: warning: constant 436701 does not fit a 16-bit int (add L)
+score.c:57: warning: constant 417861 does not fit a 16-bit int (add L)
+score.c:57: warning: constant 411477 does not fit a 16-bit int (add L)
+score.c:57: warning: constant 336387 does not fit a 16-bit int (add L)
+score.c:58: warning: constant 298851 does not fit a 16-bit int (add L)
+score.c:58: warning: constant 338667 does not fit a 16-bit int (add L)
+score.c:58: warning: constant 236487 does not fit a 16-bit int (add L)
+score.c:58: warning: constant 249327 does not fit a 16-bit int (add L)
+score.c:58: warning: constant 230487 does not fit a 16-bit int (add L)
+score.c:58: warning: constant 224103 does not fit a 16-bit int (add L)
+score.c:59: warning: constant 408483 does not fit a 16-bit int (add L)
+score.c:59: warning: constant 266691 does not fit a 16-bit int (add L)
+score.c:59: warning: constant 229803 does not fit a 16-bit int (add L)
+score.c:59: warning: constant 246195 does not fit a 16-bit int (add L)
+score.c:59: warning: constant 227355 does not fit a 16-bit int (add L)
+score.c:60: warning: constant 220971 does not fit a 16-bit int (add L)
+score.c:61: warning: constant 300675 does not fit a 16-bit int (add L)
+score.c:61: warning: constant 263787 does not fit a 16-bit int (add L)
+score.c:61: warning: constant 241695 does not fit a 16-bit int (add L)
+score.c:61: warning: constant 226407 does not fit a 16-bit int (add L)
+score.c:61: warning: constant 220023 does not fit a 16-bit int (add L)
+score.c:62: warning: constant 295635 does not fit a 16-bit int (add L)
+score.c:62: warning: constant 273543 does not fit a 16-bit int (add L)
+score.c:62: warning: constant 219771 does not fit a 16-bit int (add L)
+score.c:62: warning: constant 216939 does not fit a 16-bit int (add L)
+score.c:64: warning: constant 306519 does not fit a 16-bit int (add L)
+score.c:64: warning: constant 252747 does not fit a 16-bit int (add L)
+score.c:64: warning: constant 211431 does not fit a 16-bit int (add L)
+score.c:65: warning: constant 304287 does not fit a 16-bit int (add L)
+score.c:65: warning: constant 262971 does not fit a 16-bit int (add L)
+score.c:67: warning: constant 244131 does not fit a 16-bit int (add L)
+score.c:72: warning: constant 325272 does not fit a 16-bit int (add L)
+score.c:72: warning: constant 260772 does not fit a 16-bit int (add L)
+score.c:72: warning: constant 267828 does not fit a 16-bit int (add L)
+score.c:72: warning: constant 321264 does not fit a 16-bit int (add L)
+score.c:72: warning: constant 336714 does not fit a 16-bit int (add L)
+score.c:72: warning: constant 250074 does not fit a 16-bit int (add L)
+score.c:72: warning: constant 239598 does not fit a 16-bit int (add L)
+score.c:72: warning: constant 242148 does not fit a 16-bit int (add L)
+score.c:72: warning: constant 237204 does not fit a 16-bit int (add L)
+score.c:73: warning: constant 232380 does not fit a 16-bit int (add L)
+score.c:73: warning: constant 246348 does not fit a 16-bit int (add L)
+score.c:73: warning: constant 226380 does not fit a 16-bit int (add L)
+score.c:73: warning: constant 219996 does not fit a 16-bit int (add L)
+score.c:73: warning: constant 342528 does not fit a 16-bit int (add L)
+score.c:73: warning: constant 401760 does not fit a 16-bit int (add L)
+score.c:73: warning: constant 284652 does not fit a 16-bit int (add L)
+score.c:73: warning: constant 338442 does not fit a 16-bit int (add L)
+score.c:74: warning: constant 256464 does not fit a 16-bit int (add L)
+score.c:74: warning: constant 251466 does not fit a 16-bit int (add L)
+score.c:74: warning: constant 248640 does not fit a 16-bit int (add L)
+score.c:74: warning: constant 242964 does not fit a 16-bit int (add L)
+score.c:74: warning: constant 238992 does not fit a 16-bit int (add L)
+score.c:74: warning: constant 252960 does not fit a 16-bit int (add L)
+score.c:74: warning: constant 232992 does not fit a 16-bit int (add L)
+score.c:74: warning: constant 226608 does not fit a 16-bit int (add L)
+score.c:75: warning: constant 362280 does not fit a 16-bit int (add L)
+score.c:75: warning: constant 322932 does not fit a 16-bit int (add L)
+score.c:75: warning: constant 377574 does not fit a 16-bit int (add L)
+score.c:75: warning: constant 250962 does not fit a 16-bit int (add L)
+score.c:75: warning: constant 255732 does not fit a 16-bit int (add L)
+score.c:75: warning: constant 251916 does not fit a 16-bit int (add L)
+score.c:75: warning: constant 241674 does not fit a 16-bit int (add L)
+score.c:75: warning: constant 243420 does not fit a 16-bit int (add L)
+score.c:76: warning: constant 257388 does not fit a 16-bit int (add L)
+score.c:76: warning: constant 237420 does not fit a 16-bit int (add L)
+score.c:76: warning: constant 231036 does not fit a 16-bit int (add L)
+score.c:76: warning: constant 360768 does not fit a 16-bit int (add L)
+score.c:76: warning: constant 411042 does not fit a 16-bit int (add L)
+score.c:76: warning: constant 291732 does not fit a 16-bit int (add L)
+score.c:77: warning: constant 245382 does not fit a 16-bit int (add L)
+score.c:77: warning: constant 252696 does not fit a 16-bit int (add L)
+score.c:77: warning: constant 246828 does not fit a 16-bit int (add L)
+score.c:77: warning: constant 243216 does not fit a 16-bit int (add L)
+score.c:77: warning: constant 257184 does not fit a 16-bit int (add L)
+score.c:77: warning: constant 237216 does not fit a 16-bit int (add L)
+score.c:77: warning: constant 230832 does not fit a 16-bit int (add L)
+score.c:78: warning: constant 528768 does not fit a 16-bit int (add L)
+score.c:78: warning: constant 416622 does not fit a 16-bit int (add L)
+score.c:78: warning: constant 376782 does not fit a 16-bit int (add L)
+score.c:78: warning: constant 338118 does not fit a 16-bit int (add L)
+score.c:78: warning: constant 336930 does not fit a 16-bit int (add L)
+score.c:78: warning: constant 412806 does not fit a 16-bit int (add L)
+score.c:78: warning: constant 426774 does not fit a 16-bit int (add L)
+score.c:79: warning: constant 406806 does not fit a 16-bit int (add L)
+score.c:79: warning: constant 400422 does not fit a 16-bit int (add L)
+score.c:79: warning: constant 369864 does not fit a 16-bit int (add L)
+score.c:79: warning: constant 325332 does not fit a 16-bit int (add L)
+score.c:80: warning: constant 287796 does not fit a 16-bit int (add L)
+score.c:80: warning: constant 327612 does not fit a 16-bit int (add L)
+score.c:80: warning: constant 225432 does not fit a 16-bit int (add L)
+score.c:80: warning: constant 239400 does not fit a 16-bit int (add L)
+score.c:80: warning: constant 219432 does not fit a 16-bit int (add L)
+score.c:80: warning: constant 213048 does not fit a 16-bit int (add L)
+score.c:81: warning: constant 359160 does not fit a 16-bit int (add L)
+score.c:81: warning: constant 397428 does not fit a 16-bit int (add L)
+score.c:81: warning: constant 255636 does not fit a 16-bit int (add L)
+score.c:81: warning: constant 218748 does not fit a 16-bit int (add L)
+score.c:81: warning: constant 236268 does not fit a 16-bit int (add L)
+score.c:81: warning: constant 216300 does not fit a 16-bit int (add L)
+score.c:82: warning: constant 209916 does not fit a 16-bit int (add L)
+score.c:82: warning: constant 331320 does not fit a 16-bit int (add L)
+score.c:83: warning: constant 289620 does not fit a 16-bit int (add L)
+score.c:83: warning: constant 252732 does not fit a 16-bit int (add L)
+score.c:83: warning: constant 231768 does not fit a 16-bit int (add L)
+score.c:83: warning: constant 215352 does not fit a 16-bit int (add L)
+score.c:83: warning: constant 208968 does not fit a 16-bit int (add L)
+score.c:84: warning: constant 325152 does not fit a 16-bit int (add L)
+score.c:84: warning: constant 284580 does not fit a 16-bit int (add L)
+score.c:84: warning: constant 263616 does not fit a 16-bit int (add L)
+score.c:84: warning: constant 208716 does not fit a 16-bit int (add L)
+score.c:84: warning: constant 205884 does not fit a 16-bit int (add L)
+score.c:86: warning: constant 321240 does not fit a 16-bit int (add L)
+score.c:86: warning: constant 296592 does not fit a 16-bit int (add L)
+score.c:86: warning: constant 241692 does not fit a 16-bit int (add L)
+score.c:86: warning: constant 200376 does not fit a 16-bit int (add L)
+score.c:87: warning: constant 348600 does not fit a 16-bit int (add L)
+score.c:87: warning: constant 294360 does not fit a 16-bit int (add L)
+score.c:87: warning: constant 253044 does not fit a 16-bit int (add L)
+score.c:89: warning: constant 308664 does not fit a 16-bit int (add L)
+score.c:89: warning: constant 233076 does not fit a 16-bit int (add L)
+score.c:90: warning: constant 295896 does not fit a 16-bit int (add L)
+score.c:369: warning: constant 58800 does not fit a 16-bit int (add L)
+krcheck: 7 file(s), 0 error(s), 170 warning(s)
+== fish
+krcheck: 1 file(s), 0 error(s), 0 warning(s)
+== gomoku
+main.c:65:23: warning: initializer-string for array of ‘char’ truncates NUL terminator but destination lacks ‘nonstring’ attribute (5 chars into 4 available) [-Wunterminated-string-initialization]
+pickmove.c:88:9: warning: passing argument 1 of ‘memset’ from incompatible pointer type [-Wincompatible-pointer-types]
+pickmove.c:288:12: warning: passing argument 1 of ‘memset’ from incompatible pointer type [-Wincompatible-pointer-types]
+pickmove.c:317:12: warning: passing argument 1 of ‘memcpy’ from incompatible pointer type [-Wincompatible-pointer-types]
+pickmove.c:317:22: warning: passing argument 2 of ‘memcpy’ from incompatible pointer type [-Wincompatible-pointer-types]
+pickmove.c:356:9: warning: passing argument 1 of ‘free’ from incompatible pointer type [-Wincompatible-pointer-types]
+pickmove.c:370:9: warning: passing argument 1 of ‘free’ from incompatible pointer type [-Wincompatible-pointer-types]
+pickmove.c:384:9: warning: passing argument 1 of ‘free’ from incompatible pointer type [-Wincompatible-pointer-types]
+pickmove.c:527:12: warning: passing argument 1 of ‘free’ from incompatible pointer type [-Wincompatible-pointer-types]
+pickmove.c:572:9: warning: passing argument 1 of ‘free’ from incompatible pointer type [-Wincompatible-pointer-types]
+pickmove.c:721:8: warning: passing argument 1 of ‘free’ from incompatible pointer type [-Wincompatible-pointer-types]
+pickmove.c:974:10: warning: passing argument 1 of ‘memset’ from incompatible pointer type [-Wincompatible-pointer-types]
+pickmove.c:1033:11: warning: passing argument 1 of ‘memcpy’ from incompatible pointer type [-Wincompatible-pointer-types]
+pickmove.c:1033:21: warning: passing argument 2 of ‘memcpy’ from incompatible pointer type [-Wincompatible-pointer-types]
+krcheck: 6 file(s), 0 error(s), 14 warning(s)
+== hangman
+krcheck: 10 file(s), 0 error(s), 0 warning(s)
+== mille
+init.c:47:8: warning: passing argument 1 of ‘bzero’ from incompatible pointer type [-Wincompatible-pointer-types]
+krcheck: 12 file(s), 0 error(s), 1 warning(s)
+== monop
+monop.h:39:9: warning: ‘TRUE’ redefined
+monop.h:40:9: warning: ‘FALSE’ redefined
+monop.h:39:9: warning: ‘TRUE’ redefined
+monop.h:40:9: warning: ‘FALSE’ redefined
+execute.c:215:8: warning: passing argument 1 of ‘free’ from incompatible pointer type [-Wincompatible-pointer-types]
+monop.h:39:9: warning: ‘TRUE’ redefined
+monop.h:40:9: warning: ‘FALSE’ redefined
+monop.h:39:9: warning: ‘TRUE’ redefined
+monop.h:40:9: warning: ‘FALSE’ redefined
+monop.h:39:9: warning: ‘TRUE’ redefined
+monop.h:40:9: warning: ‘FALSE’ redefined
+monop.h:39:9: warning: ‘TRUE’ redefined
+monop.h:40:9: warning: ‘FALSE’ redefined
+monop.h:39:9: warning: ‘TRUE’ redefined
+monop.h:40:9: warning: ‘FALSE’ redefined
+monop.c:306:10: warning: passing argument 1 of ‘free’ from incompatible pointer type [-Wincompatible-pointer-types]
+monop.h:39:9: warning: ‘TRUE’ redefined
+monop.h:40:9: warning: ‘FALSE’ redefined
+monop.h:39:9: warning: ‘TRUE’ redefined
+monop.h:40:9: warning: ‘FALSE’ redefined
+monop.h:39:9: warning: ‘TRUE’ redefined
+monop.h:40:9: warning: ‘FALSE’ redefined
+prop.c:81:9: warning: passing argument 1 of ‘free’ from incompatible pointer type [-Wincompatible-pointer-types]
+prop.c:129:8: warning: passing argument 1 of ‘free’ from incompatible pointer type [-Wincompatible-pointer-types]
+monop.h:39:9: warning: ‘TRUE’ redefined
+monop.h:40:9: warning: ‘FALSE’ redefined
+monop.h:39:9: warning: ‘TRUE’ redefined
+monop.h:40:9: warning: ‘FALSE’ redefined
+monop.h:39:9: warning: ‘TRUE’ redefined
+monop.h:40:9: warning: ‘FALSE’ redefined
+monop.h:39:9: warning: ‘TRUE’ redefined
+monop.h:40:9: warning: ‘FALSE’ redefined
+krcheck: 14 file(s), 0 error(s), 32 warning(s)
+== phantasia
+fight.c:971:9: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+krcheck: 7 file(s), 0 error(s), 1 warning(s)
+setup.c:110:10: warning: passing argument 1 of ‘fwrite’ from incompatible pointer type [-Wincompatible-pointer-types]
+krcheck: 2 file(s), 0 error(s), 1 warning(s)
+== quiz
+quiz.c:159:27: warning: comparison between pointer and zero character constant [-Wpointer-compare]
+/home/runner/work/Commodore_900_software/Commodore_900_software/ports/bsdgames-pool/coherent-kit/sysroot/include/stdio.h:20:14: warning: passing argument 3 of ‘rxp__match’ from incompatible pointer type [-Wincompatible-pointer-types]
+/home/runner/work/Commodore_900_software/Commodore_900_software/ports/bsdgames-pool/coherent-kit/sysroot/include/stdio.h:20:14: warning: passing argument 4 of ‘rxp__match’ from incompatible pointer type [-Wincompatible-pointer-types]
+krcheck: 2 file(s), 0 error(s), 3 warning(s)
+== robots
+make_level.c:62:8: warning: passing argument 1 of ‘bzero’ from incompatible pointer type [-Wincompatible-pointer-types]
+score.c:78:16: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+score.c:79:13: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+score.c:107:10: warning: passing argument 1 of ‘qsort’ from incompatible pointer type [-Wincompatible-pointer-types]
+score.c:135:14: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+score.c:136:14: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+score.c:184:12: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+score.c:185:12: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+krcheck: 11 file(s), 0 error(s), 8 warning(s)
+== sail
+main.c:98:3: warning: implicit declaration of function ‘abort’ [-Wimplicit-function-declaration]
+misc.c:214:12: warning: implicit declaration of function ‘getw’; did you mean ‘gets’? [-Wimplicit-function-declaration]
+misc.c:221:3: warning: implicit declaration of function ‘putw’; did you mean ‘puts’? [-Wimplicit-function-declaration]
+/home/runner/work/Commodore_900_software/Commodore_900_software/ports/bsdgames-pool/coherent-kit/sysroot/include/stdio.h:20:14: warning: passing argument 2 of ‘sgetch’ from incompatible pointer type [-Wincompatible-pointer-types]
+/home/runner/work/Commodore_900_software/Commodore_900_software/ports/bsdgames-pool/coherent-kit/sysroot/include/stdio.h:20:14: warning: passing argument 2 of ‘sgetch’ from incompatible pointer type [-Wincompatible-pointer-types]
+/home/runner/work/Commodore_900_software/Commodore_900_software/ports/bsdgames-pool/coherent-kit/sysroot/include/stdio.h:20:14: warning: passing argument 2 of ‘sgetch’ from incompatible pointer type [-Wincompatible-pointer-types]
+/home/runner/work/Commodore_900_software/Commodore_900_software/ports/bsdgames-pool/coherent-kit/sysroot/include/stdio.h:20:14: warning: passing argument 2 of ‘sgetch’ from incompatible pointer type [-Wincompatible-pointer-types]
+/home/runner/work/Commodore_900_software/Commodore_900_software/ports/bsdgames-pool/coherent-kit/sysroot/include/stdio.h:20:14: warning: passing argument 2 of ‘sgetch’ from incompatible pointer type [-Wincompatible-pointer-types]
+/home/runner/work/Commodore_900_software/Commodore_900_software/ports/bsdgames-pool/coherent-kit/sysroot/include/stdio.h:20:14: warning: passing argument 2 of ‘sgetch’ from incompatible pointer type [-Wincompatible-pointer-types]
+/home/runner/work/Commodore_900_software/Commodore_900_software/ports/bsdgames-pool/coherent-kit/sysroot/include/stdio.h:20:14: warning: passing argument 2 of ‘sgetch’ from incompatible pointer type [-Wincompatible-pointer-types]
+/home/runner/work/Commodore_900_software/Commodore_900_software/ports/bsdgames-pool/coherent-kit/sysroot/include/stdio.h:20:14: warning: passing argument 2 of ‘sgetch’ from incompatible pointer type [-Wincompatible-pointer-types]
+/home/runner/work/Commodore_900_software/Commodore_900_software/ports/bsdgames-pool/coherent-kit/sysroot/include/stdio.h:20:14: warning: passing argument 2 of ‘sgetch’ from incompatible pointer type [-Wincompatible-pointer-types]
+/home/runner/work/Commodore_900_software/Commodore_900_software/ports/bsdgames-pool/coherent-kit/sysroot/include/stdio.h:20:14: warning: passing argument 2 of ‘prompt’ from incompatible pointer type [-Wincompatible-pointer-types]
+pl_main.c:130:12: warning: passing argument 1 of ‘free’ from incompatible pointer type [-Wincompatible-pointer-types]
+sync.c:144:3: warning: implicit declaration of function ‘abort’ [-Wimplicit-function-declaration]
+sync.c:181:7: warning: implicit declaration of function ‘link’; did you mean ‘unlink’? [-Wimplicit-function-declaration]
+krcheck: 23 file(s), 0 error(s), 16 warning(s)
+== snake
+snake.c:529:18: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+snake.c:530:18: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+snake.c:532:18: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+snake.c:541:20: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+snake.c:550:20: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+snake.c:551:20: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+snscore.c:72:12: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+snscore.c:76:8: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+snscore.c:79:12: warning: passing argument 1 of ‘fread’ from incompatible pointer type [-Wincompatible-pointer-types]
+krcheck: 2 file(s), 0 error(s), 9 warning(s)
+== trek
+compkl.c:101:11: warning: passing argument 1 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+compkl.c:101:28: warning: passing argument 2 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+compkl.c:102:11: warning: passing argument 1 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+compkl.c:102:30: warning: passing argument 2 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+compkl.c:103:11: warning: passing argument 1 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+compkl.c:103:15: warning: passing argument 2 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+dumpgame.c:85:12: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+dumpgame.c:89:13: warning: passing argument 2 of ‘write’ from incompatible pointer type [-Wincompatible-pointer-types]
+dumpgame.c:116:15: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+dumpgame.c:150:16: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+dumpgame.c:160:19: warning: passing argument 2 of ‘read’ from incompatible pointer type [-Wincompatible-pointer-types]
+events.c:363:14: warning: passing argument 1 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+events.c:364:14: warning: passing argument 1 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+events.c:365:14: warning: passing argument 1 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+kill.c:74:11: warning: passing argument 1 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+kill.c:74:30: warning: passing argument 2 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+kill.c:117:8: warning: passing argument 1 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+kill.c:117:36: warning: passing argument 2 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+klmove.c:142:11: warning: passing argument 1 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+klmove.c:142:37: warning: passing argument 2 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+schedule.c:79:8: warning: returning ‘char *’ from a function with incompatible return type ‘struct event *’ [-Wincompatible-pointer-types]
+warp.c:170:12: warning: passing argument 2 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+warp.c:171:27: warning: passing argument 2 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+warp.c:172:28: warning: passing argument 2 of ‘bmove’ from incompatible pointer type [-Wincompatible-pointer-types]
+krcheck: 50 file(s), 0 error(s), 24 warning(s)
+== worm
+worm.c:248:8: warning: passing argument 1 of ‘free’ from incompatible pointer type [-Wincompatible-pointer-types]
+krcheck: 1 file(s), 0 error(s), 1 warning(s)
+gate result: 0
