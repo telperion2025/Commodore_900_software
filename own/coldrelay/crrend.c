@@ -84,7 +84,7 @@ static char *csh, *fsh;
 long wyc, wycs, wyf, wyfs, wnyc, wnycs, wnyf, wnyfs, wiz, wizs;
 long wuz, wuzs, wtl, wtls, wth, wths;
 int wca, wcb, wn, wlt, we1, we2, wsh, wedg;   /* not wxa/wxb: wall() has parameters by those names */
-int wpmsk, wprev, wseam, wtle, wthe;
+int wpmsk, wprev, wseam, wtle, wthe, wcf;   /* wcf: wcol_'s step flags */
 long wp1, wst;                  /* wall_'s scratch (crblit.s) */
 int wz, wdx, wt;
 

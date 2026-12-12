@@ -197,14 +197,33 @@ T9:
 /	wyc/wyf/wnyc/wnyf/wiz (8.8 longs) and their steps, wuz (u/z, for
 /	panel seams, wpmsk 0 = none), wtl/wth (trim lines, wtle/wthe),
 /	wca..wcb, wn (portal sector or -1), wlt (light), we1/we2 (edges).
-/	Registers: r13 x, r12 xb, rr10 column base (scr_ + x * 80),
+/	Registers: r13 x, r12 shade, rr10 column base (scr_ + x * 80),
 /	r9/r8 window top/bottom (later the portal's opening), r7 cy, r6 fy.
 	.globl	wcol_
 wcol_:
 	sub	r15, $16
 	ldm	(rr14), r6, $8
 	ld	r13, wca_
-	ld	r12, wcb_
+/	what this wall steps per column besides yc, yf, 1/z: bit 0 the
+/	portal's edges, 1 u/z (panels), 2 and 3 the trim lines
+	clr	r0
+	test	wn_
+	jr	mi, WF1
+	or	r0, $1
+WF1:
+	test	wpmsk_
+	jr	eq, WF2
+	or	r0, $2
+WF2:
+	test	wtle_
+	jr	eq, WF3
+	or	r0, $4
+WF3:
+	test	wthe_
+	jr	eq, WF4
+	or	r0, $8
+WF4:
+	ld	wcf_, r0
 	ld	r1, r13
 	sla	r1, $4
 	ld	r0, r1
@@ -213,7 +232,7 @@ wcol_:
 	ldl	rr10, scr_
 	add	r11, r1
 C1:
-	cp	r13, r12
+	cp	r13, wcb_
 	jp	gt, C99
 	ld	r1, r13
 	add	r1, r1
@@ -268,8 +287,9 @@ C3A:
 	ld	r6, r8
 C3B:
 /	panel seam: u = (u/z) / (1/z) masked to its panel; a change from
-/	the last visible column draws this column as an edge
-	clr	wseam_
+/	the last visible column draws this column as an edge (shade 0, as
+/	are the wall's end columns: an edge column needs no edge pixels,
+/	and a wall that fades to 0 looks the same either way)
 	test	wpmsk_
 	jr	eq, PN9
 	ldl	rr0, wiz_
@@ -279,16 +299,17 @@ C3B:
 	ldl	rr0, wuz_
 	div	rr0, r4
 	and	r1, wpmsk_
-	cp	r13, wca_
-	jr	eq, PN8
 	cp	r1, wprev_
-	jr	eq, PN8
-	ld	r0, $1
-	ld	wseam_, r0
-PN8:
 	ld	wprev_, r1
+	jr	eq, PN9
+	cp	r13, wca_
+	jr	ne, SH0
 PN9:
-/	wall shade: light less the fade at this 1/z, 0 on edge columns
+	cp	r13, we1_
+	jr	eq, SH0
+	cp	r13, we2_
+	jr	eq, SH0
+/	wall shade (r12): light less the fade at this 1/z
 	ldl	rr0, wiz_
 	ldb	rl1, rh1
 	ldb	rh1, rl0
@@ -299,29 +320,16 @@ PN9:
 SH1:
 	ldb	rl0, fogtab_(r1)
 	extsb	r0
-	ld	r1, wlt_
-	sub	r1, r0
-	cp	r1, $0
+	ld	r12, wlt_
+	sub	r12, r0
 	jr	ge, SH2
-	clr	r1
+SH0:
+	clr	r12
 SH2:
-	cp	r1, $16
+	cp	r12, $16
 	jr	le, SH3
-	ld	r1, $16
+	ld	r12, $16
 SH3:
-	clr	wedg_
-	cp	r13, we1_
-	jr	eq, SH4
-	cp	r13, we2_
-	jr	eq, SH4
-	test	wseam_
-	jr	eq, SH5
-SH4:
-	clr	r1
-	ld	r0, $1
-	ld	wedg_, r0
-SH5:
-	ld	wsh_, r1
 	test	wn_
 	jp	pl, CPORT
 /	solid wall: cy..fy, black edge pixels top and bottom
@@ -329,10 +337,10 @@ SH5:
 	jp	gt, CS2
 	ld	r4, r7
 	ld	r5, r6
-	ld	r1, wsh_
+	ld	r1, r12
 	calr	FILLV
-	test	wedg_
-	jp	ne, CS2
+	test	r12
+	jp	eq, CS2
 	ldl	rr0, wyc_
 	ldb	rl1, rh1
 	ldb	rh1, rl0
@@ -411,7 +419,7 @@ CP1A:
 	ld	r4, r7
 	ld	r5, r9
 	dec	r5, $1
-	ld	r1, wsh_
+	ld	r1, r12
 	calr	FILLV
 	ld	r0, r9
 	dec	r0, $1
@@ -435,7 +443,7 @@ CP3A:
 	ld	r4, r8
 	inc	r4, $1
 	ld	r5, r6
-	ld	r1, wsh_
+	ld	r1, r12
 	calr	FILLV
 	ld	r0, r8
 	inc	r0, $1
@@ -450,7 +458,7 @@ CP4:
 	ld	ytop_(r1), r9
 	ld	ybot_(r1), r8
 CNEXT:
-/	step to the next column: only what this wall uses
+/	step to the next column: only what this wall uses (wcf_)
 	ldl	rr0, wyc_
 	addl	rr0, wycs_
 	ldl	wyc_, rr0
@@ -460,8 +468,11 @@ CNEXT:
 	ldl	rr0, wiz_
 	addl	rr0, wizs_
 	ldl	wiz_, rr0
-	test	wn_
-	jr	mi, CN1
+	ld	r2, wcf_
+	test	r2
+	jr	eq, CN4
+	bit	r2, $0
+	jr	eq, CN1
 	ldl	rr0, wnyc_
 	addl	rr0, wnycs_
 	ldl	wnyc_, rr0
@@ -469,19 +480,19 @@ CNEXT:
 	addl	rr0, wnyfs_
 	ldl	wnyf_, rr0
 CN1:
-	test	wpmsk_
+	bit	r2, $1
 	jr	eq, CN2
 	ldl	rr0, wuz_
 	addl	rr0, wuzs_
 	ldl	wuz_, rr0
 CN2:
-	test	wtle_
+	bit	r2, $2
 	jr	eq, CN3
 	ldl	rr0, wtl_
 	addl	rr0, wtls_
 	ldl	wtl_, rr0
 CN3:
-	test	wthe_
+	bit	r2, $3
 	jr	eq, CN4
 	ldl	rr0, wth_
 	addl	rr0, wths_
