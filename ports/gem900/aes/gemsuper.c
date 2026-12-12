@@ -63,7 +63,7 @@ crysbind1(opcode, pglobal, int_in, int_out, addr_in, addr_out)
 
 	ret = TRUE;
 
-// [JCE] This function is too big for PPD's optimiser, so it's split in two:
+/* [JCE] This function is too big for PPD's optimiser, so it's split in two: */
 
 	switch(opcode)
 	{	
@@ -574,7 +574,7 @@ xif(pcrys_blk)
 	if (AIN_LEN)
 	  LWCOPY(ADDR(&addr_in[0]), ADDR_IN, AIN_LEN*2);
 	else
-	  addr_in[0] = (LPVOID)0L; // [JCE] Conditional parameter to appl_init()
+	  addr_in[0] = (LPVOID)0L; /* [JCE] Conditional parameter to appl_init() */
 	  
 #if SINGLAPP
 	int_out[0] = crysbind(OP_CODE, GGLOBAL, &int_in[0], &int_out[0], 

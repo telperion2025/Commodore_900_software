@@ -232,7 +232,7 @@ just_draw(tree, obj, sx, sy)
 	if (gl_wclip && gl_hclip)
 	{
 	  rc_copy(&t, &c);
-//	  memmove( (void *)&c, (void *)&t, sizeof( GRECT ) ) ;
+/*	  memmove( (char *)&c, (char *)&t, sizeof( GRECT ) ) ; */
 	  if (state & OUTLINED)
 	    gr_inside(&c, -5);
 	  else
@@ -408,9 +408,9 @@ just_draw(tree, obj, sx, sy)
 	    case G_DTMFDB:
 
 #if EMSDESK
-//#asm
-//	    int	#3
-//#endasm
+/*#asm */
+/*	    int	#3 */
+/*#endasm */
 	    /* Check for a desktop MFDB in EMS */
 		if (gl_ems_avail && (spec == DTMFDB_EMS_SPEC)) 
 	    {
@@ -877,7 +877,7 @@ get_prev(tree, parent, obj)
 	      return(pobj);
 	  }
 	}
-//	else	
+/*	else */
 	  return(NIL);
 } /* get_prev */
 
@@ -926,20 +926,20 @@ ob_format(just, raw_str, tmpl_str, fmt_str)
 	BYTE		*ptend, *prend;
 /*	BYTE		*pfend;	(RSF) unused */
 	REG WORD	inc, ptlen, prlen;
-//#if DBCS
+/*#if DBCS */
 	REG WORD	i;
 	BYTE		addc = 0;
-//#endif /* DBCS */
+/*#endif /* DBCS * / */
 
 	if (*raw_str == '@')
-//#if DBCS
+/*#if DBCS */
 	{
 	  *raw_str = NULL;
 	  addc = 1;
 	}
-//#else /* DBCS */
+/*#else /* DBCS * / */
 	  *raw_str = NULL;
-//#endif /* DBCS */
+/*#endif /* DBCS * / */
 	pfbeg = fmt_str;
 	ptbeg = tmpl_str;
 	prbeg = raw_str;
@@ -960,16 +960,16 @@ ob_format(just, raw_str, tmpl_str, fmt_str)
 /*	pfend = pfbeg + (inc * ptlen);	(RSF) unused */
 	ptend = ptbeg + (inc * ptlen);
 	prend = prbeg + (inc * prlen);
-//#if DBCS
+/*#if DBCS */
 	i = ptbeg - tmpl_str;
-//#endif /* DBCS */
+/*#endif /* DBCS * / */
 	while( ptbeg != ptend )
 	{
-//#if DBCS
+/*#if DBCS */
 	  if ( !isequalto(tmpl_str, i, '_') )
-//#else /* DBCS */
+/*#else /* DBCS * / */
 	  if ( *ptbeg != '_')
-//#endif /* DBCS */	      
+/*#endif /* DBCS * / */
 	    *pfbeg = *ptbeg;
 	  else
 	  {
@@ -983,14 +983,14 @@ ob_format(just, raw_str, tmpl_str, fmt_str)
 	  } /* else */
 	  pfbeg += inc;
 	  ptbeg += inc;
-//#if DBCS
+/*#if DBCS */
 	  i += inc;
-//#endif /* DBCS */
+/*#endif /* DBCS * / */
 	} /* while */
-//#if DBCS
+/*#if DBCS */
 	if (addc)
 	  *raw_str = '@';
-//#endif /* DBCS */
+/*#endif /* DBCS * / */
 } /* ob_format */
 
 
@@ -1014,7 +1014,7 @@ WORD new_state;
 	pb.pb_obj = obj;
 	pb.pb_prevstate = curr_state;
 	pb.pb_currstate = new_state;
-	memmove( (void *)&pb.pb_x, (void *)pt, sizeof( GRECT ) ) ;
+	memmove( (char *)&pb.pb_x, (char *)pt, sizeof( GRECT ) ) ;
 	gsx_gclip((GRECT*)&pb.pb_xc);
 	pb.pb_parm = LLGET(spec+4);
 	return(  far_call(LLGET(spec), ADDR(&pb)) );

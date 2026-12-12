@@ -1,8 +1,8 @@
 
 #ifdef VARS_HERE
-	#define EXT GLOBAL
+#define EXT GLOBAL
 #else
-	#define EXT EXTERN
+#define EXT EXTERN
 #endif
 
 

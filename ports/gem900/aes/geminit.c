@@ -672,7 +672,7 @@ sh_init()
 	          psrc++;
 */
 	    if (*psrc == ' ')
-	      psrc++;			// Was "*psrc++", the * has no meaning 
+	      psrc++;			/* Was "*psrc++", the * has no meaning */
 	      
 					      /* the batch file allows	*/
 					      /*  three arguments	*/
@@ -1049,7 +1049,7 @@ VOID sh_rdinf()
 	ULONG		bvdisk, bvhard;
 	WORD		env;
 	LPBYTE		pfile;
-	WORD		tmp;	// [JCE] Declared as WORD to stop compiler warnings
+	WORD		tmp;	/* [JCE] Declared as WORD to stop compiler warnings */
 	UWORD		*poption;
 	
 #if MULTIAPP

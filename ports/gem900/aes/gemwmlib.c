@@ -828,8 +828,8 @@ REG WORD w_handle;
 	    w_adjust(W_TITLE, W_NAME, t.g_x, t.g_y, tempw, gl_hbox);
 	    W_ACTIVE[W_NAME].ob_state = (istop || issub) ? NORMAL : DISABLED;
 
-// APPLE  no pattern in window title //
-// nb: ViewMAX always draws the pattern //
+/* APPLE  no pattern in window title // */
+/* nb: ViewMAX always draws the pattern // */
 
 #if (!APPLE_COMPLIANT)
  	  gl_aname.te_color = (istop && (!issub)) ? WTS_FG : WTN_FG;
@@ -1710,9 +1710,9 @@ wm_start()
 	  W_ACTIVE[i].ob_spec  = gl_waspec[i];
 	  W_ACTIVE[i].ob_flags = gl_waflag[i]; /*910326WHF*/
 	}
-// Commented out in ViewMAX
-//	
-//	W_ACTIVE[ROOT].ob_state = SHADOWED;
+/* Commented out in ViewMAX */
+/* */
+/*	W_ACTIVE[ROOT].ob_state = SHADOWED; */
 						/* init rect. list	*/
 	D.w_win[0].w_rlist = po = get_orect();
 	po->o_link = (ORECT *) 0x0;

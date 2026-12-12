@@ -164,7 +164,7 @@ fm_build(tree, haveicon, nummsg, mlenmsg, numbut, mlenbut)
 	al.g_w += bt.g_w + INTER_WSPACE + 1;
 	al.g_h = max(al.g_h, 2 + (2 * INTER_HSPACE) + nummsg );
 	al.g_h = max(al.g_h, 2 + INTER_HSPACE + (numbut * 2) - 1);
-	al.g_h |= -0x300; //0xfd00;	// [JCE] avoid compiler warnings
+	al.g_h |= -0x300; /*0xfd00;	// [JCE] avoid compiler warnings */
 						/* init. root object	*/
 	ob_setxywh(tree, ROOT, &al);
 	ad_nils = (UBYTE FAR *)ADDR(&gl_nils[0]);

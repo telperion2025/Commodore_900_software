@@ -49,10 +49,10 @@
 #define WTI_FG (syi_fg+syi_tr+CC_INFO)     	/* info bar normal	*/
 						/* use CC_INFO	*/
 
-//#define WTS_FG 0x11a1				/* window title selected*/
-//						/*   using pattern 2 &	*/
-//						/*   replace mode text 	*/
-//#define WTN_FG 0x1100				/* window title normal	*/
+/*#define WTS_FG 0x11a1				/* window title selected* / */
+/*						/*   using pattern 2 &	* / */
+/*						/*   replace mode text 	* / */
+/*#define WTN_FG 0x1100				/* window title normal	* / */
 						/* gsx modes		*/
 #define MD_REPLACE 1
 #define MD_TRANS 2

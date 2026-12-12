@@ -14,7 +14,11 @@
 #define __PACIFIC_TYPES__
 #endif
 #ifdef __PACIFIC_TYPES__
+#ifdef C900CC
+typedef BYTE      *LPVOID;	/* [C900] Coherent cc has no void pointers */
+#else
 typedef FAR VOID   *LPVOID;
+#endif
 typedef FAR LPVOID *LPLPTR;
 typedef FAR BYTE   *LPBYTE;
 typedef FAR WORD   *LPWORD;

@@ -65,9 +65,9 @@ WORD options;
 	
 	WORD eq, r, p;
 
-//#asm
-//	int	#3
-//#endasm
+/*#asm */
+/*	int	#3 */
+/*#endasm */
 	
 	if (prop_alloc(program, section)) return -2;
 

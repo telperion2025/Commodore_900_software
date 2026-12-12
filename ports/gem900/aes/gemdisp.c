@@ -135,7 +135,7 @@ forker()
 	  if (gl_recd)
 	  {
 						  /* check for stop key	*/
-	    if ( ((VOID *)g.f_code == (VOID *)kchange) &&
+	    if ( ((char *)g.f_code == (char *)kchange) &&
 	         ((g.f_data & 0x0000ffffL) == KEYSTOP) )
 	      gl_recd = FALSE;
 						/* if still recording	*/

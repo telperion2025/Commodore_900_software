@@ -92,9 +92,9 @@ MLOCAL X_BUF_V2 x_buffer =
 */
 
 
-//
-// [JCE] add support for the X_BUF (extended information buffer)
-//
+/* */
+/* [JCE] add support for the X_BUF (extended information buffer) */
+/* */
 
 	WORD
 ap_init(x_buf)
@@ -338,87 +338,87 @@ WORD *rets;
 	{
 		case 0: /* Large font metrics */
 			rets[0] = gl_hchar;
-			//rets[1] = 0; /* XXX font ID? */
-			//rets[2] = 0; /* system font */
+			/*rets[1] = 0; /* XXX font ID? * / */
+			/*rets[2] = 0; /* system font * / */
 			break;
 
 		case 1: /* Small font metrics */
 			rets[0] = gl_hschar;
-			//rets[1] = 0; /* XXX font ID? */
-			//rets[2] = 0; /* system font */
+			/*rets[1] = 0; /* XXX font ID? * / */
+			/*rets[2] = 0; /* system font * / */
 			break;
 
 		case 2:	/* Colours */
 			rets[0] = gl_handle;	/* VDI handle */
 			rets[1] = 16;		/* 16 object colours */
-			//rets[2] = 0;		/* No Atari clr icons */
-			//rets[3] = 0;		/* No enhanced RSCs */
+			/*rets[2] = 0;		/* No Atari clr icons * / */
+			/*rets[3] = 0;		/* No enhanced RSCs * / */
 			break;
 
 		case 3:	/* Language */
-			//rets[0] = 0;		/* UK */
+			/*rets[0] = 0;		/* UK * / */
 			break;
 
 		case 4:	/* General */
-			//rets[0] = 0;		/* No multitasking */
-			//rets[1] = 0;		/* No pid conversion */
-			//rets[2] = 0;		/* No appl_search() */
-			//rets[3] = 0;		/* No rsrc_rcfix() */
+			/*rets[0] = 0;		/* No multitasking * / */
+			/*rets[1] = 0;		/* No pid conversion * / */
+			/*rets[2] = 0;		/* No appl_search() * / */
+			/*rets[3] = 0;		/* No rsrc_rcfix() * / */
 			break;
 		case 5:	/* General 2 */
-			//rets[0] = 0;		/* No objc_xfind() */
-			//rets[1] = 0;		/* Reserved */
+			/*rets[0] = 0;		/* No objc_xfind() * / */
+			/*rets[1] = 0;		/* Reserved * / */
 			rets[2] = 1;		/* menu_click() available */
 			rets[3] = 1;		/* shel_rdef(), shel_wdef() */
 			break;
 		case 6:	/* General 3 */
-			//rets[0] = 0;		/* appl_read(-1, ...) */
-			//rets[1] = 0;		/* shel_get(addr, -1)  */
-			//rets[2] = 0;		/* menu_bar(tree, -1) */
-			//rets[3] = 0;		/* menu_bar(tree, 100) */
+			/*rets[0] = 0;		/* appl_read(-1, ...) * / */
+			/*rets[1] = 0;		/* shel_get(addr, -1)  * / */
+			/*rets[2] = 0;		/* menu_bar(tree, -1) * / */
+			/*rets[3] = 0;		/* menu_bar(tree, 100) * / */
 			break;			
 		case 7: /* MagiC */
-			//rets[0] = 0;		/* Nothing */
+			/*rets[0] = 0;		/* Nothing * / */
 			break;
 		case 8: /* Mouse */
-			//rets[0] = 0;		/* Mouse forms 256-258 */
-			//rets[1] = 0;		/* AES doesn't remember mouse forms */
+			/*rets[0] = 0;		/* Mouse forms 256-258 * / */
+			/*rets[1] = 0;		/* AES doesn't remember mouse forms * / */
 			break;
 		case 9:	/* Super menus */
-			//rets[0] = 0;		/* Submenus */
-			//rets[1] = 0;		/* Popups  */
-			//rets[2] = 0;		/* Scrollmenus */
-			//rets[3] = 0;		/* enhanced MN_SELECTED */
+			/*rets[0] = 0;		/* Submenus * / */
+			/*rets[1] = 0;		/* Popups  * / */
+			/*rets[2] = 0;		/* Scrollmenus * / */
+			/*rets[3] = 0;		/* enhanced MN_SELECTED * / */
 			break;			
 		case 10: /* shel_write */
 			rets[0] = 1;		/* XXX what does this do? */
 			rets[1] = 1;		/* singletasking GEM */
 			rets[2] = 1;		/* ditto */
-			//rets[3] = 0;		/* play safe */
+			/*rets[3] = 0;		/* play safe * / */
 			break;
 		case 11: /* windows */
-			//rets[0] = 0;		/* No extra Atari ones */
-			//rets[1] = 0;		/* reserved */
+			/*rets[0] = 0;		/* No extra Atari ones * / */
+			/*rets[1] = 0;		/* reserved * / */
 			rets[2] = 8;		/* Hot closebox, whatever that is */
-			//rets[3] = 0;		/* wind_update 256-257 */
+			/*rets[3] = 0;		/* wind_update 256-257 * / */
 			break;
 		case 12: /* Messages */
 			rets[0] = 2;		/* WM_UNTOPPED only */
-			//rets[1] = 0;
-			//rets[2] = 0;		/* WM_ICONIFY options */
+			/*rets[1] = 0; */
+			/*rets[2] = 0;		/* WM_ICONIFY options * / */
 			break;
 		case 13: /* Objects */
-			//rets[0] = 0;		/* ViewMAX 3D only */
-			//rets[1] = 0;		/* No objc_sysvar */
-			//rets[2] = 0;		/* No extra fonts */
-			//rets[3] = 0;		/* Extra object types */
+			/*rets[0] = 0;		/* ViewMAX 3D only * / */
+			/*rets[1] = 0;		/* No objc_sysvar * / */
+			/*rets[2] = 0;		/* No extra fonts * / */
+			/*rets[3] = 0;		/* Extra object types * / */
 			break;
 
 		case 14:	/* More MagiC */
-			//rets[0] = 0;
-			//rets[1] = 0;
-			//rets[2] = 0;
-			//rets[3] = 0;
+			/*rets[0] = 0; */
+			/*rets[1] = 0; */
+			/*rets[2] = 0; */
+			/*rets[3] = 0; */
 			break;
 
 		default:

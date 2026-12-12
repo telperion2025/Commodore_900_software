@@ -31,7 +31,7 @@ EXTERN WORD	sh_chmsg();
 #define BELL 0x07				/* bell			*/
 
 						/* in INPUT88.C		*/
-//EXTERN WORD	set_ctrl();
+/*EXTERN WORD	set_ctrl(); */
 						/* in EVLIB.C		*/
 EXTERN WORD	ev_multi();
 						/* in WMLIB.C		*/

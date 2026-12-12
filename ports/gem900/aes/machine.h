@@ -65,12 +65,12 @@
 						/*   src long ptr to	*/
 						/*   dst long ptr i.e.,	*/
 						/*   LWCOPY(dlp, slp, n)*/
-//EXTERN WORD	LWCOPY();
+/*EXTERN WORD	LWCOPY(); */
 						/* copy n words from	*/
 						/*   src long ptr to	*/
 						/*   dst long ptr i.e.,	*/
 						/*   LBCOPY(dlp, slp, n)*/
-//EXTERN BYTE	LBCOPY();
+/*EXTERN BYTE	LBCOPY(); */
 						/* move bytes into wds*/
 						/*   from src long ptr to*/
 						/*   dst long ptr i.e.,	*/
@@ -78,9 +78,9 @@
 						/*   encountered, then	*/
 						/*   num moved is returned*/
 						/*   LBWMOV(dwlp, sblp)*/
-//EXTERN WORD	LBWMOV();
+/*EXTERN WORD	LBWMOV(); */
 
-//EXTERN WORD	LSTCPY();
+/*EXTERN WORD	LSTCPY(); */
 						/* coerce short ptr to	*/
 						/*   low word  of long	*/
 #define LW(x) ( (LONG)((UWORD)(x)) )
@@ -108,10 +108,10 @@ EXTERN WORD	LHIWD(UWORD x);
 
 /* [JCE] I'm more comfortable with these macros */
 
-#define FP_SEG(x)	   (((LONG)(FAR VOID *)(x)) >> 16)
+#define FP_SEG(x)	   (((LONG)(char *)(x)) >> 16)
 
 #define FP_OFF(x)      ((UWORD)(x))
-#define MK_FP(seg,off) ((VOID FAR *) ((((ULONG)seg)<< 16) | ((UWORD)off)))
+#define MK_FP(seg,off) ((char *) ((((ULONG)seg)<< 16) | ((UWORD)off)))
 
 /************************************************************************/
 
@@ -133,32 +133,32 @@ EXTERN WORD	LHIWD(UWORD x);
 						/* return a single byte	*/
 						/*   pointed at by long	*/
 						/*   ptr		*/
-//#define LBGET(x) ( (UBYTE) *((FAR BYTE * )(x)) )
+/*#define LBGET(x) ( (UBYTE) *((FAR BYTE * )(x)) ) */
 /*EXTERN BYTE	LBGET();*/
 						/* set a single byte	*/
 						/*   pointed at by long	*/
 						/*   ptr, LBSET(lp, bt)	*/
-//#define LBSET(x, y)  ( *((FAR BYTE *)(x)) = y)
+/*#define LBSET(x, y)  ( *((FAR BYTE *)(x)) = y) */
 /*EXTERN BYTE	LBSET();*/
 						/* return a single word	*/
 						/*   pointed at by long	*/
 						/*   ptr		*/
-//#define LWGET(x) ( (WORD) *((FAR WORD *)(x)) )
+/*#define LWGET(x) ( (WORD) *((FAR WORD *)(x)) ) */
 /*EXTERN WORD	LWGET();*/
 						/* set a single word	*/
 						/*   pointed at by long	*/
 						/*   ptr, LWSET(lp, bt)	*/
-//#define LWSET(x, y)  ( *((FAR WORD *)(x)) = y)
+/*#define LWSET(x, y)  ( *((FAR WORD *)(x)) = y) */
 /*EXTERN WORD	LWSET();*/
 						/* return a single long	*/
 						/*   pointed at by long	*/
 						/*   ptr		*/
-//#define LLGET(x) ( *((FAR LONG *)(x)))
+/*#define LLGET(x) ( *((FAR LONG *)(x))) */
 /*EXTERN LONG	LLGET();*/
 						/* set a single long	*/
 						/*   pointed at by long	*/
 						/*   ptr, LLSET(lp, bt)	*/
-//#define LLSET(x, y) ( *((FAR LONG *)(x)) = y)
+/*#define LLSET(x, y) ( *((FAR LONG *)(x)) = y) */
 /*EXTERN LONG	LLSET();*/
 						/* return 0th byte of	*/
 						/*   a long value given	*/
