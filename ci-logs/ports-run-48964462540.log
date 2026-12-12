@@ -1,0 +1,8 @@
+== ports/bsdgames-pool/wump/coherent/wump.c
+== ports/gem900/coherent/gemdemo.c
+== ports/gem900/coherent/gemmouse.c
+== ports/gem900/coherent/libvdi.c
+== ports/gem900/coherent/vdi.c
+== ports/gem900/coherent/vdidemo.c
+== ports/gem900/coherent/vdisrv.c
+gate result: 0
