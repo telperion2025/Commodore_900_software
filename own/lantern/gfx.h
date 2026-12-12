@@ -39,4 +39,4 @@
 #define SLCRIKA 26
 #define SLCRIKB 27
 extern char g_tile[];  /* NTILE x 128: 32 rows x 4 bytes */
-extern char g_spr[];   /* NSPR x 256: 32 rows x (4 mask, 4 lit) */
+extern short g_spw[];  /* NSPR x 256: 32 rows x (4 OR, 4 clear) bytes, each as 2 * byte */

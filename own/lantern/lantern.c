@@ -72,7 +72,8 @@ void bandtile();
 void bandcopy();
 void buildlist();
 void dladd();
-void blrows();
+void blpair();
+void blone();
 void btile();
 void bcopy();
 void markx();
@@ -148,9 +149,10 @@ short tilew[NTILE * 64];        /* the tiles again, word aligned */
 short hudbasew[GK_PITCH * 16];  /* the HUD's fixed labels */
 char *hudbase = (char *)hudbasew;
 int hb_key = -1;
-unsigned char sh_t[8][512];     /* [b] = b >> sh, [256 + b] = b << (8-sh) */
+unsigned short sh_t[8][256];    /* hi byte b >> sh, lo byte b << (8-sh) */
 /* parameters of the assembly loops in lnasm.s (C versions for the host) */
-unsigned char *bl_sp, *bl_tab;
+short *bl_sp;
+unsigned short *bl_tab;
 char *bl_row;
 int bl_n;
 GKL *bt_d, **bt_p, *bc_d, *bc_s;
@@ -419,10 +421,6 @@ char *buf;
 int y0, n, sx, sy, si;
 {
 	int r0, r1, col, sh;
-	register unsigned char *sp;
-	register char *row;
-	int r;
-
 	r0 = y0 - sy;
 	if (r0 < 0)
 		r0 = 0;
@@ -440,15 +438,25 @@ int y0, n, sx, sy, si;
 		blitslow(buf, y0, r0, r1, col, sh, sy, si);
 		return;
 	}
-	/* every shift, 0 included, goes through the assembly loop */
-	sp = (unsigned char *)g_spr + (si << 8) + (r0 << 3);
-	row = buf + ((sy + r0 - y0) << 7) + col;
-	r = r1 - r0;
-	bl_sp = sp;
-	bl_row = row;
+	/* every shift, 0 included, goes through the assembly loops; the
+	   rows of a sprite come in identical pairs (see mkgfx.py) */
+	bl_sp = g_spw + (si << 8) + (r0 << 3);
+	bl_row = buf + ((sy + r0 - y0) << 7) + col;
 	bl_tab = sh_t[sh];
-	bl_n = r;
-	blrows();
+	if (r0 & 1) {
+		blone();
+		bl_sp += 8;
+		bl_row += GK_PITCH;
+		r0++;
+	}
+	bl_n = (r1 - r0) >> 1;
+	if (bl_n > 0) {
+		blpair();
+		bl_sp += bl_n << 4;
+		bl_row += bl_n << 8;
+	}
+	if ((r1 - r0) & 1)
+		blone();
 }
 
 /* blit near the screen edges, byte by byte with clipping */
@@ -458,14 +466,15 @@ char *buf;
 int y0, r0, r1, col, sh, sy, si;
 {
 	int r, k, c, m, l;
-	char *sp, *row;
+	short *sp;
+	char *row;
 
 	for (r = r0; r < r1; r++) {
-		sp = g_spr + si * 256 + r * 8;
+		sp = g_spw + si * 256 + r * 8;
 		row = buf + (sy + r - y0) * GK_PITCH;
 		for (k = 0; k < 4; k++) {
-			m = (sp[k] & 0xFF) << (8 - sh);
-			l = (sp[k + 4] & 0xFF) << (8 - sh);
+			m = (sp[k] >> 1) << (8 - sh);
+			l = (sp[k + 4] >> 1) << (8 - sh);
 			c = col + k;
 			if (c >= 0 && c < GK_PITCH) {
 				row[c] |= m >> 8;
@@ -551,29 +560,48 @@ int n, k;
 
 #ifdef GKHOST
 /* the host's versions of the loops in lnasm.s */
-void
-blrows()
+static void
+blrow(sp, row)
+short *sp;
+char *row;
 {
-	unsigned char *sp, *tr, *tl;
+	unsigned short *t;
+	int a0, a1, a2, a3, k;
+	unsigned char o[5], m[5];
+
+	t = bl_tab;
+	a0 = t[sp[0] / 2]; a1 = t[sp[1] / 2]; a2 = t[sp[2] / 2]; a3 = t[sp[3] / 2];
+	o[0] = a0 >> 8; o[1] = (a0 | (a1 >> 8)) & 0xFF; o[2] = (a1 | (a2 >> 8)) & 0xFF;
+	o[3] = (a2 | (a3 >> 8)) & 0xFF; o[4] = a3 & 0xFF;
+	a0 = t[sp[4] / 2]; a1 = t[sp[5] / 2]; a2 = t[sp[6] / 2]; a3 = t[sp[7] / 2];
+	m[0] = a0 >> 8; m[1] = (a0 | (a1 >> 8)) & 0xFF; m[2] = (a1 | (a2 >> 8)) & 0xFF;
+	m[3] = (a2 | (a3 >> 8)) & 0xFF; m[4] = a3 & 0xFF;
+	for (k = 0; k < 5; k++)
+		row[k] = (row[k] | o[k]) & ~m[k];
+}
+
+/* the host's versions of the loops in lnasm.s */
+void
+blpair()
+{
+	short *sp;
 	char *row;
-	int r;
+	int n;
 
 	sp = bl_sp;
 	row = bl_row;
-	tr = bl_tab;
-	tl = bl_tab + 256;
-	for (r = bl_n; r > 0; r--) {
-		row[0] = (row[0] | tr[sp[0]]) & ~tr[sp[4]];
-		row[1] = (row[1] | tl[sp[0]] | tr[sp[1]]) &
-		    ~(tl[sp[4]] | tr[sp[5]]);
-		row[2] = (row[2] | tl[sp[1]] | tr[sp[2]]) &
-		    ~(tl[sp[5]] | tr[sp[6]]);
-		row[3] = (row[3] | tl[sp[2]] | tr[sp[3]]) &
-		    ~(tl[sp[6]] | tr[sp[7]]);
-		row[4] = (row[4] | tl[sp[3]]) & ~tl[sp[7]];
-		sp += 8;
-		row += GK_PITCH;
+	for (n = bl_n; n > 0; n--) {
+		blrow(sp, row);
+		blrow(sp, row + GK_PITCH);
+		sp += 16;
+		row += 2 * GK_PITCH;
 	}
+}
+
+void
+blone()
+{
+	blrow(bl_sp, bl_row);
 }
 
 void
@@ -1922,6 +1950,9 @@ redrawchk()
 			}
 	if (bad)
 		fprintf(stderr, "STALE f%ld %d bytes\n", frame, bad);
+	if (bad)
+		for (k = 0; k < ndl; k++)
+			fprintf(stderr, "  dl %d x%d y%d s%d\n", k, dl_x[k], dl_y[k], dl_s[k]);
 }
 #endif
 
@@ -2108,8 +2139,8 @@ char *argv[];
 			tp[c] = g_tile[c];
 		for (c = 0; c < 8; c++)
 			for (r = 0; r < 256; r++) {
-				sh_t[c][r] = r >> c;
-				sh_t[c][256 + r] = (r << (8 - c)) & 0xFF;
+				sh_t[c][r] = ((r >> c) << 8) |
+				    ((r << (8 - c)) & 0xFF);
 			}
 	}
 	for (c = 0; c < NSTRIP; c++) {
