@@ -746,3 +746,38 @@ void screen_map()
 	inkey();
 	restore_screen();
 }
+
+/* DEBUG (temporary): what the generated cave holds, on the text page */
+void
+c9dump(typ, y, x)
+int typ, y, x;
+{
+	int n[20], i, j, r;
+	char buf[100];
+	cave_type *c;
+
+	for (i = 0; i < 20; i++)
+		n[i] = 0;
+	for (i = 0; i < cur_height; i++)
+		for (j = 0; j < cur_width; j++) {
+			c = &cave[i][j];
+			n[c->fval < 19 ? c->fval : 19]++;
+		}
+	gx_page(1);
+	sprintf(buf, "c9dump typ %d at %d,%d  h %d w %d lev %d  sz %d  row %ld",
+	    typ, y, x, cur_height, cur_width, dun_level, (int)sizeof(cave_type),
+	    (long)((char *)cave[1] - (char *)cave[0]));
+	gx_ptext(0, 0, buf);
+	for (i = 0; i < 20; i++) {
+		sprintf(buf, "fval %2d: %5d", i, n[i]);
+		gx_ptext(2 + i % 10, (i / 10) * 30, buf);
+	}
+	for (r = 0; r < 10; r++) {
+		for (j = 0; j < 79; j++) {
+			i = cave[r * 6 + 3][j * 2].fval;
+			buf[j] = i < 10 ? '0' + i : 'a' + i - 10;
+		}
+		buf[79] = 0;
+		gx_ptext(13 + r, 0, buf);
+	}
+}

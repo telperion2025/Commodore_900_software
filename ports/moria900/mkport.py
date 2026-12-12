@@ -95,6 +95,28 @@ PATCHES = [
     ('generate.c', '''  coords tunstk[1000], wallstk[1000];''',
                    '''  static coords tunstk[1000], wallstk[1000];'''),
     ('generate.c', '''  int16 yloc[400], xloc[400];''', '''  static int16 yloc[400], xloc[400];'''),
+    # DEBUG (temporary): report the cave when alloc_object finds no spot
+    ('misc3.c', '''int typ, num;
+{
+  register int i, j, k;
+  for (k = 0; k < num; k++)
+    {
+      do
+	{
+	  i = randint(cur_height) - 1;
+	  j = randint(cur_width) - 1;
+	}''', '''int typ, num;
+{
+  register int i, j, k;
+  long c9n = 0;
+  for (k = 0; k < num; k++)
+    {
+      do
+	{
+	  i = randint(cur_height) - 1;
+	  j = randint(cur_width) - 1;
+	  if (++c9n == 20000L) c9dump(typ, i, j);
+	}'''),
 ]
 
 def cavefix(name, text):
