@@ -26,7 +26,7 @@ jmp_buf mainctx, coctx;
 #define CJ ((int *)coctx)
 int spi;
 int hits;
-unsigned costk;
+unsigned costk, cohi;
 PW top;
 
 unsigned hiw(p)
@@ -50,7 +50,8 @@ int coroutine()
 	char here;
 
 	costk = low(&here);
-	printf("co: on the new stack, &local %x:%x\n", hiw(&here), low(&here));
+	cohi = hiw(&here);
+	printf("co: running, &local, &local %x:%x\n", hiw(&here), low(&here));
 	hits++;
 	if (setjmp(coctx) == 0)
 		longjmp(mainctx, 1);
@@ -72,9 +73,12 @@ int main()
 		(int)sizeof(jmp_buf));
 	for (i = 0; i < 12; i++)
 		printf("jb[%d] %x\n", i, MJ[i]);
-	for (i = 0; i < 11; i++)
-		if ((unsigned)MJ[i] == hiw(&here)
-		 && (unsigned)MJ[i+1] - low(&here) + 64 < 128)
+	/* the highest pair that looks like RR14: the segment bits of the
+	 * high word match (its low byte is not used) and the offset is just
+	 * below the local; R12/R13 can look the same, and comes first */
+	for (i = 10; i >= 0 && spi < 0; i--)
+		if (((unsigned)MJ[i] & 0x7F00) == (hiw(&here) & 0x7F00)
+		 && (unsigned)(low(&here) - (unsigned)MJ[i+1]) < 128)
 			spi = i;
 	printf("stack pointer at jb[%d]\n", spi);
 	if (spi < 0) {
@@ -100,7 +104,8 @@ int main()
 		longjmp(coctx, 1);
 	}
 	printf("main: back again, r %d hits %d\n", r, hits);
-	if (r == 2 && hits == 2 && costk - top.w[1] + 4096 < 4096)
+	if (r == 2 && hits == 2 && (cohi & 0x7F00) == (top.w[0] & 0x7F00)
+	 && costk - top.w[1] + 4096 < 4096)
 		printf("SJPROBE PASS\n");
 	else
 		printf("SJPROBE FAIL\n");

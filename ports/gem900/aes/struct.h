@@ -22,7 +22,11 @@ typedef UWORD	EVSPEC;
 #define NUM_EEVBS (NUM_ACCS * 5)	/* 5 * the number of externalPDs*/
 #define KBD_SIZE 8
 #define QUEUE_SIZE 128
+#ifdef C900CC
+#define STACK_SIZE 1024		/* [C900] 4 KB: cc frames are larger */
+#else
 #define STACK_SIZE 448
+#endif
 #define NFORKS 32
 
 typedef struct cqueue
@@ -82,6 +86,11 @@ typedef struct uda
 	ULONG	*u_spuser;		/* user stack 			*/
 	ULONG	u_super[STACK_SIZE];
 	ULONG	u_supstk;
+#ifdef C900CC
+	WORD	u_jb[16];		/* [C900] setjmp context	*/
+	WORD	u_started;		/* [C900] has run on its stack	*/
+	VOID	(*u_code)();		/* [C900] entry from psetup	*/
+#endif
 } UDA;
 #endif
 typedef UDA FAR *LPUDA;
