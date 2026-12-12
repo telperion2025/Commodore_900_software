@@ -449,7 +449,7 @@ char *argv[];
 	char line[80], *res;
 	int i, k;
 	struct sym *s;
-	int (*entry)();
+	int (*umainp)();
 
 	if (argc > 1 && argv[1][0] == '-' && argv[1][1] == 'v') {
 		verbose = 1;
@@ -490,8 +490,8 @@ char *argv[];
 		printf("segld: no umain in the modules\n");
 		exit(1);
 	}
-	entry = (int (*)())s->addr;
+	umainp = (int (*)())s->addr;
 	if (verbose)
 		printf("segld: umain at %lx\n", s->addr);
-	exit((*entry)(argc - 1, argv + 1));
+	exit((*umainp)(argc - 1, argv + 1));
 }

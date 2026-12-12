@@ -54,6 +54,13 @@ COMPAT = """#define O_CREAT 0x100
 #define SIGFPE 12
 #define SIGILL 13
 #define SIGIOT 14
+#define SIGBUS 15
+#define LOCK_SH 1
+#define LOCK_EX 2
+#define LOCK_NB 4
+#define LOCK_UN 8
+#define L_INCR 1
+#define L_XTND 2
 #define ERR (-1)
 #define OK 0
 #define bool char
@@ -72,6 +79,7 @@ def w(path, text, mode='w'):
 def preprocess(work, sysroot, path, extra=()):
     r = subprocess.run(['gcc', '-E', '-P', '-traditional-cpp', '-nostdinc', '-undef',
                         '-DZ8001', '-DCOHERENT', '-DNO_STDINT', '-Dunix', *extra,
+                        '-Dentry=c9entry',	# entry is a keyword to Coherent cc
                         '-I', os.path.join(work, 'hdr'), '-I', os.path.join(work, 'stubs'),
                         '-I', sysroot, '-include', os.path.join(work, 'stubs', 'c900compat.h'),
                         path], capture_output=True, text=True)
