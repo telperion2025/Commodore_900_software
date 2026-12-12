@@ -1598,10 +1598,6 @@ REG GRECT *pt;
 
 						/* start the redrawing	*/
 	w_update(start, &c, stop, moved, TRUE);
-#ifdef C900CC
-	if (w_handle != DESKWH && pt->g_w)
-	  c9_wdbg(w_handle, 4, 0, 0, 0, 0);
-#endif
 	return TRUE;
 }
 
@@ -1692,6 +1688,19 @@ c9_wdbg(wh, row, a, b, c, d)
 	c9_dput(row + 2);
 	c9_dob(W_WORK); c9_dob(W_VBAR); c9_dob(W_SIZER);
 	c9_dput(row + 3);
+	c9_dh(ptol((BYTE *)gl_aname.te_ptext), 8);
+	c9_dh((LONG)gl_aname.te_font, 2);
+	c9_dh((LONG)gl_aname.te_just, 2);
+	c9_dh((LONG)gl_aname.te_color, 4);
+	c9_dh((LONG)gl_aname.te_thickness, 2);
+	for (t.g_x = 0; t.g_x < 12 && gl_aname.te_ptext[t.g_x]; t.g_x++)
+	  c9_dh((LONG)(gl_aname.te_ptext[t.g_x] & 0xFF), 2);
+	c9_dl[c9_dn++] = '|';
+	c9_dl[c9_dn++] = ' ';
+	c9_dh((LONG)gl_ainfo.te_color, 4);
+	for (t.g_x = 0; t.g_x < 12 && gl_ainfo.te_ptext[t.g_x]; t.g_x++)
+	  c9_dh((LONG)(gl_ainfo.te_ptext[t.g_x] & 0xFF), 2);
+	c9_dput(row + 4);
 	gsx_mon();
 	gsx_sclip(&oc);
 }

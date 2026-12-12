@@ -120,7 +120,6 @@ WORD hc;
 	if (w_handle != 0)
 	{
 	  c9_wdbg(w_handle, 0, xc, yc, c9_r1.g_y, c9_r1.g_h);
-	  c9_wdbg(w_handle, 8, wc, hc, c9_r1.g_x, c9_r1.g_w);
 	}
 #endif
 	graf_mouse(M_ON, 0x0L);

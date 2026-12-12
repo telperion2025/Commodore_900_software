@@ -1066,6 +1066,10 @@ VOID sh_rdinf()
 	sys_fg   = syn_fg = 0x1100;
 	sys_tr   = syn_tr = 0x80;
 #ifdef C900CC
+	syi_fg = 0x1100;		/* [C900] info line text: black */
+	syi_tr = 0;
+#endif
+#ifdef C900CC
 	/* [C900] set the window element specs now as well: the returns
 	 * below, when DESKTOP.INF can't be read, used to skip the copy at
 	 * the end and leave every frame object blank */

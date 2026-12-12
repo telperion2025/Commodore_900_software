@@ -281,11 +281,40 @@ char *s;
 	/* 0x13: GEM's menu-divider segment (the AES turns "----" into it) */
 	static char lineg[16] = { 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0,
 		0, 0, 0, 0 };
+	/* the window gadgets, at the codes the AES's frame objects use */
+	static char gadg[7][16] = {
+		/* 0x06 sizer: a small square in the corner of a big one */
+		{ 0, 0, 0, -2, -126, -126, -126, -98, -110, -110, -2, 0,
+		  0, 0, 0, 0 },
+		/* 0x07 fuller: a square inside a square */
+		{ 0, 0, 0, -2, -126, -70, -86, -86, -70, -126, -2, 0,
+		  0, 0, 0, 0 },
+		/* 0x0C up arrow */
+		{ 0, 0, 0, 16, 56, 124, -2, 56, 56, 56, 56, 0, 0, 0, 0, 0 },
+		/* 0x0D down arrow */
+		{ 0, 0, 0, 56, 56, 56, 56, -2, 124, 56, 16, 0, 0, 0, 0, 0 },
+		/* 0x0E right arrow */
+		{ 0, 0, 0, 16, 24, -4, -2, -4, 24, 16, 0, 0, 0, 0, 0, 0 },
+		/* 0x0F left arrow */
+		{ 0, 0, 0, 16, 48, 126, -2, 126, 48, 16, 0, 0, 0, 0, 0, 0 },
+		/* 0x12 closer: a cross */
+		{ 0, 0, 0, -126, 68, 40, 16, 40, 68, -126, 0, 0, 0, 0, 0, 0 }
+	};
 
 	for (; *s; s++, x += 8) {
 		c = *s & 0x7F;
-		glyph = (c >= 32 && c <= 126) ? vfont + (c - 32) * 16 :
-			(c == 0x13 ? lineg : boxg);
+		if (c >= 32 && c <= 126)
+			glyph = vfont + (c - 32) * 16;
+		else if (c == 0x13)
+			glyph = lineg;
+		else if (c == 6 || c == 7)
+			glyph = gadg[c - 6];
+		else if (c >= 0x0C && c <= 0x0F)
+			glyph = gadg[c - 0x0C + 2];
+		else if (c == 0x12)
+			glyph = gadg[6];
+		else
+			glyph = boxg;
 		if (x + 7 < v_cx1 || x > v_cx2)
 			continue;
 		sh = x & 7;
