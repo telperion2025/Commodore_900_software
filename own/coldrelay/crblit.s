@@ -271,6 +271,7 @@ wcol_:
 	sub	r15, $16
 	ldm	(rr14), r6, $8
 	ld	r13, wca_
+	clr	wnbv_
 /	what this wall steps per column besides yc, yf, 1/z: bit 0 the
 /	portal's edges, 1 u/z (panels), 2 and 3 the trim lines
 	clr	r0
@@ -435,11 +436,28 @@ C3B:
 	ld	r4, wizr_(r2)
 	add	r2, r2
 	ldl	rr0, wuzv_(r2)
+/	u only grows along a wall: once the next boundary wnb_ is known, a
+/	multiply says whether u reached it, and only then the divide
+	test	wnbv_
+	jr	eq, SM1
+	ld	r3, wnb_
+	mult	rr2, r4
+	cpl	rr0, rr2
+	jr	lt, PN9
+SM1:
 	div	rr0, r4
 	and	r1, wpmsk_
+	ld	r0, r1
+	sub	r0, wpmsk_
+	ld	wnb_, r0
+	ld	r0, wnbv_
+	ld	r2, $1
+	ld	wnbv_, r2
 	cp	r1, wprev_
 	ld	wprev_, r1
 	jr	eq, PN9
+	test	r0
+	jr	ne, SH0
 	cp	r13, wca_
 	jr	ne, SH0
 PN9:
@@ -607,13 +625,28 @@ SW:
 	ld	r4, wcb_
 	sub	r4, wca_
 	inc	r4, $1
-SW1:
+/	two columns a pass (an odd count does one first)
+	bit	r4, $0
+	jr	eq, SW0
 	ldb	(rr6), rl0
 	ldb	rr6(1), rh1
 	addl	rr0, rr2
 	inc	r7, $2
 	dec	r4, $1
+	jr	eq, SW9
+SW0:
+	sra	r4, $1
+SW1:
+	ldb	(rr6), rl0
+	ldb	rr6(1), rh1
+	addl	rr0, rr2
+	ldb	rr6(2), rl0
+	ldb	rr6(3), rh1
+	addl	rr0, rr2
+	inc	r7, $4
+	dec	r4, $1
 	jr	ne, SW1
+SW9:
 	ret	un
 SWL:
 	ld	r5, wca_

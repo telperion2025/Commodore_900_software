@@ -92,6 +92,7 @@ long wyc, wycs, wyf, wyfs, wnyc, wnycs, wnyf, wnyfs, wiz, wizs;
 long wuz, wuzs, wtl, wtls, wth, wths;
 int wca, wcb, wn, wlt, we1, we2, wsh, wedg;   /* not wxa/wxb: wall() has parameters by those names */
 int wpmsk, wprev, wseam, wtle, wthe, wcf;   /* wcf: wcol_'s step flags */
+int wnb, wnbv;                  /* the next panel boundary, and whether set */
 long wp1, wst;                  /* wall_'s scratch (crblit.s) */
 int wz, wdx, wt;
 /* wcol_'s first pass (crblit.s): per column (v >> 8) of yc, yf, 1/z,
@@ -310,6 +311,7 @@ wcol()
 	int x, cy, fy, ncy, nfy, yt, yb, sh, u, k;
 	char *col;
 
+	wnbv = 0;
 	for (x = wca; x <= wcb; x++) {
 		yt = ytop[x];
 		yb = ybot[x];
@@ -335,10 +337,18 @@ wcol()
 			/* a panel seam where u crosses a panel boundary */
 			wseam = 0;
 			if (wpmsk) {
-				u = (int)(wuz / (int)(wiz >> 8)) & wpmsk;
-				if (u != wprev && x != wca)
-					wseam = 1;
-				wprev = u;
+				/* u = u/z / 1/z only grows along a wall, so after
+				   the first open column a multiply tells whether
+				   it reached the next panel (wnb); divide only then */
+				k = (int)(wiz >> 8);
+				if (!wnbv || wuz >= (long)wnb * k) {
+					u = (int)(wuz / k) & wpmsk;
+					if (u != wprev && (wnbv || x != wca))
+						wseam = 1;
+					wprev = u;
+					wnb = u - wpmsk;
+					wnbv = 1;
+				}
 			}
 			sh = (int)(wiz >> 13);
 			if (sh > 255)
