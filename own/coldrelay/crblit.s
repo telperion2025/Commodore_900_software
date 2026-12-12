@@ -791,10 +791,12 @@ smul_:
 	mult	rr0, r3
 	ret	un
 
-/	sprcol(p, col, v, vs, n): n pixels down from p, each texel
-/	col[v >> 8] (v 8.8, stepping by vs) through spmap_, 0 see-through;
-/	returns how many were drawn. The C reference is in crthing.c.
-/	  rr6 p, rr2 col, r4 v, r5 vs, r8 count, r9 drawn, rr12 texel
+/	sprcol(p, col, v, vs, n, adj): n pixels down from p, each texel
+/	col[v >> 8] (v 8.8, stepping by vs): 0 see-through, 1 black, else
+/	shade + 1, moved by adj within 0..16; returns how many were drawn.
+/	The C reference is in crthing.c.
+/	  rr6 p, rr2 col, r4 v, r5 vs, r8 count, r9 drawn, r10 adj,
+/	  rr12 texel address
 	.globl	sprcol_
 sprcol_:
 	dec	r15, $16
@@ -804,6 +806,7 @@ sprcol_:
 	ld	r4, rr14(28)
 	ld	r5, rr14(30)
 	ld	r8, rr14(32)
+	ld	r10, rr14(34)
 	clr	r9
 SC1:
 	ld	r1, r4
@@ -814,9 +817,19 @@ SC1:
 	ldb	rl1, (rr12)
 	testb	rl1
 	jr	eq, SC2
-	ldb	rl0, spmap_(r1)
-	ldb	(rr6), rl0
 	inc	r9, $1
+	dec	r1, $1
+	jr	eq, SC3
+	add	r1, r10
+	jr	pl, SC4
+	clr	r1
+	jr	un, SC3
+SC4:
+	cp	r1, $16
+	jr	le, SC3
+	ld	r1, $16
+SC3:
+	ldb	(rr6), rl1
 SC2:
 	inc	r7, $1
 	add	r4, r5
@@ -825,6 +838,50 @@ SC2:
 	ld	r1, r9
 	ldm	r6, (rr14), $8
 	inc	r15, $16
+	ret	un
+
+/	snap(s, xa, xb): keep the window of this sector visit (crthing.c,
+/	the C reference): ytop_/ybot_ over xa..xb into row snn_ of snt_ and
+/	snb_ (VW ints a row) by block moves, at most 6 visits.
+	.globl	snap_
+snap_:
+	dec	r15, $8
+	ldm	(rr14), r6, $4
+	ld	r0, snn_
+	cp	r0, $6
+	jr	ge, SNX
+	ld	r1, r0
+	add	r1, r1
+	ld	r2, rr14(12)
+	ld	snsec_(r1), r2
+	ld	r6, rr14(14)
+	ld	snxa_(r1), r6
+	ld	r7, rr14(16)
+	ld	snxb_(r1), r7
+	inc	r0, $1
+	ld	snn_, r0
+	dec	r0, $1
+	sla	r0, $8
+	ld	r8, r6
+	add	r8, r8
+	add	r0, r8
+	sub	r7, r6
+	inc	r7, $1
+	ld	r9, r7
+	ldl	rr2, $ytop_
+	add	r3, r8
+	ldl	rr4, $snt_
+	add	r5, r0
+	ldir	(rr4), (rr2), r7
+	ld	r7, r9
+	ldl	rr2, $ybot_
+	add	r3, r8
+	ldl	rr4, $snb_
+	add	r5, r0
+	ldir	(rr4), (rr2), r7
+SNX:
+	ldm	r6, (rr14), $4
+	inc	r15, $8
 	ret	un
 
 /	rinit(): every column's window open, rows 0..vh-1, and every

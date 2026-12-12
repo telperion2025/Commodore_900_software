@@ -18,7 +18,7 @@
 #include "crspr.h"
 
 #define MAXTH   32
-#define MAXSNAP 8
+#define MAXSNAP 6
 #define MAXSECT 64
 
 /* kinds: the two machines, then the pickups */
@@ -131,44 +131,44 @@ thinit()
 /* ---------------------------------------------------------- drawing */
 
 int snn;                        /* visits kept this frame (render) */
-static int snsec[MAXSNAP], snxa[MAXSNAP], snxb[MAXSNAP];
-static char snt[MAXSNAP][VW], snb[MAXSNAP][VW];
+int snsec[MAXSNAP], snxa[MAXSNAP], snxb[MAXSNAP];
+int snt[MAXSNAP][VW], snb[MAXSNAP][VW];
 
-/* the walk enters sector s over columns xa..xb (rloop / rloop_) */
+/* the walk enters sector s over columns xa..xb (rloop / rloop_);
+   snap_ in crblit.s (block moves) on the C900 */
+#ifdef HOST
 void
 snap(s, xa, xb)
 int s, xa, xb;
 {
 	register int x;
-	register char *t, *b;
 
 	if (snn >= MAXSNAP)
 		return;
 	snsec[snn] = s;
 	snxa[snn] = xa;
 	snxb[snn] = xb;
-	t = snt[snn];
-	b = snb[snn];
 	for (x = xa; x <= xb; x++) {
-		t[x] = ytop[x];
-		b[x] = ybot[x] + 1;
+		snt[snn][x] = ytop[x];
+		snb[snn][x] = ybot[x];
 	}
 	snn++;
 }
+#endif
 
 extern long vsn, vcs;
 
 /*
  * One column of a picture: n pixels down from p, texel col[v >> 8]
- * with v stepping by vs (8.8, 16 bits), each through spmap (0 is
- * see-through); the number drawn. sprcol_ in crblit.s on the C900.
+ * with v stepping by vs (8.8, 16 bits); a texel is shade + 1 (0 is
+ * see-through), black stays black and the rest move by adj within
+ * 0..16. The number drawn. sprcol_ in crblit.s on the C900.
  */
-char spmap[18];
 #ifdef HOST
 int
-sprcol(p, col, v, vs, n)
+sprcol(p, col, v, vs, n, adj)
 char *p, *col;
-int v, vs, n;
+int v, vs, n, adj;
 {
 	int c, d;
 
@@ -176,7 +176,11 @@ int v, vs, n;
 	do {
 		c = col[(unsigned)v >> 8];
 		if (c) {
-			*p = spmap[c];
+			if (--c) {
+				c += adj;
+				c = c < 0 ? 0 : (c > 16 ? 16 : c);
+			}
+			*p = c;
 			d++;
 		}
 		p++;
@@ -196,18 +200,17 @@ int sprcol();
 long smul();
 #endif
 long ldv();
-static int spadj = -99;
 
 /*
  * Picture n over view columns x0..x1-1 and rows y0..y1-1, shades
- * moved by adj, in columns xa..xb, each clipped to rows t[x]..b[x]-1
+ * moved by adj, in columns xa..xb, each clipped to rows t[x]..b[x]
  * (t 0: the whole height). th: the thing, for aim and sight. Every
  * step is 8.8 in 16 bits: a picture is at most 32 texels a side.
  */
 static void
 sprdraw(n, x0, x1, y0, y1, adj, xa, xb, t, b, th)
 int n, x0, x1, y0, y1, adj, xa, xb;
-char *t, *b;
+int *t, *b;
 int th;
 {
 	int w, h, x, ya, yb, us, vs, u, c;
@@ -221,14 +224,6 @@ int th;
 		xb = x1 - 1;
 	if (xa > xb)
 		return;
-	if (adj != spadj) {
-		spadj = adj;
-		spmap[1] = 0;
-		for (c = 2; c < 18; c++) {
-			u = c - 1 + adj;
-			spmap[c] = u < 0 ? 0 : (u > 16 ? 16 : u);
-		}
-	}
 	w = sprw[n];
 	h = sprh[n];
 	d = sprdat + sproff[n];
@@ -237,7 +232,7 @@ int th;
 	u = (xa - x0) * us;
 	for (x = xa; x <= xb; x++, u += us) {
 		ya = t ? t[x] : 0;
-		yb = t ? b[x] - 1 : vh - 1;
+		yb = t ? b[x] : vh - 1;
 		if (ya < y0)
 			ya = y0;
 		if (yb > y1 - 1)
@@ -248,7 +243,7 @@ int th;
 		if (c >= w)
 			c = w - 1;
 		if (sprcol(scr + COL(x) + ya, d + c * h, (ya - y0) * vs, vs,
-		    yb - ya + 1) && x == hw && th >= 0)
+		    yb - ya + 1, adj) && x == hw && th >= 0)
 			aimth = th;
 	}
 }
@@ -332,7 +327,7 @@ thdraw()
 		i = sprw[n] * vw / VW;
 		j = sprh[n] * vw / VW;
 		sprdraw(n, hw - i / 2, hw - i / 2 + i, vh - j, vh,
-		    slight[ps] - 13, 0, vw - 1, (char *)0, (char *)0, -1);
+		    slight[ps] - 13, 0, vw - 1, (int *)0, (int *)0, -1);
 	}
 	/* a sight mark: one pixel, against whatever is behind it */
 	k = COL(hw) + hh;
