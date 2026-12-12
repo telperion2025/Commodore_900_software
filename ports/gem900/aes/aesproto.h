@@ -404,6 +404,8 @@ EXTERN VOID 	retake();
 EXTERN VOID	    cpmcod();
 EXTERN VOID 	setdsss();
 EXTERN UWORD	far_call();
+EXTERN LONG	ptol();
+EXTERN BYTE	*ltop();
 EXTERN WORD		far_bcha();
 EXTERN WORD 	far_mcha();
 EXTERN VOID		justretf();

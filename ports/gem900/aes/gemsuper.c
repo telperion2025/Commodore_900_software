@@ -57,7 +57,7 @@ crysbind1(opcode, pglobal, int_in, int_out, addr_in, addr_out)
 	LONG		addr_out[];
 #endif
 {
-	LONG		maddr, mbv;
+	LONG		maddr, mbv, dl;	/* [C900] dl */
 	LPTREE		tree;
 	REG WORD	ret;
 
@@ -82,8 +82,9 @@ crysbind1(opcode, pglobal, int_in, int_out, addr_in, addr_out)
 		pglobal[2]  = rlr->p_pid;
 		sh_desk(0, (LPLONG)(&pglobal[3]));
 		pglobal[10] = gl_nplanes;
-		pglobal[11] = LLOWD((LONG)ADDR(&D));
-		pglobal[12] = LHIWD((LONG)ADDR(&D));
+		dl = ptol((BYTE *)&D);		/* [C900] */
+		pglobal[11] = LLOWD(dl);
+		pglobal[12] = LHIWD(dl);
 		pglobal[13] = gl_bvdisk >> 16;
 		pglobal[14] = gl_bvhard >> 16;
 						/* reset dispatcher 	*/

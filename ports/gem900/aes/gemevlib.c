@@ -136,7 +136,7 @@ ev_mouse(pmo, rets)
 ev_timer(count)
 	LONG		count;
 {
-	ev_block(MU_TIMER, (LPVOID)(count / gl_ticktime));
+	ev_block(MU_TIMER, ltop(count / gl_ticktime));	/* [C900] */
 }
 
 

@@ -234,7 +234,7 @@ ini_dlongs()
 						/*   to global array	*/
 						/*   which is used by	*/
 						/*   resource calls	*/
-	ad_ssave = ADDR(&start);
+	ad_ssave = ADDR(start);	/* [C900] array, no & */
 	ad_sysglo = ADDR(&D.g_sysglo[0]);
 	ad_windspb = ADDR(&wind_spb);
 	ad_mouse = ADDR(&gl_mouse[0]);

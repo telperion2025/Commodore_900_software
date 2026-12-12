@@ -28,6 +28,29 @@ far_call(fcode, fdata)
 {
 	return (*fcode)(fdata);
 }
+
+/* [C900] Coherent cc cannot cast between pointers and longs inside
+ * larger expressions (cc1 "no match", "genadr: hi/lo of address"),
+ * so do the conversion through a union in one place. */
+typedef union { LONG l; BYTE *p; } PTOL;
+
+	LONG
+ptol(p)
+	BYTE		*p;
+{
+	PTOL u;
+	u.p = p;
+	return u.l;
+}
+
+	BYTE *
+ltop(l)
+	LONG		l;
+{
+	PTOL u;
+	u.l = l;
+	return u.p;
+}
 #endif
 
 
