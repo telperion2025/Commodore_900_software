@@ -95,28 +95,6 @@ PATCHES = [
     ('generate.c', '''  coords tunstk[1000], wallstk[1000];''',
                    '''  static coords tunstk[1000], wallstk[1000];'''),
     ('generate.c', '''  int16 yloc[400], xloc[400];''', '''  static int16 yloc[400], xloc[400];'''),
-    # DEBUG (temporary): report the cave when alloc_object finds no spot
-    ('misc3.c', '''int typ, num;
-{
-  register int i, j, k;
-  for (k = 0; k < num; k++)
-    {
-      do
-	{
-	  i = randint(cur_height) - 1;
-	  j = randint(cur_width) - 1;
-	}''', '''int typ, num;
-{
-  register int i, j, k;
-  long c9n = 0;
-  for (k = 0; k < num; k++)
-    {
-      do
-	{
-	  i = randint(cur_height) - 1;
-	  j = randint(cur_width) - 1;
-	  if (++c9n == 20000L) c9dump(typ, i, j);
-	}'''),
 ]
 
 def cavefix(name, text):
@@ -130,14 +108,24 @@ def cavefix(name, text):
         if 'cave_type cave[66][198];' not in text:
             raise SystemExit('variable.c: cave definition not found')
         text = text.replace('cave_type cave[66][198];', 'cave_type *cave[66];')
-    text = CAVET.sub('typedef struct cave_type\n{\n  unsigned int cptr : 8;\n  unsigned int tptr : 8;\n'
-                     '  unsigned int fval : 8;\n', text)
+    text = flagfix(text)
     return text.replace('sizeof (cave)', '((unsigned)(66 * 198 * sizeof(cave_type)))')
 
-# cc puts the cave flag bit fields in an int unit at odd offset 3, and a
-# store to one rewrites the word at offset 2, zeroing fval. Umoria's own
-# AMIGA layout keeps every field in word-aligned int units, same 4 bytes.
-CAVET = re.compile(r'typedef struct cave_type\s*\{\s*int8u cptr;\s*int8u tptr;\s*int8u fval;\s*')
+# cc gets bit fields wrong: after the three int8u fields of cave_type it
+# puts lr/fm/pl/tl in an int unit at odd offset 3, and a store to one
+# rewrites the word at offset 2, zeroing fval (no room floors, so level
+# generation hangs). The four flags become bits of one plain byte, c9fl.
+CFLAGS = {'lr': 1, 'fm': 2, 'pl': 4, 'tl': 8}
+CPRE = r'([A-Za-z_]\w*(?:\[[^\]]*\])*)(->|\.)'
+CSET = re.compile(CPRE + r'(lr|fm|pl|tl)\s*=(?!=)\s*([^;]+);')
+CGET = re.compile(CPRE + r'(lr|fm|pl|tl)\b')
+CBITS = re.compile(r'unsigned int lr : 1;.*?unsigned int tl : 1;[^\n]*', re.S)
+
+def flagfix(text):
+    text = CBITS.sub('int8u c9fl;', text)
+    text = CSET.sub(lambda m: '%s%sc9fl = (%s%sc9fl & ~%d) | ((%s) ? %d : 0);' % (
+        m.group(1), m.group(2), m.group(1), m.group(2), CFLAGS[m.group(3)], m.group(4), CFLAGS[m.group(3)]), text)
+    return CGET.sub(lambda m: '((%s%sc9fl & %d) != 0)' % (m.group(1), m.group(2), CFLAGS[m.group(3)]), text)
 
 def lgetfix(text):
     return 'long lget();\n' + LONGF.sub(r'lget(&\1\2)', text)
@@ -252,7 +240,6 @@ def main():
         where[name] = 'src' + trees[part][-1]
     w(os.path.join(out, 'm9c', 'segld', 'segld.c'), open(os.path.join(HERE, 'segld', 'segld.c')).read())
     w(os.path.join(out, 'm9c', 'segld', 'libref.c'), ref)
-    w(os.path.join(out, 'm9c', 'segld', 'bft.c'), BFT)	# DEBUG (temporary)
     os.makedirs(os.path.join(out, 'm9c', 'lib'))
     for f in ('tiles.bin', 'font.bin'):
         shutil.copy(os.path.join(tiles, f), os.path.join(out, 'm9c', 'lib', f))
@@ -265,27 +252,6 @@ def main():
                    for r, _, fs in os.walk(os.path.join(out, t)) for f in fs)
         print(f'{t}: {size} bytes')
     print(f'libref: {len(names)} libc names')
-
-BFT = r"""/* DEBUG (temporary): does a store to a bit field clobber fval? */
-typedef struct ct { unsigned int a : 8, b : 8, f : 8; unsigned int lr : 1, fm : 1, pl : 1, tl : 1; } ct;
-ct c[8];
-dumpc(s) char *s; { int i; unsigned char *q = (unsigned char *)c;
-  printf("%s:", s); for (i = 0; i < 16; i++) printf(" %02x", q[i]); printf("\n");
-  for (i = 0; i < 32; i++) q[i] = 0; }
-main()
-{
-  register ct *p; ct *u; register int j; int k; unsigned char fl = 2;
-  printf("sizeof %d\n", sizeof(ct));
-  c[0].f = 7; dumpc("f=7");
-  c[0].lr = 1; dumpc("lr=1");
-  c[0].tl = 1; dumpc("tl=1");
-  c[0].f = 7; c[0].lr = 1; dumpc("f=7 lr=1");
-  p = &c[0]; for (j = 0; j < 3; j++) { p->f = fl; p->lr = 1; p++; } dumpc("reg loop");
-  u = &c[0]; for (k = 0; k < 3; k++) { u->f = fl; u->lr = 1; u++; } dumpc("auto loop");
-  p = &c[0]; for (j = 0; j < 3; j++) { p->f = fl; p++; } dumpc("reg f only");
-  return 0;
-}
-"""
 
 def mkmoria(names, where):
     """Coherent sh (':' comments only, no case, no backticks): compile,
@@ -302,9 +268,7 @@ def mkmoria(names, where):
     o += [f'nm {LIBDIR}/obj/variable.o >> $L 2>&1',
           'echo "== segld" >> $L', 'cd /work/m9/segld',
           'cc segld.c libref.c > err.txt 2>&1', 'echo "cc $?" >> $L', 'sed -n 1,20p err.txt >> $L',
-          f'mv l.out {LIBDIR}/segld', f'size {LIBDIR}/segld >> $L 2>&1',
-          'echo "== bft" >> $L', f'{CCX} -o bft bft.c >> $L 2>&1', 'echo "cc $?" >> $L', './bft >> $L 2>&1',
-          'cd /work/m9']
+          f'mv l.out {LIBDIR}/segld', f'size {LIBDIR}/segld >> $L 2>&1', 'cd /work/m9']
     for i, n in enumerate(names):
         o.append(f'echo {LIBDIR}/obj/{n[:-2]}.o {">" if i == 0 else ">>"} {LIBDIR}/moria.lst')
     o += [f'echo SEGLD={LIBDIR}/segld > /usr/games/moria', 'echo export SEGLD >> /usr/games/moria',

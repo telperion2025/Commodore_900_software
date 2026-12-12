@@ -47,7 +47,7 @@ The loader's handling of relocations was checked offline against the output of C
 | `0xC000 >> n` is an arithmetic shift of a negative int | use unsigned variables |
 | the 52 KB `cave` common came out undefined, and an int offset past 32767 is sign-extended when added to a pointer | make `cave` an array of row pointers into one block allocated at start-up; `cave[y][x]` reads the same |
 | an 8 KB local frame (build_tunnel) faults below what the kernel grows the stack to | make the big tunnel and room arrays in generate.c static |
-| int bit fields after three chars land in a unit at odd offset 3, and storing one zeroes `fval` (no room floors, so level generation hangs) | use Umoria's own AMIGA layout of `cave_type`: every field an int bit field, same 4 bytes |
+| int bit fields after three chars land in an int unit at odd offset 3, and storing one zeroes `fval` (no room floors, so level generation hangs) | the four cave flags become bits of one plain byte, `c9fl`; mkport rewrites every `->lr`/`.pl` read and store |
 
 ## Files
 
