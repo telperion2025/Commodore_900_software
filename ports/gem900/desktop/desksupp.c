@@ -71,6 +71,11 @@ WORD changed;
 }
 
 
+#ifdef C900CC
+MLOCAL GRECT	c9_r1;
+EXTERN VOID	c9_wdbg();
+#endif
+
 WORD do_wredraw(w_handle, xc, yc, wc, hc)
 WORD w_handle;
 WORD xc;
@@ -99,6 +104,9 @@ WORD hc;
 	graf_mouse(M_OFF, 0x0L);
 
 	wind_get(w_handle, WF_FIRSTXYWH, &t.g_x, &t.g_y, &t.g_w, &t.g_h);
+#ifdef C900CC
+	c9_r1.g_x = t.g_x; c9_r1.g_y = t.g_y; c9_r1.g_w = t.g_w; c9_r1.g_h = t.g_h;
+#endif
 	while ( t.g_w && t.g_h )
 	{
 	  if ( rc_intersect(&clip_r, &t) )
@@ -107,6 +115,14 @@ WORD hc;
 	  }
 	  wind_get(w_handle, WF_NEXTXYWH, &t.g_x, &t.g_y, &t.g_w, &t.g_h);
 	}
+#ifdef C900CC
+	/* [C900] C9DBG readout: the redraw area, then the first rectangle */
+	if (w_handle != 0)
+	{
+	  c9_wdbg(w_handle, 0, xc, yc, c9_r1.g_y, c9_r1.g_h);
+	  c9_wdbg(w_handle, 8, wc, hc, c9_r1.g_x, c9_r1.g_w);
+	}
+#endif
 	graf_mouse(M_ON, 0x0L);
 	return FALSE;
 }

@@ -1595,9 +1595,104 @@ REG GRECT *pt;
 
 						/* start the redrawing	*/
 	w_update(start, &c, stop, moved, TRUE);
+#ifdef C900CC
+	if (w_handle != DESKWH && pt->g_w)
+	  c9_wdbg(w_handle, 4, 0, 0, 0, 0);
+#endif
 	return TRUE;
 }
 
+
+#ifdef C900CC
+/* [C900] C9DBG: an on-screen readout of a window's frame objects, drawn
+ * on the bottom rows of the screen, for the CI screenshots. */
+EXTERN VOID	gsx_gclip();
+EXTERN VOID	gsx_attr();
+EXTERN VOID	gr_gtext();
+MLOCAL BYTE	c9_hd[] = "0123456789ABCDEF";
+MLOCAL BYTE	c9_dl[100];
+MLOCAL WORD	c9_dn;
+
+	MLOCAL VOID
+c9_dh(v, n)
+	LONG		v;
+	WORD		n;
+{
+	WORD		i;
+
+	for (i = n - 1; i >= 0; i--)
+	  c9_dl[c9_dn++] = c9_hd[(WORD)((v >> (i * 4)) & 0x0FL)];
+	c9_dl[c9_dn++] = ' ';
+}
+
+	MLOCAL VOID
+c9_dput(row)
+	WORD		row;
+{
+	GRECT		r;
+
+	c9_dl[c9_dn] = 0;
+	r.g_x = 0;
+	r.g_y = gl_rscreen.g_h - 17 * (row + 1);
+	r.g_w = gl_rscreen.g_w;
+	r.g_h = 16;
+	gsx_attr(TRUE, MD_REPLACE, BLACK);
+	gr_gtext(TE_LEFT, IBM, ADDR(&c9_dl[0]), &r);
+	c9_dn = 0;
+}
+
+	MLOCAL VOID
+c9_dob(i)
+	WORD		i;
+{
+	c9_dh((LONG)i, 1);
+	c9_dh((LONG)W_ACTIVE[i].ob_type, 2);
+	c9_dh((LONG)W_ACTIVE[i].ob_flags, 4);
+	c9_dh(W_ACTIVE[i].ob_spec, 8);
+	c9_dh((LONG)W_ACTIVE[i].ob_x, 3);
+	c9_dh((LONG)W_ACTIVE[i].ob_y, 3);
+	c9_dh((LONG)W_ACTIVE[i].ob_width, 3);
+	c9_dh((LONG)W_ACTIVE[i].ob_height, 3);
+	c9_dl[c9_dn++] = '|';
+	c9_dl[c9_dn++] = ' ';
+}
+
+	VOID
+c9_wdbg(wh, row, a, b, c, d)
+	WORD		wh, row, a, b, c, d;
+{
+	GRECT		oc, t;
+
+	gsx_gclip(&oc);
+	gsx_sclip(&gl_rscreen);
+	gsx_moff();
+	c9_dn = 0;
+	w_bldactive(wh);
+	c9_dh((LONG)wh, 2);
+	c9_dh((LONG)D.w_win[wh].w_kind, 4);
+	c9_dh((LONG)gl_wtop, 2);
+	c9_dh((LONG)gl_opts.frame3d, 1);
+	w_getsize(WS_CURR, wh, &t);
+	c9_dh((LONG)t.g_x, 3); c9_dh((LONG)t.g_y, 3);
+	c9_dh((LONG)t.g_w, 3); c9_dh((LONG)t.g_h, 3);
+	w_getsize(WS_WORK, wh, &t);
+	c9_dh((LONG)t.g_x, 3); c9_dh((LONG)t.g_y, 3);
+	c9_dh((LONG)t.g_w, 3); c9_dh((LONG)t.g_h, 3);
+	c9_dh((LONG)a, 4); c9_dh((LONG)b, 4);
+	c9_dh((LONG)c, 4); c9_dh((LONG)d, 4);
+	c9_dh(gl_waspec[W_TITLE], 8);
+	c9_dh((LONG)gl_waflag[W_TITLE], 4);
+	c9_dput(row);
+	c9_dob(W_BOX); c9_dob(W_TITLE); c9_dob(W_CLOSER);
+	c9_dput(row + 1);
+	c9_dob(W_NAME); c9_dob(W_INFO); c9_dob(W_DATA);
+	c9_dput(row + 2);
+	c9_dob(W_WORK); c9_dob(W_VBAR); c9_dob(W_SIZER);
+	c9_dput(row + 3);
+	gsx_mon();
+	gsx_sclip(&oc);
+}
+#endif
 
 /*
 *	Walk down ORECT list looking for the next rect that still has
