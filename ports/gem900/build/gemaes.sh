@@ -1,10 +1,10 @@
 : gemaes.sh - build the GEM AES for the C900 inside Coherent.
-: Run as: sh /f0/gemaes.sh, with the build floppy mounted on /f0.
+: Run as sh /f0/gemaes.sh with the build floppy mounted on /f0.
 : It unpacks the shell archives into /aes, compiles every AES module
-: with cc -c, links the segld loader (ports/moria900/segld) with the
+: with cc -c, links the segld loader from ports/moria900 with the
 : libc the modules need, and sets up the GEM tree in /gem: the object
-: list, the big-endian GEM.RSC, and an empty DESKTOP.APP for the shell
-: to find (the demo application is linked into the AES).
+: list, the big-endian GEM.RSC and an empty DESKTOP.APP for the shell
+: to find, the demo application being linked into the AES.
 L=/aes/build.log
 mkdir /aes
 mkdir /gem

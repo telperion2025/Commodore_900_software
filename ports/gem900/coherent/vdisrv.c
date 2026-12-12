@@ -200,7 +200,8 @@ int *contrl, *ptsin, *intin, *ptsout, *intout;
 			d_bar(ptsin[0], ptsin[1], ptsin[2], ptsin[3]);
 		break;
 	case OP_STHEIGHT:
-		ptsout[0] = 8; ptsout[1] = 16; ptsout[2] = 8; ptsout[3] = 16;
+		ptsout[0] = 8; ptsout[1] = 13; ptsout[2] = 8; ptsout[3] = 16;
+		/* [1] is top to baseline + 1: the AES adds it - 1 to a top y */
 		contrl[2] = 2;
 		break;
 	case OP_SLTYPE:

@@ -1,4 +1,4 @@
-: run.sh - start the GEM AES through segld. Run as: sh /f0/run.sh
+: run.sh - start the GEM AES through segld. Run as sh /f0/run.sh
 SEGLD=/gem/segld
 export SEGLD
 /gem/segld -v /gem/aes.lst >/aes/run.log 2>&1
