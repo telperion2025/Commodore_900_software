@@ -58,6 +58,8 @@ own/          house software, clean-room
   brick900/       Brick Hammerstrom and the Velvet Nebula: comic sci-fi
                   graphic adventure (hi-res, type-in parser)
   firebreak/      original top-down run-and-gun (hi-res, Z8000 asm hot loops)
+  chess900/       C900 Chess: hi-res chess game with its own engine; built and
+                  play-tested in-emulator by the V3 chess workflow
 pet900/       the PET emulator: whole-program Z8000 asm (~3k lines), PET 64K
               in one Z8001 segment; escalation path is a lazy 6502->Z8000
               recompiler (banana-lisa method on the friendliest CPU)
