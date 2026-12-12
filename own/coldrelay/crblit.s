@@ -304,6 +304,54 @@ WF5:
 	or	r0, $32
 WF6:
 	ld	wcf_, r0
+/	pass 1: step every 8.8 value this wall uses across wca..wcb in
+/	registers, storing (v >> 8) per column (SW; SWL keeps wuz whole):
+/	the column loop then reads one word where it used to load, shift
+/	and step three to seven longs in memory
+	ldl	rr0, wyc_
+	ldl	rr2, wycs_
+	ldl	rr6, $wcy_
+	calr	SW
+	ldl	rr0, wyf_
+	ldl	rr2, wyfs_
+	ldl	rr6, $wfy_
+	calr	SW
+	ldl	rr0, wiz_
+	ldl	rr2, wizs_
+	ldl	rr6, $wizr_
+	calr	SW
+	bit	wcf_, $0
+	jr	eq, P1A
+	ldl	rr0, wnyc_
+	ldl	rr2, wnycs_
+	ldl	rr6, $wncy_
+	calr	SW
+	ldl	rr0, wnyf_
+	ldl	rr2, wnyfs_
+	ldl	rr6, $wnfy_
+	calr	SW
+P1A:
+	bit	wcf_, $1
+	jr	eq, P1B
+	ldl	rr0, wuz_
+	ldl	rr2, wuzs_
+	ldl	rr6, $wuzv_
+	calr	SWL
+P1B:
+	bit	wcf_, $2
+	jr	eq, P1C
+	ldl	rr0, wtl_
+	ldl	rr2, wtls_
+	ldl	rr6, $wtly_
+	calr	SW
+P1C:
+	bit	wcf_, $3
+	jr	eq, P1D
+	ldl	rr0, wth_
+	ldl	rr2, wths_
+	ldl	rr6, $wthy_
+	calr	SW
+P1D:
 	ld	r1, r13
 	sla	r1, $4
 	ld	r0, r1
@@ -320,13 +368,8 @@ C1:
 	ld	r8, ybot_(r1)
 	cp	r9, r8
 	jp	gt, CNEXT
-	ldl	rr6, wyc_
-	ldb	rl7, rh7
-	ldb	rh7, rl6
-	ldl	rr0, wyf_
-	ldb	rl1, rh1
-	ldb	rh1, rl0
-	ld	r6, r1
+	ld	r7, wcy_(r1)
+	ld	r6, wfy_(r1)
 /	ceiling rows yt .. min(cy, yb + 1) - 1
 	cp	r7, r9
 	jr	le, C2
@@ -387,11 +430,11 @@ C3B:
 /	and a wall that fades to 0 looks the same either way)
 	test	wpmsk_
 	jr	eq, PN9
-	ldl	rr0, wiz_
-	ldb	rl1, rh1
-	ldb	rh1, rl0
-	ld	r4, r1
-	ldl	rr0, wuz_
+	ld	r2, r13
+	add	r2, r2
+	ld	r4, wizr_(r2)
+	add	r2, r2
+	ldl	rr0, wuzv_(r2)
 	div	rr0, r4
 	and	r1, wpmsk_
 	cp	r1, wprev_
@@ -405,10 +448,10 @@ PN9:
 	cp	r13, we2_
 	jr	eq, SH0
 /	wall shade (r12): light less the fade at this 1/z
-/	(iz >> 13: iz < 2^21, so the high word of iz << 3)
-	ldl	rr0, wiz_
-	slal	rr0, $3
-	ld	r1, r0
+	ld	r1, r13
+	add	r1, r1
+	ld	r1, wizr_(r1)
+	sra	r1, $5
 	cp	r1, $255
 	jr	le, SH1
 	ld	r1, $255
@@ -453,9 +496,9 @@ CS1B:
 /	trim lines, where they cross this column's wall span
 	test	wtle_
 	jr	eq, TR1
-	ldl	rr0, wtl_
-	ldb	rl1, rh1
-	ldb	rh1, rl0
+	ld	r1, r13
+	add	r1, r1
+	ld	r1, wtly_(r1)
 	cp	r1, r7
 	jr	lt, TR1
 	cp	r1, r6
@@ -466,9 +509,9 @@ CS1B:
 TR1:
 	test	wthe_
 	jr	eq, CS2
-	ldl	rr0, wth_
-	ldb	rl1, rh1
-	ldb	rh1, rl0
+	ld	r1, r13
+	add	r1, r1
+	ld	r1, wthy_(r1)
 	cp	r1, r7
 	jr	lt, CS2
 	cp	r1, r6
@@ -488,14 +531,10 @@ CS2:
 CPORT:
 /	portal: upper step cy..ncy-1, lower step nfy+1..fy, then the
 /	window narrows to the opening ncy..nfy
-	ldl	rr0, wnyc_
-	ldb	rl1, rh1
-	ldb	rh1, rl0
-	ld	r9, r1
-	ldl	rr0, wnyf_
-	ldb	rl1, rh1
-	ldb	rh1, rl0
-	ld	r8, r1
+	ld	r1, r13
+	add	r1, r1
+	ld	r9, wncy_(r1)
+	ld	r8, wnfy_(r1)
 	cp	r9, r7
 	jr	gt, CP1
 	ld	r9, r7
@@ -549,52 +588,47 @@ CP4:
 	ld	ytop_(r1), r9
 	ld	ybot_(r1), r8
 CNEXT:
-/	step to the next column: only what this wall uses (wcf_)
-	ldl	rr0, wyc_
-	addl	rr0, wycs_
-	ldl	wyc_, rr0
-	ldl	rr0, wyf_
-	addl	rr0, wyfs_
-	ldl	wyf_, rr0
-	ldl	rr0, wiz_
-	addl	rr0, wizs_
-	ldl	wiz_, rr0
-	ld	r2, wcf_
-	and	r2, $15
-	jr	eq, CN4
-	bit	r2, $0
-	jr	eq, CN1
-	ldl	rr0, wnyc_
-	addl	rr0, wnycs_
-	ldl	wnyc_, rr0
-	ldl	rr0, wnyf_
-	addl	rr0, wnyfs_
-	ldl	wnyf_, rr0
-CN1:
-	bit	r2, $1
-	jr	eq, CN2
-	ldl	rr0, wuz_
-	addl	rr0, wuzs_
-	ldl	wuz_, rr0
-CN2:
-	bit	r2, $2
-	jr	eq, CN3
-	ldl	rr0, wtl_
-	addl	rr0, wtls_
-	ldl	wtl_, rr0
-CN3:
-	bit	r2, $3
-	jr	eq, CN4
-	ldl	rr0, wth_
-	addl	rr0, wths_
-	ldl	wth_, rr0
-CN4:
 	inc	r13, $1
 	add	r11, $80
 	jp	un, C1
 C99:
 	ldm	r6, (rr14), $8
 	add	r15, $16
+	ret	un
+
+/	SW: (v >> 8) of the 8.8 long rr0, stepping by rr2, into the words
+/	at rr6 + wca * 2 .. for columns wca..wcb (the high byte of the low
+/	word and the low byte of the high word). SWL: the long itself, at
+/	rr6 + wca * 4. Clobber r0-r7.
+SW:
+	ld	r5, wca_
+	add	r5, r5
+	add	r7, r5
+	ld	r4, wcb_
+	sub	r4, wca_
+	inc	r4, $1
+SW1:
+	ldb	(rr6), rl0
+	ldb	rr6(1), rh1
+	addl	rr0, rr2
+	inc	r7, $2
+	dec	r4, $1
+	jr	ne, SW1
+	ret	un
+SWL:
+	ld	r5, wca_
+	add	r5, r5
+	add	r5, r5
+	add	r7, r5
+	ld	r4, wcb_
+	sub	r4, wca_
+	inc	r4, $1
+SWL1:
+	ldl	(rr6), rr0
+	addl	rr0, rr2
+	inc	r7, $4
+	dec	r4, $1
+	jr	ne, SWL1
 	ret	un
 
 /	FILLV: rows r4..r5 of the column at rr10 get the byte in rl1.

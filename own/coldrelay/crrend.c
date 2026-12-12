@@ -94,6 +94,10 @@ int wca, wcb, wn, wlt, we1, we2, wsh, wedg;   /* not wxa/wxb: wall() has paramet
 int wpmsk, wprev, wseam, wtle, wthe, wcf;   /* wcf: wcol_'s step flags */
 long wp1, wst;                  /* wall_'s scratch (crblit.s) */
 int wz, wdx, wt;
+/* wcol_'s first pass (crblit.s): per column (v >> 8) of yc, yf, 1/z,
+   the portal's edges and the trim lines, and u/z whole */
+int wcy[VW], wfy[VW], wizr[VW], wncy[VW], wnfy[VW], wtly[VW], wthy[VW];
+long wuzv[VW];
 
 /* debug (coldrelay x): each wall's parameter block, as wcol gets it,
    so the C900's wall_ can be diffed against the host's wall() */
