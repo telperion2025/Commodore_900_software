@@ -1,0 +1,26 @@
+name: pasforth-host
+
+# Host tests for forth900 and pas900 (gcc, address and UB sanitizers).
+# The real build and test run happens inside Coherent on the emulator:
+# Commodore_900_V3 .github/workflows/pasforth.yml.
+
+on:
+  push:
+    paths: ['own/forth900/**', 'own/pas900/**', '.github/workflows/pasforth-host.yml']
+  pull_request:
+    paths: ['own/forth900/**', 'own/pas900/**', '.github/workflows/pasforth-host.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: forth900 host tests
+        run: sh own/forth900/tests/run_host.sh
+      - name: pas900 host tests
+        run: sh own/pas900/tests/run_host.sh

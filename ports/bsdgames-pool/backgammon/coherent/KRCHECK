@@ -1,0 +1,3 @@
+# backgammon and teachgammon share the COMMON objects
+main.c extra.c move.c text.c version.c allow.c board.c check.c fancy.c init.c odds.c one.c save.c subs.c table.c
+-DTEACHGAMMON_TEXT teach.c data.c ttext1.c ttext2.c tutor.c allow.c board.c check.c fancy.c init.c odds.c one.c save.c subs.c table.c

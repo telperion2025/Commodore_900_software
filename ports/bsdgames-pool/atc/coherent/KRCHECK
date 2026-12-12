@@ -1,0 +1,2 @@
+# the parser is y.tab.c from Coherent yacc: no link check
+--lib *.c
