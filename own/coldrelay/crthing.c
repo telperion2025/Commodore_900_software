@@ -297,6 +297,97 @@ int i;
 	return kpic[k];
 }
 
+/*
+ * The tool's run cache: the steady picture at this view size and
+ * light, as runs per column. Each column: a run count, then per run
+ * the rows skipped (from the column top, or the last run's end), the
+ * length and the shades. wpdraw_ in crblit.s copies the runs with
+ * LDIRB; rebuilt only when the tool, the size or the light changes.
+ */
+#define WCMAX 720
+char wcbuf[WCMAX];
+int wcx0, wcy0, wcn;
+static int wckn = -1, wckw, wcka;
+
+static void
+wpbuild(n, x0, y0, i, j, adj)
+int n, x0, y0, i, j, adj;
+{
+	int w, h, us, vs, u, v, x, y, c, k, nr, ry;
+	char *d, *col, *q, *nq;
+
+	wckn = n;
+	wckw = vw;
+	wcka = adj;
+	w = sprw[n];
+	h = sprh[n];
+	d = sprdat + sproff[n];
+	us = (w << 8) / i;
+	vs = (h << 8) / j;
+	wcx0 = x0;
+	wcy0 = y0;
+	wcn = 0;
+	q = wcbuf;
+	for (x = x0, u = 0; x < x0 + i && x < vw; x++, u += us) {
+		if (q + 1 + 3 * j > wcbuf + WCMAX)
+			break;		/* never at these sizes */
+		c = (unsigned)u >> 8;
+		if (c >= w)
+			c = w - 1;
+		col = d + c * h;
+		nq = q++;		/* the run count */
+		nr = 0;
+		ry = 0;		/* where the last run ended */
+		for (y = 0, v = 0; y < j; ) {
+			if (!col[(unsigned)v >> 8]) {
+				y++;
+				v += vs;
+				continue;
+			}
+			*q++ = y - ry;
+			k = 0;
+			q++;
+			while (y < j && (c = col[(unsigned)v >> 8]) != 0) {
+				if (--c) {
+					c += adj;
+					c = c < 0 ? 0 : (c > 16 ? 16 : c);
+				}
+				q[k++] = c;
+				y++;
+				v += vs;
+			}
+			q[-1] = k;
+			q += k;
+			ry = y;
+			nr++;
+		}
+		*nq = nr;
+		wcn++;
+	}
+}
+
+#ifdef HOST
+void
+wpdraw()
+{
+	int x, nr, k;
+	char *q, *p;
+
+	q = wcbuf;
+	for (x = 0; x < wcn; x++) {
+		p = scr + COL(wcx0 + x) + wcy0;
+		for (nr = *q++ & 255; nr; nr--) {
+			p += *q++ & 255;
+			k = *q++ & 255;
+			while (k--)
+				*p++ = *q++;
+		}
+	}
+}
+#else
+void wpdraw();
+#endif
+
 void
 thdraw()
 {
@@ -350,13 +441,21 @@ thdraw()
 			    ISFOE(k) && thst[th] != S_DEAD ? th : -1);
 		}
 	}
-	/* the tool in hand, scaled with the view */
+	/* the tool in hand, scaled with the view: the steady picture from
+	   its run cache, the flash drawn directly */
 	if (!pdead) {
 		n = pwep ? (pfl ? SP_ARC1 : SP_ARC0) : (pfl ? SP_DRV1 : SP_DRV0);
 		i = sprw[n] * vw / VW;
 		j = sprh[n] * vw / VW;
-		sprdraw(n, hw - i / 2, hw - i / 2 + i, vh - j, vh,
-		    slight[ps] - 13, 0, vw - 1, (int *)0, (int *)0, -1);
+		adj = slight[ps] - 13;
+		if (pfl)
+			sprdraw(n, hw - i / 2, hw - i / 2 + i, vh - j, vh,
+			    adj, 0, vw - 1, (int *)0, (int *)0, -1);
+		else {
+			if (n != wckn || vw != wckw || adj != wcka)
+				wpbuild(n, hw - i / 2, vh - j, i, j, adj);
+			wpdraw();
+		}
 	}
 	/* a sight mark: one pixel, against whatever is behind it */
 	k = COL(hw) + hh;
