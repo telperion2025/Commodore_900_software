@@ -54,6 +54,8 @@ own/          house software, clean-room
   lifts_and_robots/  rotoscoped-feel 1-bit dithered platformer (working title)
   zmach900/       zm900: Z-machine interpreter (v1-5, 7, 8) for Inform/ZIL
                   and Infocom-format text adventures, paged from disk
+  brick900/       Brick Hammerstrom and the Velvet Nebula: comic sci-fi
+                  graphic adventure (hi-res, type-in parser)
 pet900/       the PET emulator: whole-program Z8000 asm (~3k lines), PET 64K
               in one Z8001 segment; escalation path is a lazy 6502->Z8000
               recompiler (banana-lisa method on the friendliest CPU)
