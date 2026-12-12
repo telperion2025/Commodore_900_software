@@ -1,0 +1,29 @@
+: check - run the forth900 batteries inside Coherent: sh check
+: results go to fcheck.log, one ok or FAIL line per test
+L=fcheck.log
+echo "== forth900 in-Coherent check" >$L
+ls -l forth >>$L
+./forth -q core.fs >core.res 2>&1
+if grep 'tests, 0 failures' core.res >/dev/null
+then echo "ok forth core" >>$L
+else echo "FAIL forth core" >>$L
+fi
+cat core.res >>$L
+./forth -q <io.fs >io.res 2>&1
+if cmp io.res io.exp >/dev/null
+then echo "ok forth io" >>$L
+else echo "FAIL forth io" >>$L
+	cat io.res >>$L
+fi
+./forth -q sieve.fs </dev/null >sieve.res 2>&1
+if grep '168 primes' sieve.res >/dev/null
+then echo "ok forth sieve" >>$L
+else echo "FAIL forth sieve" >>$L
+fi
+./forth -q hanoi.fs </dev/null >hanoi.res 2>&1
+if grep '1023 moves' hanoi.res >/dev/null
+then echo "ok forth hanoi" >>$L
+else echo "FAIL forth hanoi" >>$L
+fi
+echo "== end" >>$L
+rm -f *.res
