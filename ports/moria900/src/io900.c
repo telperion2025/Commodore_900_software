@@ -263,6 +263,29 @@ static void paint()
 /* ---------------------------------------------------------------- */
 /* terminal                                                          */
 
+char *malloc();
+
+/* a zeroed block of n bytes that does not cross a 64 KB segment */
+static char *bigalloc(n)
+unsigned n;
+{
+	char *p;
+	unsigned i;
+	int tries;
+
+	for (tries = 0; tries < 4; tries++) {
+		p = malloc(n);
+		if (p == NULL)
+			return (NULL);
+		if (((long)p & 0xFFFFL) + n <= 0x10000L) {
+			for (i = 0; i < n; i++)
+				p[i] = 0;
+			return (p);
+		}
+	}
+	return (NULL);
+}
+
 void init_curses()
 {
 	int r, c;
@@ -272,6 +295,12 @@ void init_curses()
 			scr[r][c] = savscr[r][c] = ' ';
 			tl[r][c] = savtl[r][c] = -1;
 		}
+	cave = (cave_type (*)[MAX_WIDTH])bigalloc(
+	    (unsigned)(MAX_HEIGHT * MAX_WIDTH * sizeof(cave_type)));
+	if (cave == NULL) {
+		printf("moria: no memory for the cave\n");
+		exit(1);
+	}
 	if (gx_open(TILEFILE, FONTFILE) < 0) {
 		printf("moria: cannot open the hi-res screen or %s\n", TILEFILE);
 		exit(1);

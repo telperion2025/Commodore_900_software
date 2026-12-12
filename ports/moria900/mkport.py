@@ -92,6 +92,17 @@ PATCHES = [
     ('misc1.c', '''   int32u mask = 0x1;''', '''   int32u mask = 0x1, v;'''),
 ]
 
+def cavefix(name, text):
+    """The 52 KB cave array is a common the C900 tools mishandle: make
+    it a pointer (as Umoria's Mac port does) that io900.c's
+    init_curses() points at a malloc'd block inside one segment."""
+    text = text.replace('extern cave_type cave[66][198];', 'extern cave_type (*cave)[198];')
+    if name == 'variable.c':
+        if 'cave_type cave[66][198];' not in text:
+            raise SystemExit('variable.c: cave definition not found')
+        text = text.replace('cave_type cave[66][198];', 'cave_type (*cave)[198];')
+    return text.replace('sizeof (cave)', '((unsigned)(66 * 198 * sizeof(cave_type)))')
+
 def lgetfix(text):
     return 'long lget();\n' + LONGF.sub(r'lget(&\1\2)', text)
 
@@ -181,6 +192,7 @@ def main():
         text = preprocess(work, sysroot, os.path.join(hdr, name), extra)
         if name in NOREG:
             text = lgetfix(text)
+        text = cavefix(name, text)
         for f, old, new in PATCHES:
             if f == name:
                 if old not in text:
@@ -190,7 +202,7 @@ def main():
     for path in ('src/io900.c', 'src/c900.c', 'gfx/c9gfx.c'):
         shutil.copy(os.path.join(HERE, path), hdr)
         mods.append((os.path.basename(path),
-                     preprocess(work, sysroot, os.path.join(hdr, os.path.basename(path)))))
+                     cavefix(path, preprocess(work, sysroot, os.path.join(hdr, os.path.basename(path))))))
     ref, names = libref(t for _, t in mods)
 
     # three floppies' worth: the expanded headers make ~1.2 MB in all
