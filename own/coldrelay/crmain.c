@@ -171,8 +171,14 @@ hud()
 {
 	char b[100];
 
-	sprintf(b, "HEALTH %d  RIVETS %d  CELLS %d  %s  %s", php, prv, pcl,
-	    pwep ? "ARC CASTER" : "RIVET DRIVER", pmsg);
+	char *p;
+
+	p = cpi(cps(b, "HEALTH "), php);
+	p = cpi(cps(p, "  RIVETS "), prv);
+	p = cpi(cps(p, "  CELLS "), pcl);
+	p = cps(cps(p, "  "), pwep ? "ARC CASTER" : "RIVET DRIVER");
+	p = cps(cps(p, "  "), pmsg);
+	*p = 0;
 	plhud(b);
 	hudchg = 0;
 }
@@ -269,7 +275,17 @@ char *argv[];
 	}
 out:
 	pldone();
-	printf("coldrelay: x=%d y=%d a=%d sector=%d health=%d wrecked=%d\n",
-	    px, py, pa, ps, php, thkills());
+	{
+		char b[100], *p;
+
+		p = cpi(cps(b, "coldrelay: x="), px);
+		p = cpi(cps(p, " y="), py);
+		p = cpi(cps(p, " a="), pa);
+		p = cpi(cps(p, " sector="), ps);
+		p = cpi(cps(p, " health="), php);
+		p = cpi(cps(p, " wrecked="), thkills());
+		*p++ = '\n';
+		cout(b, p);
+	}
 	exit(0);
 }

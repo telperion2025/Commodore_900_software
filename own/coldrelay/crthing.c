@@ -393,7 +393,7 @@ thdraw()
 {
 	int i, j, k, n, s, nl, th, sx, half, adj, fl, ix, r;
 	int lst[MAXTH];
-	long lz[MAXTH], tz, tx;
+	long lz[MAXTH], lx[MAXTH], tz, tx;
 
 	aimth = -1;
 	for (i = snn - 1; i >= 0; i--) {
@@ -405,19 +405,25 @@ thdraw()
 			    smul(thy[th] - py, (int)vsn)) >> 14;
 			if (tz <= NEARZ)
 				continue;
+			tx = (smul(thx[th] - px, (int)vsn) -
+			    smul(thy[th] - py, (int)vcs)) >> 14;
+			/* outside the 90-degree view (foc is hw): no divide */
+			if (tx > tz + kwid[thk[th]] || -tx > tz + kwid[thk[th]])
+				continue;
 			for (j = nl; j > 0 && lz[j - 1] < tz; j--) {
 				lz[j] = lz[j - 1];
+				lx[j] = lx[j - 1];
 				lst[j] = lst[j - 1];
 			}
 			lz[j] = tz;
+			lx[j] = tx;
 			lst[j] = th;
 			nl++;
 		}
 		for (j = 0; j < nl; j++) {
 			th = lst[j];
 			tz = lz[j];
-			tx = (smul(thx[th] - px, (int)vsn) -
-			    smul(thy[th] - py, (int)vcs)) >> 14;
+			tx = lx[j];
 			k = thk[th];
 			/* one divide: r is foc / tz in 4.12 */
 			r = (int)ldv((long)foc << 12, tz);

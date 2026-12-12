@@ -71,3 +71,6 @@ void wuse();
 void plmark();
 void plpbm();
 void plput();
+/* text without stdio (crplat.c) */
+char *cps(), *cpl(), *cpi();
+void cout();

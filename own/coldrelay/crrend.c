@@ -108,12 +108,29 @@ int wdbgon;
 void
 wdbg()
 {
-	printf("W %d %d %d %d %d %d | %ld %ld %ld %ld %ld %ld %ld %ld %ld %ld",
-	    wca, wcb, wn, wlt, we1, we2, wyc, wycs, wyf, wyfs,
-	    wnyc, wnycs, wnyf, wnyfs, wiz, wizs);
-	printf(" | %d %ld %ld | %d %ld %ld | %d %ld %ld\n", wpmsk,
-	    wpmsk ? wuz : 0L, wpmsk ? wuzs : 0L, wtle, wtle ? wtl : 0L,
-	    wtle ? wtls : 0L, wthe, wthe ? wth : 0L, wthe ? wths : 0L);
+	char b[300], *p;
+	int i;
+	static int *wi[] = { &wca, &wcb, &wn, &wlt, &we1, &we2 };
+	static long *wl[] = { &wyc, &wycs, &wyf, &wyfs, &wnyc, &wnycs,
+	    &wnyf, &wnyfs, &wiz, &wizs };
+
+	p = cps(b, "W");
+	for (i = 0; i < 6; i++)
+		p = cpi(cps(p, " "), *wi[i]);
+	p = cps(p, " |");
+	for (i = 0; i < 10; i++)
+		p = cpl(cps(p, " "), *wl[i]);
+	p = cpi(cps(p, " | "), wpmsk);
+	p = cpl(cps(p, " "), wpmsk ? wuz : 0L);
+	p = cpl(cps(p, " "), wpmsk ? wuzs : 0L);
+	p = cpi(cps(p, " | "), wtle);
+	p = cpl(cps(p, " "), wtle ? wtl : 0L);
+	p = cpl(cps(p, " "), wtle ? wtls : 0L);
+	p = cpi(cps(p, " | "), wthe);
+	p = cpl(cps(p, " "), wthe ? wth : 0L);
+	p = cpl(cps(p, " "), wthe ? wths : 0L);
+	*p++ = '\n';
+	cout(b, p);
 }
 char *wtab, *wtabc, *wtabf;
 void wcol();
