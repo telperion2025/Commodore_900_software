@@ -55,17 +55,22 @@ int gx_open(tilefile, fontfile)
 char *tilefile, *fontfile;
 {
 	int i, b;
-	unsigned v;
+	unsigned v, m;
 
 	if (loadfile(tilefile, tiles, sizeof tiles) < 32)
 		return (-1);
 	if (loadfile(fontfile, font, sizeof font) != sizeof font)
 		return (-1);
+	/* m is unsigned so the shift is logical: on Coherent 0xC000 is a
+	 * negative int and 0xC000 >> 2 would smear the sign bit */
 	for (i = 0; i < 256; i++) {
 		v = 0;
-		for (b = 0; b < 8; b++)
+		m = 0xC000;
+		for (b = 0; b < 8; b++) {
 			if (i & (0x80 >> b))
-				v |= 0xC000 >> (2 * b);
+				v |= m;
+			m >>= 2;
+		}
 		dbl[i] = v;
 	}
 	if ((memfd = open(GX_MEMDEV, 2)) < 0)
