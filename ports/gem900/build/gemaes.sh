@@ -98,6 +98,9 @@ cp /f0/gem.rsc /gem/GEM.RSC
 cp /f0/desktop.rsc /gem/DESKTOP.RSC
 cp /f0/deskhi.icn /gem/DESKHI.ICN
 cp /f0/desktop.inf /gem/DESKTOP.INF
+mkdir /gem/GEMAPPS
+mkdir /gem/GEMAPPS/GEMSYS
+cp /f0/desktop.inf /gem/GEMAPPS/GEMSYS/DESKTOP.INF
 echo >/gem/DESKTOP.APP
 echo >/gem/DEMO.APP
 ls -l /gem >>$L

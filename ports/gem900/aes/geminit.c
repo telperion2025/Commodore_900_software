@@ -1065,6 +1065,15 @@ VOID sh_rdinf()
 	
 	sys_fg   = syn_fg = 0x1100;
 	sys_tr   = syn_tr = 0x80;
+#ifdef C900CC
+	/* [C900] set the window element specs now as well: the returns
+	 * below, when DESKTOP.INF can't be read, used to skip the copy at
+	 * the end and leave every frame object blank */
+	LBCOPY(ADDR(gl_waspec), ADDR(gl_waspec2d), sizeof(gl_waspec));
+	LBCOPY(ADDR(gl_waflag), ADDR(gl_waflag2d), sizeof(gl_waflag));
+	sizer_spec = gl_waspec[W_SIZER];
+	sizer_flag = gl_waflag[W_SIZER];
+#endif
 	
 	rs_gaddr(ad_sysglo, R_STRING, STINFPAT, (LPVOID *)&pfile);
 	pfile[0] = D.s_cdir[0] ;		/* set the drive	*/
