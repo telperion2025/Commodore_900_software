@@ -780,4 +780,5 @@ int typ, y, x;
 		buf[79] = 0;
 		gx_ptext(13 + r, 0, buf);
 	}
+	gx_flush();
 }
