@@ -85,7 +85,7 @@ extern WORD DOS_ERR;
 extern WORD gl_handle, gl_wchar, gl_hchar, gl_apid;
 extern BYTE ILL_TYPE[];
 
-typedef signed long SLONG;
+typedef long SLONG;	/* [C900] cc has no "signed"; long is */
 
 /* Local data */
 

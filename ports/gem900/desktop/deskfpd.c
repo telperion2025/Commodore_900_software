@@ -214,8 +214,7 @@ FNODE *thefile;
 		{
 			/*dbg("fn_free(%x): Trying to free a free FNODE\n", */
 			/*		thefile); */
-			form_alert(1, "[3][Internal error!|"
-			"Trying to free a free FNODE][ Cancel ]");
+			form_alert(1, "[3][Internal error!|Trying to free a free FNODE][ Cancel ]");
 			return;
 		}
 	}	
@@ -238,8 +237,7 @@ FNODE *pflist;
 		if (pflist == thelast)
 		{
 			/*dbg("fl_free(%x)\n: Freeing a free FNODE", pflist); */
-			form_alert(1, "[3][Internal error!|"
-			"Trying to free a free FNODE][ Cancel ]");
+			form_alert(1, "[3][Internal error!|Trying to free a free FNODE][ Cancel ]");
 			return;
 		}	
 	}
@@ -314,8 +312,7 @@ PNODE *thepath;
 		if (pp == thepath)
 		{
 			/*dbg("pn_free(%x): Freeing a free PNODE\n", thepath); */
-			form_alert(1, "[3][Internal error!|"
-			"Trying to free a free PNODE][ Cancel ]");
+			form_alert(1, "[3][Internal error!|Trying to free a free PNODE][ Cancel ]");
 			return;
 		}	
 		pp = pp->p_next;
