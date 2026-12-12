@@ -55,7 +55,8 @@ char *getenv();
 
 struct sym {
 	char name[NCPLN];
-	long addr;		/* segmented: seg << 24 | offset */
+	long addr;		/* segmented: seg << 24 | offset; -1 undefined */
+	long csize;		/* largest common size seen, if a common */
 	struct sym *next;
 };
 
@@ -142,6 +143,7 @@ long addr;
 	for (i = 0; i < NCPLN && name[i]; i++)
 		s->name[i] = name[i];
 	s->addr = addr;
+	s->csize = 0;
 	h = hashof(s->name);
 	s->next = hash[h];
 	hash[h] = s;
@@ -164,6 +166,7 @@ long addr;
 	for (i = 0; i < NCPLN; i++)
 		s->name[i] = name[i];
 	s->addr = addr;
+	s->csize = 0;
 	s->next = NULL;
 	return (s);
 }
@@ -228,7 +231,7 @@ long size[];
 		return;
 	}
 	for (i = 0; i < NSEG; i++)
-		size[i] = (long)le16(h + 10 + 4 * i) |
+		size[i] = ((long)le16(h + 10 + 4 * i) & 0xFFFFL) |
 		    ((long)le16(h + 12 + 4 * i) << 16);
 }
 
@@ -268,7 +271,7 @@ void load(m)
 struct mod *m;
 {
 	int fd, i, t;
-	long img, off, a, sz;
+	long img, off, a;
 	char e[SYMSZ];
 	char *p;
 	struct sym *s;
@@ -305,19 +308,13 @@ struct mod *m;
 		a = canon(e + 18);
 		m->local[i] = NULL;
 		if ((t & 0x0F) == T_REF) {
+			/* undefined, or a common of size a: commons are
+			 * allocated once every object is in (commons()) */
 			s = lookup(e);
-			if (s == NULL && a != 0) {	/* common: allocate */
-				sz = a;
-				p = segalloc(sz + 2);
-				if (p == NULL) {
-					printf("segld: no room for common %s\n", e);
-					exit(1);
-				}
-				for (a = 0; a < sz; a++)
-					p[a] = 0;
-				s = enter(e, segaddr(p));
-			} else if (s == NULL)
-				s = enter(e, -1L);	/* resolved later */
+			if (s == NULL)
+				s = enter(e, -1L);
+			if (a > s->csize)
+				s->csize = a;
 			m->local[i] = s;
 		} else if ((t & 0x0F) == T_ABS) {
 			m->local[i] = lookup(e);	/* e.g. SS: resident's */
@@ -336,6 +333,33 @@ struct mod *m;
 	if (verbose)
 		printf("segld: %s %ld+%ld+%ld at %lx\n", m->path, m->size[0],
 		    m->size[4], m->size[5], segaddr(m->base));
+}
+
+/* give every common nobody defined a zeroed block of its own */
+void commons()
+{
+	struct sym *s;
+	char *p;
+	long a;
+	int h;
+
+	for (h = 0; h < HASHSZ; h++)
+		for (s = hash[h]; s; s = s->next) {
+			if (s->addr != -1L || s->csize <= 0)
+				continue;
+			p = segalloc(s->csize + 2);
+			if (p == NULL) {
+				printf("segld: no room for common %.16s (%ld)\n",
+				    s->name, s->csize);
+				exit(1);
+			}
+			for (a = 0; a < s->csize; a++)
+				p[a] = 0;
+			s->addr = segaddr(p);
+			if (verbose)
+				printf("segld: common %.16s %ld at %lx\n",
+				    s->name, s->csize, s->addr);
+		}
 }
 
 /* store a segmented address; keep the long-form flag of the old one */
@@ -480,6 +504,7 @@ char *argv[];
 	fclose(f);
 	for (i = 0; i < nmods; i++)
 		load(&mods[i]);
+	commons();
 	for (i = 0; i < nmods; i++)
 		relocate(&mods[i]);
 	if (errors) {

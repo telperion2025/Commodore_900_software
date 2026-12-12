@@ -63,13 +63,19 @@ COMPAT = """#define O_CREAT 0x100
 #define L_XTND 2
 #define ERR (-1)
 #define OK 0
-#define bool char
 """
 
 def stripvoid(text):
     """Coherent's code generator dies on (void) applied to a call that
-    returns a pointer or long ("No match / Cast S8"): drop the casts."""
-    return re.sub(r'\(void\)\s*(?=[A-Za-z_(*])', '', text)
+    returns a pointer or long ("No match / Cast S8"): drop the casts.
+    Its parser also takes a trailing comma in a full initializer list as
+    the start of one entry too many ("missing }"): drop those too."""
+    text = re.sub(r'\(void\)\s*(?=[A-Za-z_(*])', '', text)
+    return re.sub(r',(\s*)\}', r'\1}', text)
+
+# cc2 "address error ... Fatal error: asmgen" on long fields read through
+# register struct pointers in these files: compile them without register
+NOREG = ('dungeon.c', 'misc1.c', 'moria1.c', 'moria2.c', 'recall.c')
 
 def w(path, text, mode='w'):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -152,6 +158,8 @@ def main():
             continue
         shutil.copy(os.path.join(src, name), hdr)
         extra = ('-Dmain=umain',) if name == 'main.c' else ()
+        if name in NOREG:
+            extra += ('-Dregister=',)
         mods.append((name, preprocess(work, sysroot, os.path.join(hdr, name), extra)))
     for path in ('src/io900.c', 'src/c900.c', 'gfx/c9gfx.c'):
         shutil.copy(os.path.join(HERE, path), hdr)
