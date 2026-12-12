@@ -140,7 +140,7 @@ int x, y, fg;
 
 /* --------------------------------------------------- attributes */
 
-int vs_clip(on, x1, y1, x2, y2)
+int d_clip(on, x1, y1, x2, y2)
 int on, x1, y1, x2, y2;
 {
 	if (!on) {
@@ -154,8 +154,8 @@ int on, x1, y1, x2, y2;
 	return 0;
 }
 
-/* vsf_style for FIS_PATTERN: GEM's dither ramp 1..8 (8 = solid) */
-int vsf_style(n)
+/* d_fstyle (vsf_style) for FIS_PATTERN: GEM's dither ramp 1..8 (8 = solid) */
+int d_fstyle(n)
 int n;
 {
 	int y, a, b;
@@ -180,8 +180,8 @@ int n;
 
 /* --------------------------------------------------- output */
 
-/* vr_recfl: fill a rectangle with the current fill attributes */
-int vr_recfl(x1, y1, x2, y2)
+/* d_recfl (vr_recfl): fill a rectangle with the current fill attributes */
+int d_recfl(x1, y1, x2, y2)
 int x1, y1, x2, y2;
 {
 	int y, t;
@@ -200,7 +200,7 @@ int x1, y1, x2, y2;
 	return 0;
 }
 
-/* v_pline segment: Bresenham with the 16-bit line style */
+/* d_pline segment (v_pline): Bresenham with the 16-bit line style */
 int vline(x1, y1, x2, y2)
 int x1, y1, x2, y2;
 {
@@ -234,7 +234,7 @@ int x1, y1, x2, y2;
 }
 
 /* v_pline: n points in pts[] as x,y pairs */
-int v_pline(n, pts)
+int d_pline(n, pts)
 int n;
 int *pts;
 {
@@ -245,13 +245,13 @@ int *pts;
 	return 0;
 }
 
-/* v_bar: filled rectangle plus perimeter if enabled */
-int v_bar(x1, y1, x2, y2)
+/* d_bar (v_bar): filled rectangle plus perimeter if enabled */
+int d_bar(x1, y1, x2, y2)
 int x1, y1, x2, y2;
 {
 	int pts[10], oc, os;
 
-	vr_recfl(x1, y1, x2, y2);
+	d_recfl(x1, y1, x2, y2);
 	if (!v_fperim)
 		return 0;
 	oc = v_lcolor; os = v_lstyle;
@@ -260,17 +260,17 @@ int x1, y1, x2, y2;
 	pts[0] = x1; pts[1] = y1; pts[2] = x2; pts[3] = y1;
 	pts[4] = x2; pts[5] = y2; pts[6] = x1; pts[7] = y2;
 	pts[8] = x1; pts[9] = y1;
-	v_pline(5, pts);
+	d_pline(5, pts);
 	v_lcolor = oc; v_lstyle = os;
 	return 0;
 }
 
 /*
- * v_gtext: 8x16 system font, (x,y) = top-left of the first cell (GEM
+ * d_gtext (v_gtext): 8x16 system font, (x,y) = top-left of the first cell (GEM
  * aligns on the baseline by default; the AES uses top alignment via
  * vst_alignment, which is what this matches).
  */
-int v_gtext(x, y, s)
+int d_gtext(x, y, s)
 int x, y;
 char *s;
 {
@@ -324,10 +324,10 @@ int x, y, g;
 }
 
 /*
- * vro_cpyfm, screen to screen, mode S_ONLY (3): copy the w x h block at
+ * d_cpyfm (vro_cpyfm), screen to screen, mode S_ONLY (3): copy the w x h block at
  * (sx,sy) to (dx,dy). Rows are walked in the safe order for overlap.
  */
-int vro_cpyfm(sx, sy, dx, dy, w, h)
+int d_cpyfm(sx, sy, dx, dy, w, h)
 int sx, sy, dx, dy, w, h;
 {
 	int r, i, ys, yd, step, x, bit;
@@ -367,8 +367,8 @@ int sx, sy, dx, dy, w, h;
 	return 0;
 }
 
-/* v_clrwk: clear the whole screen to white */
-int v_clrwk()
+/* d_clrwk (v_clrwk): clear the whole screen to white */
+int d_clrwk()
 {
 	int y, i;
 	char *row;
