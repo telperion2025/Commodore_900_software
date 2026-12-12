@@ -90,6 +90,11 @@ PATCHES = [
       *test &= ~mask;''', '''    if ((v = *test) & mask) {
       *test = v & ~mask;'''),
     ('misc1.c', '''   int32u mask = 0x1;''', '''   int32u mask = 0x1, v;'''),
+    # build_tunnel's 8 KB of locals (on top of cave_gen's 1.6 KB) fault
+    # past what the kernel will grow the stack by; neither recurses
+    ('generate.c', '''  coords tunstk[1000], wallstk[1000];''',
+                   '''  static coords tunstk[1000], wallstk[1000];'''),
+    ('generate.c', '''  int16 yloc[400], xloc[400];''', '''  static int16 yloc[400], xloc[400];'''),
 ]
 
 def cavefix(name, text):
