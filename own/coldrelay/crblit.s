@@ -34,28 +34,68 @@ dline_:
 	inc	r15, $16
 	ret	un
 
-/	dframe(s, o, n, rows): dline for every row of the view, o stepping
-/	four output rows (512 bytes) and s one logical row per row.
+/	dframe(s, o, n, rows): the whole view, one group of four columns
+/	at a time, top to bottom: down a column a wall keeps its shades,
+/	so far more passes reuse the last pass's pixel pairs than along a
+/	row. s and o step one group (320 bytes, 2 output bytes) per group.
 	.globl	dframe_
 dframe_:
 	dec	r15, $16
 	ldm	(rr14), r6, $8
-	ld	r9, rr14(30)
+	ld	r9, rr14(28)
 DF1:
 	ldl	rr2, rr14(20)
 	ldl	rr12, rr14(24)
-	ld	r11, rr14(28)
-	calr	DLC
+	ld	r11, rr14(30)
+	calr	DCC
 	ldl	rr2, rr14(20)
-	inc	r3, $1
+	add	r3, $320
 	ldl	rr14(20), rr2
 	ldl	rr2, rr14(24)
-	add	r3, $512
+	inc	r3, $2
 	ldl	rr14(24), rr2
 	dec	r9, $1
 	jr	ne, DF1
 	ldm	r6, (rr14), $8
 	inc	r15, $16
+	ret	un
+
+/	DCC: DLC down a column group: rr2 source (column x, row 0), rr12
+/	output, r11 rows; each pass one logical row, four output rows on.
+DCC:
+	clr	r10
+	com	r10
+	ld	r5, r10
+D1:
+	ldb	rh4, (rr2)
+	ldb	rl4, rr2(80)
+	ld	r8, r4
+	ldb	rh4, rr2(160)
+	ldb	rl4, rr2(240)
+	inc	r3, $1
+	cp	r8, r10
+	jr	eq, D2
+	ld	r10, r8
+	ldb	rh0, comb_(r8)
+	ldb	rh1, comb_+4113(r8)
+	ldb	rh6, comb_+8226(r8)
+	ldb	rh7, comb_+12339(r8)
+D2:
+	cp	r4, r5
+	jr	eq, D3
+	ld	r5, r4
+	ldb	rl0, comb_(r4)
+	ldb	rl1, comb_+4113(r4)
+	ldb	rl6, comb_+8226(r4)
+	ldb	rl7, comb_+12339(r4)
+D3:
+	ld	(rr12), r0
+	ld	rr12(128), r1
+	ld	rr12(256), r6
+	ld	rr12(384), r7
+	add	r13, $512
+	dec	r11, $1
+	jr	ne, D1
 	ret	un
 
 /	DLC: the dline loop; rr2 source, rr12 output, r11 passes.
