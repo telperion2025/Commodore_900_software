@@ -278,10 +278,14 @@ char *s;
 	char *glyph;
 	static char boxg[16] = { 0, 0, 126, 66, 66, 66, 66, 66, 66, 66, 66,
 		126, 0, 0, 0, 0 };
+	/* 0x13: GEM's menu-divider segment (the AES turns "----" into it) */
+	static char lineg[16] = { 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0,
+		0, 0, 0, 0 };
 
 	for (; *s; s++, x += 8) {
 		c = *s & 0x7F;
-		glyph = (c >= 32 && c <= 126) ? vfont + (c - 32) * 16 : boxg;
+		glyph = (c >= 32 && c <= 126) ? vfont + (c - 32) * 16 :
+			(c == 0x13 ? lineg : boxg);
 		if (x + 7 < v_cx1 || x > v_cx2)
 			continue;
 		sh = x & 7;
