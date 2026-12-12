@@ -115,7 +115,7 @@ WORD hc;
 	  }
 	  wind_get(w_handle, WF_NEXTXYWH, &t.g_x, &t.g_y, &t.g_w, &t.g_h);
 	}
-#ifdef C900CC
+#ifdef C9DBG
 	/* [C900] C9DBG readout: the redraw area, then the first rectangle */
 	if (w_handle != 0)
 	{

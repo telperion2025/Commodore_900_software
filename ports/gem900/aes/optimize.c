@@ -248,7 +248,7 @@ fs_sget(tree, obj, pstr)
 {
 	LPBYTE		ptext;
 
-	ptext = ((LPTEDI)(tree[obj].ob_spec))->te_ptext;
+	ptext = ((LPTEDI)ltop(tree[obj].ob_spec))->te_ptext;	/* [C900] ltop */
 	LSTCPY(pstr, ptext);
 }
 

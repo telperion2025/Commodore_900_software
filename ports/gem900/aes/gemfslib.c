@@ -538,7 +538,7 @@ LPBYTE pname;
 	tree = ad_fstree;
 	ad_locstr = ADDR(&locstr[0]);
 						/* init strings in form	*/
-	((LPTEDI)(tree[NFSTITLE].ob_spec))->te_ptext = pname;
+	((LPTEDI)ltop(tree[NFSTITLE].ob_spec))->te_ptext = pname;	/* [C900] ltop */
 
 						
 	ad_ftitle = *(LPBYTE FAR *)(tree[FTITLE].ob_spec);
