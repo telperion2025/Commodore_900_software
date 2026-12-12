@@ -276,6 +276,8 @@ int a, b;
    two ends that are left. */
 long u1, u2;
 
+long ldv(), smul();
+
 int
 nclip(len)
 int len;
@@ -284,13 +286,17 @@ int len;
 	u2 = len;
 	if (tz1 < NEARZ && tz2 < NEARZ)
 		return 0;
+	/* view-space values fit an int (the map is well inside +-16K):
+	   one MULT each, and ldv's DIV as the quotients are small */
 	if (tz1 < NEARZ) {
-		u1 = (long)len * (NEARZ - tz1) / (tz2 - tz1);
-		tx1 += (tx2 - tx1) * (NEARZ - tz1) / (tz2 - tz1);
+		u1 = ldv(smul(len, (int)(NEARZ - tz1)), tz2 - tz1);
+		tx1 += ldv(smul((int)(tx2 - tx1), (int)(NEARZ - tz1)),
+		    tz2 - tz1);
 		tz1 = NEARZ;
 	} else if (tz2 < NEARZ) {
-		u2 = len - (long)len * (NEARZ - tz2) / (tz1 - tz2);
-		tx2 += (tx1 - tx2) * (NEARZ - tz2) / (tz1 - tz2);
+		u2 = len - ldv(smul(len, (int)(NEARZ - tz2)), tz1 - tz2);
+		tx2 += ldv(smul((int)(tx1 - tx2), (int)(NEARZ - tz2)),
+		    tz1 - tz2);
 		tz2 = NEARZ;
 	}
 	return 1;
