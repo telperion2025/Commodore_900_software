@@ -203,8 +203,12 @@ Sync()
 			goto bad;
 		if (isstr) {
 			char *p;
+			int gc;
+			/* char is unsigned here: switch on the int so EOF matches */
 			for (p = buf;;) {
-				switch (*p++ = getc(sync_fp)) {
+				gc = getc(sync_fp);
+				*p++ = gc;
+				switch (gc) {
 				case '\n':
 					p--;
 				case EOF:

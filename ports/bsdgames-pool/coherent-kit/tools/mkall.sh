@@ -4,7 +4,7 @@
 :   sh mkall              every game listed in ./games
 :   sh mkall GAME...      just those games
 :   sh mkall -c GAME...   and then delete the files of each game but its logs,
-:                         - a build over 30 minutes is stopped and logged
+:                         - a build over 15 minutes is stopped and logged
 :                         for a root filesystem too small to hold every
 :                         source tree at once - the CI build does this
 top=`pwd`
@@ -33,7 +33,7 @@ do
 	cd $top/$g
 	echo "$g start" >>$R
 	sync
-	tmo 1800 make </dev/null >build.log 2>&1
+	tmo 900 make </dev/null >build.log 2>&1
 	s=$?
 	size $g >>build.log 2>&1
 	tmo 600 make install </dev/null >>build.log 2>&1
@@ -41,9 +41,9 @@ do
 	sync
 	if test -f smoke.sh
 	then
-		: stdin is /dev/null - tmo kills the sh, not a game it started,
-		: and a game left reading the console would eat the next commands
-		tmo 300 sh smoke.sh </dev/null >smoke.log 2>&1
+		: stdin is /dev/null and each game in smoke.sh runs under its own tmo,
+		: because tmo kills only its child and not a game the sh started
+		tmo 400 sh smoke.sh </dev/null >smoke.log 2>&1
 		echo "$g smoke $?" >>$R
 	fi
 	rm -f *.o

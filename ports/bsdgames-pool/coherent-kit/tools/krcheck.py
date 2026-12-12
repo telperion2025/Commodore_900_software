@@ -115,6 +115,16 @@ def kr_view(f, incs):
         return None
     return p.stdout
 
+_GETC = ('getc', 'getchar', 'fgetc', 'getch', 'wgetch')
+
+def _is_getc(e):
+    # getc/getchar are macros in Coherent stdio.h: after cpp they are a
+    # ?: that calls the FILE's _gt function
+    from pycparser import c_ast
+    if isinstance(e, c_ast.FuncCall) and isinstance(e.name, c_ast.ID):
+        return e.name.name in _GETC
+    return isinstance(e, c_ast.TernaryOp) and '_gt' in _expr(e)
+
 def ast_pass(files, incs):
     try:
         from pycparser import c_parser, c_ast
@@ -194,7 +204,26 @@ def ast_pass(files, incs):
                     err(_file(n), _line(n), "cast to 'void *'")
                 self.generic_visit(n)
 
+            # char is unsigned on Coherent: (*p = getc(f)) used as a value
+            # is 255 at end of file and never equals EOF, so the loop that
+            # waits for EOF spins for ever
+            def _getc_into_char(self, e):
+                if isinstance(e, c_ast.Assignment) and e.op == '=' \
+                        and _is_getc(e.rvalue) \
+                        and (isinstance(e.lvalue, c_ast.ArrayRef) or
+                             (isinstance(e.lvalue, c_ast.UnaryOp) and e.lvalue.op == '*')) \
+                        and _from_source(e, f):
+                    err(_file(e), _line(e), f'{_expr(e.lvalue)} = getc() '
+                        'used as a value: char is unsigned, EOF never matches - '
+                        'read into an int first')
+
+            def visit_BinaryOp(self, n):
+                self._getc_into_char(n.left)
+                self._getc_into_char(n.right)
+                self.generic_visit(n)
+
             def visit_Switch(self, n):
+                self._getc_into_char(n.cond)
                 self.generic_visit(n)
 
         V().visit(ast)

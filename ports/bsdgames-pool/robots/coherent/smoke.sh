@@ -1,3 +1,3 @@
 : smoke run inside Coherent, output goes to smoke.log
-./robots <smoke.in
+tmo 120 ./robots <smoke.in
 echo robots status $?

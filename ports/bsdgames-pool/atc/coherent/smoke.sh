@@ -1,5 +1,5 @@
 : smoke run inside Coherent, output goes to smoke.log
-./atc -l
+tmo 120 ./atc -l
 echo atc list status $?
-./atc -s
+tmo 120 ./atc -s
 echo atc score status $?

@@ -1,3 +1,3 @@
 : smoke run inside Coherent, output goes to smoke.log
-./cribbage <smoke.in
+tmo 120 ./cribbage <smoke.in
 echo cribbage status $?

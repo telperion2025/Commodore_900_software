@@ -1,5 +1,5 @@
 : smoke run inside Coherent, output goes to smoke.log
-./snake <smoke.in
+tmo 120 ./snake <smoke.in
 echo snake status $?
-./snscore
+tmo 120 ./snscore
 echo snscore status $?

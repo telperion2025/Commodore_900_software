@@ -1,3 +1,3 @@
 : smoke run inside Coherent, output goes to smoke.log
-./backgammon <smoke.in
+tmo 120 ./backgammon <smoke.in
 echo backgammon status $?

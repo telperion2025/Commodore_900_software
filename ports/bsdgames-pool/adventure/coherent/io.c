@@ -62,13 +62,19 @@ getin(wrd1, wrd2)
 {
 	char *s;
 	static char wd1buf[MAXSTR], wd2buf[MAXSTR];
-	int first, numch;
+	int first, numch, c;
 
 	*wrd1 = wd1buf;			/* return ptr to internal string */
 	*wrd2 = wd2buf;
 	wd2buf[0] = 0;			/* in case it isn't set here */
 	for (s = wd1buf, first = 1, numch = 0;;) {
-		if ((*s = getchar()) >= 'A' && *s <= 'Z')
+		/* char is unsigned here: test EOF on the int first */
+		if ((c = getchar()) == EOF) {
+			printf("user closed input stream, quitting...\n");
+			exit(0);
+		}
+		*s = c;
+		if (*s >= 'A' && *s <= 'Z')
 			*s = *s - ('A' - 'a');	/* convert to upper case */
 		switch (*s) {		/* start reading from user */
 		case '\n':
@@ -87,9 +93,6 @@ getin(wrd1, wrd2)
 				*s = 0;
 				return;
 			}
-		case EOF:
-			printf("user closed input stream, quitting...\n");
-			exit(0);
 		default:
 			if (++numch >= MAXSTR) {	/* string too long */
 				printf("Give me a break!!\n");

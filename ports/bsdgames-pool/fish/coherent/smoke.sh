@@ -1,2 +1,2 @@
 : smoke run inside Coherent, output goes to smoke.log
-./fish <smoke.in
+tmo 120 ./fish <smoke.in

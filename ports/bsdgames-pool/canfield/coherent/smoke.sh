@@ -1,5 +1,5 @@
 : smoke run inside Coherent, output goes to smoke.log
-./canfield <smoke.in
+tmo 120 ./canfield <smoke.in
 echo canfield status $?
-./cfscores
+tmo 120 ./cfscores
 echo cfscores status $?

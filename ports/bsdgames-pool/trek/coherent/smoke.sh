@@ -1,3 +1,3 @@
 : smoke run inside Coherent, output goes to smoke.log
-./trek <smoke.in
+tmo 120 ./trek <smoke.in
 echo trek status $?

@@ -1,3 +1,3 @@
 : smoke run inside Coherent, output goes to smoke.log
-./battlestar <smoke.in
+tmo 120 ./battlestar <smoke.in
 echo battlestar status $?
