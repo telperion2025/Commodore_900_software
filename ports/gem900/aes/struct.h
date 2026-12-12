@@ -23,7 +23,7 @@ typedef UWORD	EVSPEC;
 #define KBD_SIZE 8
 #define QUEUE_SIZE 128
 #ifdef C900CC
-#define STACK_SIZE 1024		/* [C900] 4 KB: cc frames are larger */
+#define STACK_SIZE 16		/* [C900] unused: stacks are carved (c900disp.c) */
 #else
 #define STACK_SIZE 448
 #endif

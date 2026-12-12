@@ -16,6 +16,8 @@
 
 #include "aes.h"
 
+#ifndef C900CC		/* [C900] c900dos.c does these with Coherent calls */
+
 #undef DESKTOP
 #define DESKTOP 0
 
@@ -499,3 +501,4 @@ dos_setdt(handle, time, date)
 
 #endif
 
+#endif /* C900CC */
