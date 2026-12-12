@@ -782,6 +782,51 @@ LD2:
 	ldl	rr0, rr2
 	ret	un
 
+/	smul(a, b): the 32-bit product of two ints, one MULT (the C
+/	compiler takes a long multiply for (long)a * b).
+	.globl	smul_
+smul_:
+	ld	r1, rr14(4)
+	ld	r3, rr14(6)
+	mult	rr0, r3
+	ret	un
+
+/	sprcol(p, col, v, vs, n): n pixels down from p, each texel
+/	col[v >> 8] (v 8.8, stepping by vs) through spmap_, 0 see-through;
+/	returns how many were drawn. The C reference is in crthing.c.
+/	  rr6 p, rr2 col, r4 v, r5 vs, r8 count, r9 drawn, rr12 texel
+	.globl	sprcol_
+sprcol_:
+	dec	r15, $16
+	ldm	(rr14), r6, $8
+	ldl	rr6, rr14(20)
+	ldl	rr2, rr14(24)
+	ld	r4, rr14(28)
+	ld	r5, rr14(30)
+	ld	r8, rr14(32)
+	clr	r9
+SC1:
+	ld	r1, r4
+	ldb	rl1, rh1
+	clrb	rh1
+	ldl	rr12, rr2
+	add	r13, r1
+	ldb	rl1, (rr12)
+	testb	rl1
+	jr	eq, SC2
+	ldb	rl0, spmap_(r1)
+	ldb	(rr6), rl0
+	inc	r9, $1
+SC2:
+	inc	r7, $1
+	add	r4, r5
+	dec	r8, $1
+	jr	ne, SC1
+	ld	r1, r9
+	ldm	r6, (rr14), $8
+	inc	r15, $16
+	ret	un
+
 /	rinit(): every column's window open, rows 0..vh-1, and every
 /	column starts as the flats template pfcol_ (vh bytes). The copy
 /	goes ten words at a time through r0-r9 with LDM (3 cycles a word,

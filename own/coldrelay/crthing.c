@@ -159,9 +159,50 @@ int s, xa, xb;
 extern long vsn, vcs;
 
 /*
+ * One column of a picture: n pixels down from p, texel col[v >> 8]
+ * with v stepping by vs (8.8, 16 bits), each through spmap (0 is
+ * see-through); the number drawn. sprcol_ in crblit.s on the C900.
+ */
+char spmap[18];
+#ifdef HOST
+int
+sprcol(p, col, v, vs, n)
+char *p, *col;
+int v, vs, n;
+{
+	int c, d;
+
+	d = 0;
+	do {
+		c = col[(unsigned)v >> 8];
+		if (c) {
+			*p = spmap[c];
+			d++;
+		}
+		p++;
+		v += vs;
+	} while (--n);
+	return d;
+}
+/* a 16 x 16 -> 32 bit product (smul_, one MULT, on the C900) */
+long
+smul(a, b)
+int a, b;
+{
+	return (long)a * b;
+}
+#else
+int sprcol();
+long smul();
+#endif
+long ldv();
+static int spadj = -99;
+
+/*
  * Picture n over view columns x0..x1-1 and rows y0..y1-1, shades
  * moved by adj, in columns xa..xb, each clipped to rows t[x]..b[x]-1
- * (t 0: the whole height). th: the thing, for aim and sight.
+ * (t 0: the whole height). th: the thing, for aim and sight. Every
+ * step is 8.8 in 16 bits: a picture is at most 32 texels a side.
  */
 static void
 sprdraw(n, x0, x1, y0, y1, adj, xa, xb, t, b, th)
@@ -169,27 +210,32 @@ int n, x0, x1, y0, y1, adj, xa, xb;
 char *t, *b;
 int th;
 {
-	int w, h, x, y, ya, yb, u, c, drew;
-	long us, vs, v;
-	char *d, *col;
-	register char *p;
+	int w, h, x, ya, yb, us, vs, u, c;
+	char *d;
 
 	if (x1 <= x0 || y1 <= y0)
 		return;
-	w = sprw[n];
-	h = sprh[n];
-	d = sprdat + sproff[n];
-	us = ((long)w << 8) / (x1 - x0);
-	vs = ((long)h << 8) / (y1 - y0);
 	if (x0 > xa)
 		xa = x0;
 	if (x1 - 1 < xb)
 		xb = x1 - 1;
-	for (x = xa; x <= xb; x++) {
-		u = (int)(((long)(x - x0) * us) >> 8);
-		if (u >= w)
-			u = w - 1;
-		col = d + u * h;
+	if (xa > xb)
+		return;
+	if (adj != spadj) {
+		spadj = adj;
+		spmap[1] = 0;
+		for (c = 2; c < 18; c++) {
+			u = c - 1 + adj;
+			spmap[c] = u < 0 ? 0 : (u > 16 ? 16 : u);
+		}
+	}
+	w = sprw[n];
+	h = sprh[n];
+	d = sprdat + sproff[n];
+	us = (w << 8) / (x1 - x0);
+	vs = (h << 8) / (y1 - y0);
+	u = (xa - x0) * us;
+	for (x = xa; x <= xb; x++, u += us) {
 		ya = t ? t[x] : 0;
 		yb = t ? b[x] - 1 : vh - 1;
 		if (ya < y0)
@@ -198,27 +244,11 @@ int th;
 			yb = y1 - 1;
 		if (ya > yb)
 			continue;
-		v = (long)(ya - y0) * vs;
-		p = scr + COL(x) + ya;
-		drew = 0;
-		for (y = ya; y <= yb; y++) {
-			c = col[(int)(v >> 8)];
-			if (c) {
-				c--;
-				if (c) {
-					c += adj;
-					if (c < 0)
-						c = 0;
-					if (c > 16)
-						c = 16;
-				}
-				*p = c;
-				drew = 1;
-			}
-			p++;
-			v += vs;
-		}
-		if (drew && x == hw && th >= 0)
+		c = (unsigned)u >> 8;
+		if (c >= w)
+			c = w - 1;
+		if (sprcol(scr + COL(x) + ya, d + c * h, (ya - y0) * vs, vs,
+		    yb - ya + 1) && x == hw && th >= 0)
 			aimth = th;
 	}
 }
@@ -250,7 +280,7 @@ thdraw()
 {
 	int i, j, k, n, s, nl, th, sx, half, adj, fl, ix;
 	int lst[MAXTH];
-	long lz[MAXTH], dx, dy, tz, tx;
+	long lz[MAXTH], tz, tx;
 
 	aimth = -1;
 	for (i = snn - 1; i >= 0; i--) {
@@ -258,9 +288,8 @@ thdraw()
 		/* this sector's things, far to near */
 		nl = 0;
 		for (th = shead[s]; th >= 0; th = thnx[th]) {
-			dx = thx[th] - px;
-			dy = thy[th] - py;
-			tz = (dx * vcs + dy * vsn) >> 14;
+			tz = (smul(thx[th] - px, (int)vcs) +
+			    smul(thy[th] - py, (int)vsn)) >> 14;
 			if (tz < NEARZ)
 				continue;
 			for (j = nl; j > 0 && lz[j - 1] < tz; j--) {
@@ -274,23 +303,25 @@ thdraw()
 		for (j = 0; j < nl; j++) {
 			th = lst[j];
 			tz = lz[j];
-			dx = thx[th] - px;
-			dy = thy[th] - py;
-			tx = (dx * vsn - dy * vcs) >> 14;
+			tx = (smul(thx[th] - px, (int)vsn) -
+			    smul(thy[th] - py, (int)vcs)) >> 14;
 			k = thk[th];
-			sx = hw + (int)(tx * foc / tz);
-			half = (int)((long)kwid[k] * foc / (2 * tz));
+			/* off this visit's columns: nothing to draw */
+			sx = hw + (int)ldv(smul((int)tx, (int)foc), tz);
+			half = (int)ldv(smul(kwid[k], (int)foc), tz << 1);
 			if (half < 1)
 				half = 1;
+			if (sx + half <= snxa[i] || sx - half > snxb[i])
+				continue;
 			fl = sfloor[s];
-			ix = (int)(foc * 32 / tz);
+			ix = (int)ldv((long)foc << 5, tz);
 			if (ix > 255)
 				ix = 255;
 			adj = slight[s] - 13 - fogtab[ix];
 			n = thpic(th);
 			sprdraw(n, sx - half, sx + half,
-			    hh - (int)((long)(fl + khgt[k] - pz) * foc / tz),
-			    hh - (int)((long)(fl - pz) * foc / tz),
+			    hh - (int)ldv(smul(fl + khgt[k] - pz, (int)foc), tz),
+			    hh - (int)ldv(smul(fl - pz, (int)foc), tz),
 			    adj, snxa[i], snxb[i], snt[i], snb[i],
 			    ISFOE(k) && thst[th] != S_DEAD ? th : -1);
 		}
