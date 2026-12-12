@@ -1,7 +1,8 @@
 /*
  * sjprobe.c - find where Coherent's setjmp keeps the stack pointer
  * (RR14) in a jmp_buf, then prove that a jmp_buf can be pointed at a
- * fresh stack in a malloc block and switched to and back twice.
+ * fresh stack carved from the stack segment and switched to and
+ * back twice.
  * This is the basis of the C dispatcher for the GEM AES on the C900.
  * Prints one report; the last line is "SJPROBE PASS" or "SJPROBE FAIL".
  * K&R C for Coherent cc. GPL-2.0-or-later (with the AES port).
@@ -92,8 +93,6 @@ char *name, *stktop;
 	return (r);
 }
 
-char sstk[4096];
-
 /* a frame of 8 KB below main's, for stacks carved from segment 0 */
 int deep()
 {
@@ -114,7 +113,8 @@ int main()
 	spi = -1;
 	setjmp(mainctx);
 	printf("&local %x:%x  &global %x:%x  sizeof(jmp_buf) %d\n",
-		hiw(&here), low(&here), hiw(sstk), low(sstk), (int)sizeof(jmp_buf));
+		hiw(&here), low(&here), hiw((char *)&hits), low((char *)&hits),
+		(int)sizeof(jmp_buf));
 	for (i = 0; i < 12; i++)
 		printf("jb[%d] %x\n", i, MJ[i]);
 	/* the highest pair that looks like RR14: the segment bits of the
@@ -130,8 +130,10 @@ int main()
 		exit(1);
 	}
 	ok = deep();
-	ok &= trial("static", sstk + 4096 - 16);
-	ok &= trial("malloc", (char *)malloc(4096) + 4096 - 16);
+	/* A stack in static data or in a malloc block (both outside the
+	 * stack segment) kills the process (exit status 211, no output),
+	 * as found by this probe in Coherent 0.7.3: only stacks carved
+	 * from the stack segment are tried now. */
 	printf(ok ? "SJPROBE PASS\n" : "SJPROBE FAIL\n");
 	exit(0);
 	return (0);

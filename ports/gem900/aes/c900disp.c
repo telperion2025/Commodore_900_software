@@ -8,8 +8,14 @@
  * process, with no interrupt handlers), so setjmp and longjmp do the
  * same job: dsptch() saves the running process with setjmp and runs
  * the scheduler, disp(), which ends in switchto(), a longjmp into the
- * chosen process. A process that has never run is started on the
- * stack in its UDA by pointing a jmp_buf's stack pointer at it.
+ * chosen process. A process that has never run is started on a stack
+ * of its own by pointing a jmp_buf's stack pointer at it.
+ *
+ * Coherent only lets the stack pointer live in the stack segment (a
+ * stack in static data or in the heap kills the process: sjprobe.c), so
+ * the stacks are not the UDA's u_super but slices of a pool carved from
+ * the main stack: c9_runaes() reserves it in its own frame and calls
+ * the AES's main from there.
  *
  * Where Coherent's setjmp keeps RR14 (the stack pointer) is found at
  * run time, the same way sjprobe.c does.
@@ -32,6 +38,31 @@ MLOCAL WORD	c9_spi = -1;		/* jmp_buf index of the RR14 pair */
 MLOCAL UDA	*c9_new;		/* process being started	*/
 MLOCAL WORD	c9_tmp[16];		/* jmp_buf for starting it	*/
 MLOCAL WORD	c9_jb[16];		/* jmp_buf for c9_findsp	*/
+MLOCAL BYTE	*c9_pool;		/* next free stack top		*/
+MLOCAL WORD	c9_left;		/* stacks left in the pool	*/
+
+#define C9_NSTK		3		/* screen manager and spares	*/
+#define C9_STKSZ	6144		/* bytes per process stack	*/
+#define C9_POOLSZ	(C9_NSTK * C9_STKSZ)
+
+/* reserve the pool in this frame, touching it from the top down so the
+ * kernel grows the stack a little at a time, then run fn (the AES) */
+	WORD
+c9_runaes(fn, argc, argv)
+	WORD		(*fn)();
+	WORD		argc;
+	BYTE		**argv;
+{
+	BYTE		pool[C9_POOLSZ];
+	WORD		i;
+
+	for (i = C9_POOLSZ - 1; i >= 0; i -= 256)
+	  pool[i] = 0;
+	pool[0] = 0;
+	c9_pool = &pool[C9_POOLSZ - 16];
+	c9_left = C9_NSTK;
+	return( (*fn)(argc, argv) );
+}
 
 /* find the stack pointer in a jmp_buf, from the address of a local */
 	MLOCAL VOID
@@ -118,7 +149,14 @@ switchto(uda)
 	  c9_findsp();
 	uda->u_started = TRUE;
 	c9_new = uda;
-	top.p = (BYTE *)&uda->u_supstk;
+	if (c9_left <= 0) {
+	  /* out of stacks: should not happen with SINGLAPP's processes */
+	  indisp = TRUE;
+	  return;
+	}
+	c9_left--;
+	top.p = c9_pool;
+	c9_pool -= C9_STKSZ;
 	if (setjmp(c9_tmp) == 0) {
 	  c9_tmp[c9_spi] = top.w[0];
 	  c9_tmp[c9_spi + 1] = top.w[1];
