@@ -229,7 +229,8 @@ def mkmoria(names, where):
         o += [f'echo "-- {b}" >> $L',
               f'{CCX} -c {where[n]}/{n} > err.txt 2>&1', 'echo "cc $?" >> $L', 'sed -n 1,6p err.txt >> $L',
               f'mv {b}.o {LIBDIR}/obj/{b}.o', f'size {LIBDIR}/obj/{b}.o >> $L 2>&1', 'sync']
-    o += ['echo "== segld" >> $L', 'cd /work/m9/segld',
+    o += [f'nm {LIBDIR}/obj/variable.o >> $L 2>&1',
+          'echo "== segld" >> $L', 'cd /work/m9/segld',
           'cc segld.c libref.c > err.txt 2>&1', 'echo "cc $?" >> $L', 'sed -n 1,20p err.txt >> $L',
           f'mv l.out {LIBDIR}/segld', f'size {LIBDIR}/segld >> $L 2>&1', 'cd /work/m9']
     for i, n in enumerate(names):

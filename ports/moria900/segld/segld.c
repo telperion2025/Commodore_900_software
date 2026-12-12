@@ -347,6 +347,9 @@ void commons()
 
 	for (h = 0; h < HASHSZ; h++)
 		for (s = hash[h]; s; s = s->next) {
+			if (s->addr == -1L && s->csize <= 0 && verbose)
+				printf("segld: %.16s undefined (size %ld)\n",
+				    s->name, s->csize);
 			if (s->addr != -1L || s->csize <= 0)
 				continue;
 			p = segalloc(s->csize + 2);
