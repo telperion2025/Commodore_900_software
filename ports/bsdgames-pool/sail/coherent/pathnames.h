@@ -30,3 +30,5 @@
  */
 
 #define	_PATH_LOGFILE	"/usr/games/lib/saillog"
+/* Coherent port: the driver is a program of its own (64K of text a program) */
+#define	_PATH_DRIVER	"/usr/games/saildriver"
