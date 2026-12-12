@@ -14,3 +14,4 @@ do
 	echo $? >$f.rc
 done
 ls -l *.o >sizes.txt
+size *.o >>sizes.txt 2>&1
