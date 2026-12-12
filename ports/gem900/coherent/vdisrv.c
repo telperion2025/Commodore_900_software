@@ -46,6 +46,7 @@
 #define OP_SWRMODE	32
 #define OP_STALIGN	39
 #define OP_SFPERIM	104
+#define OP_SLUDSTY	113
 #define OP_ROCPYFM	109
 #define OP_RRECFL	114
 #define OP_SHOWC	122
@@ -58,6 +59,8 @@ int m_x = V_W / 2, m_y = V_H / 2, m_b = 0;
 int m_hide = 1;		/* GEM starts with the cursor hidden (count 1) */
 int m_drawn = 0, m_dx, m_dy;
 int t_valign = 0;	/* vst_alignment vertical: 0 baseline, 5 top */
+int v_ltype = 1;	/* vsl_type */
+int v_udsty = 0xAAAA;	/* vsl_udsty; alternate pixels until one is set */
 
 static int arrow[16] = {
 	0x8000, 0xC000, 0xE000, 0xF000, 0xF800, 0xFC00, 0xFE00, 0xFF00,
@@ -207,11 +210,17 @@ int *contrl, *ptsin, *intin, *ptsout, *intout;
 		case 4: v_lstyle = 0xFF18; break;	/* dash-dot */
 		case 5: v_lstyle = 0xFF00; break;	/* dash */
 		case 6: v_lstyle = 0xF198; break;	/* dash-dot-dot */
-		case 7: v_lstyle = 0xAAAA; break;	/* user: alternate pixels */
+		case 7: v_lstyle = v_udsty; break;	/* user defined */
 		default: v_lstyle = 0xFFFF; intin[0] = 1; break;
 		}
+		v_ltype = intin[0];
 		intout[0] = intin[0];
 		contrl[4] = 1;
+		break;
+	case OP_SLUDSTY:
+		v_udsty = intin[0];
+		if (v_ltype == 7)
+			v_lstyle = v_udsty;
 		break;
 	case OP_SLWIDTH:
 		ptsout[0] = 1; ptsout[1] = 0;
