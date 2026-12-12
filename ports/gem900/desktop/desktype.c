@@ -877,8 +877,8 @@ WORD wh;
             while (current_offset < old_offset && !file_error) {
                 if (dos_lseek(file_handle, 0, current_offset)
                         == current_offset) {
-                    file_buffer_end = file_buffer + dos_read(file_handle,
-                        file_buffer_size, file_buffer );
+                    file_buffer_end = file_buffer +
+                        dos_read(file_handle, file_buffer_size, file_buffer);
                     s = file_buffer;
                     while (current_offset + (s - file_buffer) < old_offset
                             && s < file_buffer_end - 1) {

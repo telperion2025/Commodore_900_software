@@ -25,7 +25,6 @@
 #define memset		d9_memset
 #define memcmp		d9_memcmp
 #define sprintf		d9_sprintf
-#define abs		d9_abs
 #define toupper		d9_toupper
 
 EXTERN BYTE	*d9_strcpy();

@@ -138,7 +138,9 @@
 #define DYELLOW 14
 #define DMAGENTA 15
 
+#ifndef C900CC
 #pragma pack(1)		/* Ensure no "gaps" */
+#endif
 
 typedef struct object
 {

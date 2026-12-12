@@ -11,17 +11,17 @@
 #ifndef __EMSLIB__
 #define __EMSLIB__
 
-WORD  ems_int           _();
-WORD  ems_inst          _();
-WORD  ems_errcode       _();
-WORD  ems_num_page      _();
-WORD  ems_free_page     _();
-WORD  ems_frame_seg     _();
-WORD  ems_alloc         _();
-WORD  ems_map           _();
-WORD  ems_free          _();
-WORD  ems_version       _();
-WORD  ems_save_map      _();
-WORD  ems_restore_map   _();
+WORD  ems_int           ();
+WORD  ems_inst          ();
+WORD  ems_errcode       ();
+WORD  ems_num_page      ();
+WORD  ems_free_page     ();
+WORD  ems_frame_seg     ();
+WORD  ems_alloc         ();
+WORD  ems_map           ();
+WORD  ems_free          ();
+WORD  ems_version       ();
+WORD  ems_save_map      ();
+WORD  ems_restore_map   ();
 
 #endif /* __EMSLIB__ */
