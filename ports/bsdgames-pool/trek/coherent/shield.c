@@ -100,7 +100,7 @@ shield(f)
 	}
 	if (f <= 0 && !testnl()) {
 		r = getcodpar("Up or down", Udtab);
-		i = (long) r->value;
+		i = r->value != NULL;	/* Coherent: (cmdfun)1 is a segmented pointer */
 	} else {
 		if (*stat)
 			sprintf(s, "%s %s up.  Do you want %s down", device, dev2, dev3);

@@ -101,7 +101,7 @@ getynpar(s)
 	struct cvntab		*r;
 
 	r = getcodpar(s, Yntab);
-	return ((long) r->value);
+	return (r->value != NULL);	/* Coherent: (cmdfun)1 is a segmented pointer */
 }
 
 

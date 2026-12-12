@@ -97,6 +97,8 @@ struct cvntab Cputab[] = {
 	{ NULL,	NULL,			NULL,			0 }
 };
 
+static const int Cpunum[] = { 1, 2, 3, 3, 4, 5, 6, 7, 8 };
+
 void
 computer(v)
 	int v;
@@ -116,7 +118,9 @@ computer(v)
 		return;
 	while (1) {
 		r = getcodpar("\nRequest", Cputab);
-		switch ((int)(long)r->value) {	/* cc: no switch on a long */
+		/* Coherent port: the request number by table row - a
+		 * segmented (cmdfun)N does not come back as N */
+		switch (Cpunum[r - Cputab]) {
 
 		  case 1:			/* star chart */
 			printf("Computer record of galaxy for all long range sensor scans\n\n");

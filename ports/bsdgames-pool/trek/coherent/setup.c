@@ -46,20 +46,20 @@
 */
 
 struct cvntab Lentab[] = {
-	{ "s",		"hort",		(cmdfun)1,	0 },
-	{ "m",		"edium",	(cmdfun)2,	0 },
-	{ "l",		"ong",		(cmdfun)4,	0 },
+	{ "s",		"hort",		(cmdfun)1,	1 },
+	{ "m",		"edium",	(cmdfun)2,	2 },
+	{ "l",		"ong",		(cmdfun)4,	4 },
 	{ "restart",	"",		NULL,		0 },
 	{ NULL,		NULL,		NULL,		0 }
 };
 
 struct cvntab Skitab[] = {
-	{ "n",		"ovice",	(cmdfun)1,	0 },
-	{ "f",		"air",		(cmdfun)2,	0 },
-	{ "g",		"ood",		(cmdfun)3,	0 },
-	{ "e",		"xpert",	(cmdfun)4,	0 },
-	{ "c",		"ommodore",	(cmdfun)5,	0 },
-	{ "i",		"mpossible",	(cmdfun)6,	0 },
+	{ "n",		"ovice",	(cmdfun)1,	1 },
+	{ "f",		"air",		(cmdfun)2,	2 },
+	{ "g",		"ood",		(cmdfun)3,	3 },
+	{ "e",		"xpert",	(cmdfun)4,	4 },
+	{ "c",		"ommodore",	(cmdfun)5,	5 },
+	{ "i",		"mpossible",	(cmdfun)6,	6 },
 	{ NULL,		NULL,		NULL,		0 }
 };
 
@@ -74,10 +74,14 @@ setup()
 	int			ix, iy;
 	struct quad	*q;
 	struct event		*e;
+	int		trekdebug;
 
+	trekdebug = getenv("TREKDEBUG") != NULL;	/* Coherent port: CI smoke trace */
 	while (1) {
 		r = getcodpar("What length game", Lentab);
-		Game.length = (long) r->value;
+		/* Coherent port: the number is in value2 as well - a
+		 * segmented (cmdfun)1 does not come back as 1 */
+		Game.length = r->value2;
 		if (Game.length == 0) {
 			if (restartgame())
 				continue;
@@ -86,7 +90,7 @@ setup()
 		break;
 	}
 	r = getcodpar("What skill game", Skitab);
-	Game.skill = (long) r->value;
+	Game.skill = r->value2;
 	Game.tourn = 0;
 	getstrpar("Enter a password", Game.passwd, 14, 0);
 	if (sequal(Game.passwd, "tournament")) {
@@ -97,6 +101,8 @@ setup()
 			d += Game.passwd[i] << i;
 		srandom(d);
 	}
+	if (trekdebug)
+		fprintf(stderr, "setup: length %d skill %d\n", Game.length, Game.skill);
 	Param.pa_bases = Now.nw_bases = ranf(6 - Game.skill) + 2;
 	if (Game.skill == 6)
 		Param.pa_bases = Now.nw_bases = 1;
@@ -211,6 +217,8 @@ setup()
 	Game.snap = 0;
 	Move.mv_endgame = 0;
 
+	if (trekdebug)
+		fprintf(stderr, "setup: %d bases %d klingons\n", Param.pa_bases, Param.pa_klings);
 	/* setup stars */
 	for (i = 0; i < NQUADS; i++) {
 		for (j = 0; j < NQUADS; j++) {
@@ -233,6 +241,8 @@ setup()
 		q->qsystemname = d;
 	}
 
+	if (trekdebug)
+		fprintf(stderr, "setup: stars and systems placed\n");
 	/* position starbases */
 	for (i = 0; i < Param.pa_bases; i++) {
 		while (1) {
@@ -254,6 +264,8 @@ setup()
 		}
 	}
 
+	if (trekdebug)
+		fprintf(stderr, "setup: starbases placed\n");
 	/* position klingons */
 	for (i = Param.pa_klings; i > 0; ) {
 		klump = ranf(4) + 1;
@@ -271,6 +283,8 @@ setup()
 		}
 	}
 
+	if (trekdebug)
+		fprintf(stderr, "setup: klingons placed\n");
 	/* initialize this quadrant */
 	printf("%d Klingons\n%d starbase", Param.pa_klings, Param.pa_bases);
 	if (Param.pa_bases > 1)

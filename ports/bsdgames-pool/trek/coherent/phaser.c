@@ -132,7 +132,7 @@ phaser(v)
 
 	if (!manual) {
 		ptr = getcodpar("Manual or automatic", Matab);
-		manual = (long) ptr->value;
+		manual = ptr->value != NULL;	/* Coherent: (cmdfun)1 is a segmented pointer */
 	}
 	if (!manual && damaged(COMPUTER)) {
 		printf("Computer damaged, manual selected\n");

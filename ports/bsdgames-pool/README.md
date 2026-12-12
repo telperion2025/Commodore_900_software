@@ -12,29 +12,29 @@ the classic bsdgames adapted for macOS, imported from DragonFly BSD with
 FreeBSD/NetBSD patches. BSD-licensed (University of California Regents);
 license headers retained in every file.
 
-## Status — macOS builds (vendored here, plain `make`, clang + curses)
+## Status — macOS builds and the Coherent C900 ports
 
 | Game | Tier | macOS | Coherent C900 |
 |------|------|-------|---------------|
-| hangman | 1 | `make && ./hangman` (needs /usr/share/dict/words) | pending |
-| fish | 1 | `make` + `sudo make install` | pending |
-| wump | 1 | `make` + `sudo make install` | **K&R port in coherent/ — host CI gate (gnu89); in-emulator cc build pending** |
-| gomoku | 1 | `make && ./gomoku` | pending |
-| quiz | 1 | `make` + `sudo make install` (34 category DBs) | pending |
-| robots | 2 | `make && ./robots` | pending |
-| snake (+snscore) | 2 | `make` + `sudo make install` (score file) | pending |
-| worm | 2 | `make && ./worm` | pending |
-| atc | 2 | `make` + `sudo make install` (needs yacc + lex) | pending |
-| trek | 2 | `make && ./trek` | pending — TREK900 rung |
-| mille | 3 | `make && ./mille` | pending |
-| cribbage | 3 | `make` + `sudo make install` | pending |
-| backgammon (+teachgammon) | 3 | `make` (builds both) | pending |
-| canfield (+cfscores) | 3 | `make` + `sudo make install` | pending |
-| monop | 3 | `make && ./monop` (from NetBSD src) | pending |
-| adventure | 4 | `make && ./adventure` (two-stage build) | pending |
-| sail | 4 | `make` + `sudo make install` | pending |
-| battlestar | 4 | `make && ./battlestar` | pending |
-| phantasia | 4 | `make` + `sudo make install` (two-stage build) | pending |
+| hangman | 1 | `make && ./hangman` (needs /usr/share/dict/words) | builds, installs and passes its play test in Coherent (CI) |
+| fish | 1 | `make` + `sudo make install` | builds, installs and passes its play test in Coherent (CI) |
+| wump | 1 | `make` + `sudo make install` | left out of the Coherent set on purpose (its K&R port has its own host gate) |
+| gomoku | 1 | `make && ./gomoku` | builds, installs and passes its play test in Coherent (CI); board and frames on the heap |
+| quiz | 1 | `make` + `sudo make install` (34 category DBs) | builds, installs and passes its play test in Coherent (CI) |
+| robots | 2 | `make && ./robots` | builds, installs and passes its play test in Coherent (CI) |
+| snake (+snscore) | 2 | `make` + `sudo make install` (score file) | builds, installs and passes its play test in Coherent (CI) |
+| worm | 2 | `make && ./worm` | builds, installs and passes its play test in Coherent (CI) |
+| atc | 2 | `make` + `sudo make install` (needs yacc + lex) | builds, installs and passes its play test in Coherent (CI); grammar through Coherent yacc |
+| trek | 2 | `make && ./trek` | builds in Coherent; play test under way (setup stalls after the password) |
+| mille | 3 | `make && ./mille` | builds, installs and passes its play test in Coherent (CI) |
+| cribbage | 3 | `make` + `sudo make install` | builds, installs and passes its play test in Coherent (CI) |
+| backgammon (+teachgammon) | 3 | `make` (builds both) | builds, installs and passes its play test in Coherent (CI) |
+| canfield (+cfscores) | 3 | `make` + `sudo make install` | builds, installs and passes its play test in Coherent (CI) |
+| monop | 3 | `make && ./monop` (from NetBSD src) | builds, installs and passes its play test in Coherent (CI) |
+| adventure | 4 | `make && ./adventure` (two-stage build) | builds, installs and passes its play test in Coherent (CI); database in advent.dat, loaded to the heap |
+| sail | 4 | `make` + `sudo make install` | builds, installs and passes its play test in Coherent (CI); two programs, sail and saildriver |
+| battlestar | 4 | `make && ./battlestar` | builds, installs and passes its play test in Coherent (CI); room text and tables in data files |
+| phantasia | 4 | `make` + `sudo make install` (two-stage build) | builds in Coherent, but its 98K of code is over the 64K a program may have: waits for a multi-segment loader |
 
 Full canon vendored: tiers 1-4 complete (19 games).
 
