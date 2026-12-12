@@ -25,7 +25,7 @@ license headers retained in every file.
 | snake (+snscore) | 2 | `make` + `sudo make install` (score file) | builds, installs and passes its play test in Coherent (CI) |
 | worm | 2 | `make && ./worm` | builds, installs and passes its play test in Coherent (CI) |
 | atc | 2 | `make` + `sudo make install` (needs yacc + lex) | builds, installs and passes its play test in Coherent (CI); grammar through Coherent yacc |
-| trek | 2 | `make && ./trek` | builds in Coherent; play test under way (setup stalls after the password) |
+| trek | 2 | `make && ./trek` | builds, installs and passes its play test in Coherent (CI) |
 | mille | 3 | `make && ./mille` | builds, installs and passes its play test in Coherent (CI) |
 | cribbage | 3 | `make` + `sudo make install` | builds, installs and passes its play test in Coherent (CI) |
 | backgammon (+teachgammon) | 3 | `make` (builds both) | builds, installs and passes its play test in Coherent (CI) |
