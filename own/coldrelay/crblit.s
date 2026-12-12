@@ -1058,7 +1058,7 @@ WD1:
 	ldl	rr2, rr14(28)
 	ld	r1, (rr2)
 	cp	r1, $32
-	jr	ge, WRET
+	jr	ge, WQF
 	ld	r4, r1
 	inc	r4, $1
 	ld	(rr2), r4
@@ -1066,6 +1066,11 @@ WD1:
 	ld	qsec_(r1), r0
 	ld	qxa_(r1), r10
 	ld	qxb_(r1), r11
+	jr	un, WRET
+/	queue full: this portal's columns stay open, rfin_ must close them
+WQF:
+	ld	r0, $1
+	ld	qdrop_, r0
 WRET:
 	ldm	r6, (rr14), $8
 	inc	r15, $16
@@ -1090,14 +1095,18 @@ VXF:
 	ld	r1, r7
 	mult	rr0, vsn_+2
 	addl	rr2, rr0
-	sral	rr2, $14
+	slal	rr2, $2
+	ld	r3, r2
+	exts	rr2
 	ldl	vtz_(r4), rr2
 	ld	r3, r6
 	mult	rr2, vsn_+2
 	ld	r1, r7
 	mult	rr0, vcs_+2
 	subl	rr2, rr0
-	sral	rr2, $14
+	slal	rr2, $2
+	ld	r3, r2
+	exts	rr2
 	ldl	vtx_(r4), rr2
 VX9:
 	ret	un
@@ -1170,13 +1179,16 @@ ML2:
 	ret	un
 
 /	PROJ: rr2 = lclamp(hh - ((z * r) >> 12)), z in r1, r in r5.
+/	|z| < 2048 and r < 32768, so the product shifted left 4 leaves the
+/	>> 12 in r0, and hh less it is far inside the clamp.
 /	LCL: rr2 clamped to -16000..16000. Clobber r0, r1.
 PROJ:
 	mult	rr0, r5
-	sral	rr0, $12
+	slal	rr0, $4
 	ld	r3, hh_
+	sub	r3, r0
 	exts	rr2
-	subl	rr2, rr0
+	ret	un
 LCL:
 	cpl	rr2, $16000
 	jr	le, LC1
@@ -1234,6 +1246,7 @@ RL3:
 	inc	r7, $1
 	jp	un, RL1
 RL9:
+	ld	qhd_, r6
 	ldm	r6, (rr14), $8
 	inc	r15, $16
 	ret	un

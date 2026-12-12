@@ -72,6 +72,10 @@ int i;
 int ytop[VW], ybot[VW];
 
 int qsec[MAXQ], qxa[MAXQ], qxb[MAXQ], qtl;   /* portal queue, qtl its tail */
+/* where the walk stopped, and whether a portal found the queue full:
+   unless one of them left work undone every column is closed and the
+   black fill rfin has nothing to do */
+int qhd, qdrop;
 /* ceiling and floor shade per row for each light level, built once;
    word aligned for tfill's word copy. csh/fsh point at the current
    sector's pair. */
@@ -508,6 +512,8 @@ int *qtail;
 	if (wdbgon)
 		wdbg();
 	wcol();
+	if (n >= 0 && *qtail >= MAXQ)
+		qdrop = 1;
 	if (n >= 0 && *qtail < MAXQ) {
 		qsec[*qtail] = n;
 		qxa[*qtail] = xa;
@@ -559,6 +565,7 @@ rloop()
 			wall(s, w, qxa[head], qxb[head], &qtl);
 		head++;
 	}
+	qhd = head;
 }
 #endif
 void rinit();
@@ -590,6 +597,8 @@ render()
 	qsec[0] = ps;
 	qxa[0] = 0;
 	qxb[0] = vw - 1;
+	qdrop = 0;
 	rloop();
-	rfin();
+	if (qhd < qtl || qdrop)
+		rfin();
 }
