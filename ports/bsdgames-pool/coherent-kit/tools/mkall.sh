@@ -4,6 +4,7 @@
 :   sh mkall              every game listed in ./games
 :   sh mkall GAME...      just those games
 :   sh mkall -c GAME...   and then delete the files of each game but its logs,
+:                         - a build over 30 minutes is stopped and logged
 :                         for a root filesystem too small to hold every
 :                         source tree at once - the CI build does this
 top=`pwd`
@@ -30,10 +31,13 @@ fi
 for g in $list
 do
 	cd $top/$g
-	make >build.log 2>&1
+	echo "$g start" >>$R
+	sync
+	tmo 1800 make >build.log 2>&1
 	s=$?
-	make install >>build.log 2>&1
+	tmo 600 make install >>build.log 2>&1
 	echo "$g make $s install $?" >>$R
+	sync
 	if test -f smoke.sh
 	then
 		tmo 300 sh smoke.sh >smoke.log 2>&1
