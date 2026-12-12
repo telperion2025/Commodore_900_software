@@ -61,39 +61,66 @@ DF1:
 	ret	un
 
 /	DCC: DLC down a column group: rr2 source (column x, row 0), rr12
-/	output, r11 rows; each pass one logical row, four output rows on.
+/	output, r11 rows (even); each pass two logical rows, so eight
+/	output rows, with fixed offsets and one pointer step a pass.
 DCC:
 	clr	r10
 	com	r10
 	ld	r5, r10
+	sra	r11, $1
 D1:
-	ldb	rh4, (rr2)
+	ldb	rh4, rr2(0)
 	ldb	rl4, rr2(80)
 	ld	r8, r4
 	ldb	rh4, rr2(160)
 	ldb	rl4, rr2(240)
-	inc	r3, $1
 	cp	r8, r10
-	jr	eq, D2
+	jr	eq, D2A
 	ld	r10, r8
 	ldb	rh0, comb_(r8)
 	ldb	rh1, comb_+4113(r8)
 	ldb	rh6, comb_+8226(r8)
 	ldb	rh7, comb_+12339(r8)
-D2:
+D2A:
 	cp	r4, r5
-	jr	eq, D3
+	jr	eq, D2B
 	ld	r5, r4
 	ldb	rl0, comb_(r4)
 	ldb	rl1, comb_+4113(r4)
 	ldb	rl6, comb_+8226(r4)
 	ldb	rl7, comb_+12339(r4)
-D3:
-	ld	(rr12), r0
+D2B:
+	ld	rr12(0), r0
 	ld	rr12(128), r1
 	ld	rr12(256), r6
 	ld	rr12(384), r7
-	add	r13, $512
+	ldb	rh4, rr2(1)
+	ldb	rl4, rr2(81)
+	ld	r8, r4
+	ldb	rh4, rr2(161)
+	ldb	rl4, rr2(241)
+	cp	r8, r10
+	jr	eq, D3A
+	ld	r10, r8
+	ldb	rh0, comb_(r8)
+	ldb	rh1, comb_+4113(r8)
+	ldb	rh6, comb_+8226(r8)
+	ldb	rh7, comb_+12339(r8)
+D3A:
+	cp	r4, r5
+	jr	eq, D3B
+	ld	r5, r4
+	ldb	rl0, comb_(r4)
+	ldb	rl1, comb_+4113(r4)
+	ldb	rl6, comb_+8226(r4)
+	ldb	rl7, comb_+12339(r4)
+D3B:
+	ld	rr12(512), r0
+	ld	rr12(640), r1
+	ld	rr12(768), r6
+	ld	rr12(896), r7
+	inc	r3, $2
+	add	r13, $1024
 	dec	r11, $1
 	jr	ne, D1
 	ret	un
