@@ -309,10 +309,10 @@ int c9_poll()
 		n = 0;
 		ioctl(c9_mfd, TIOCQUERY, &n);
 		while (n-- > 0 && read(c9_mfd, &c, 1) == 1) {
-			if (((c & 0xFF) & 0xF8) == 0x80)
-				c9_npk = 0;
-			else if (c9_npk == 0)
-				continue;	/* not in a packet */
+			/* a header starts a packet; the movement bytes can
+			   look like one (-128..-121), so only when one is due */
+			if (c9_npk == 0 && ((c & 0xFF) & 0xF8) != 0x80)
+				continue;
 			c9_pk[c9_npk++] = c;
 			if (c9_npk == 5) {
 				c9_npk = 0;

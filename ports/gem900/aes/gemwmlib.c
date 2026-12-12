@@ -1686,7 +1686,7 @@ wm_start()
 	/* 910327WHF: modify standard desktop tree to use color categories */
 	tree->ob_flags |= USECOLORCAT ;
 			/* the assignment below is byte order dependent */
-	*((BYTE FAR *)(&(tree+ROOT)->ob_spec)) = CC_DESKTOP ;
+	LBYTE0((BYTE FAR *)(&(tree+ROOT)->ob_spec)) = CC_DESKTOP ;	/* [C900] LBYTE0: low byte either way */
 	W_TREE[ROOT].ob_flags = USECOLORCAT;
 	/* 910327WHF: end */
 #endif
@@ -2320,7 +2320,7 @@ FDB FAR * bmp;
 
 		tree->ob_flags |= USECOLORCAT ;
 			/* the assignment below is byte order dependent */
-		*((BYTE FAR *)(&(tree+ROOT)->ob_spec)) = CC_DESKTOP ;
+		LBYTE0((BYTE FAR *)(&(tree+ROOT)->ob_spec)) = CC_DESKTOP ;	/* [C900] LBYTE0: low byte either way */
 		W_TREE[ROOT].ob_flags = USECOLORCAT;
 	}
 	
