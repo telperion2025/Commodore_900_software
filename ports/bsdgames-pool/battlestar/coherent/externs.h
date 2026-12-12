@@ -228,8 +228,10 @@ struct room {
 	long desc;	/* Coherent port: offset in _PATH_ROOMS (data segment is 64K) */
 	unsigned int objects[NUMOFWORDS];
 };
-extern struct room dayfile[];
-extern struct room nightfile[];
+/* Coherent port: the room tables are read into the heap by loadrooms() */
+extern struct room *dayfile;
+extern struct room *nightfile;
+void loadrooms __P((void));
 struct room *location;
 
 	/* object characteristics */

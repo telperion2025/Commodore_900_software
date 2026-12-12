@@ -201,7 +201,7 @@ write_log(s)
 	int persons;
 	int n;
 	struct logs log[NLOG];
-	float net;
+	float net, lpnet;
 	struct logs *lp;
 
 	if ((fp = fopen(_PATH_LOGFILE, "r+")) == NULL)
@@ -210,20 +210,27 @@ write_log(s)
 	if (flock(fileno(fp), LOCK_EX) < 0)
 		return;
 #endif
-	net = (float)s->file->points / s->specs->pts;
+	/* Coherent cc1: "more than 20 stores" on the one-line form */
+	net = s->file->points;
+	net /= s->specs->pts;
 	persons = getw(fp);
 	n = fread((char *)log, sizeof(struct logs), NLOG, fp);
-	for (lp = &log[n]; lp < &log[NLOG]; lp++)
-		lp->l_name[0] = lp->l_uid = lp->l_shipnum
-			= lp->l_gamenum = lp->l_netpoints = 0;
+	for (lp = &log[n]; lp < &log[NLOG]; lp++) {
+		lp->l_name[0] = 0;
+		lp->l_uid = 0;
+		lp->l_shipnum = 0;
+		lp->l_gamenum = 0;
+		lp->l_netpoints = 0;
+	}
 	rewind(fp);
 	if (persons < 0)
 		putw(1, fp);
 	else
 		putw(persons + 1, fp);
-	for (lp = log; lp < &log[NLOG]; lp++)
-		if (net > (float)lp->l_netpoints
-		    / scene[lp->l_gamenum].ship[lp->l_shipnum].specs->pts) {
+	for (lp = log; lp < &log[NLOG]; lp++) {
+		lpnet = lp->l_netpoints;
+		lpnet /= scene[lp->l_gamenum].ship[lp->l_shipnum].specs->pts;
+		if (net > lpnet) {
 			fwrite((char *)log,
 				sizeof (struct logs), (int) (lp - log), fp);
 			strcpy(log[NLOG-1].l_name, s->file->captain);
@@ -237,6 +244,7 @@ write_log(s)
 				sizeof (struct logs), (int) (&log[NLOG-1] - lp), fp);
 			break;
 		}
+	}
 #ifdef LOCK_EX
 	flock(fileno(fp), LOCK_UN);
 #endif

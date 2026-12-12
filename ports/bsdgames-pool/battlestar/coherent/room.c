@@ -41,6 +41,84 @@
  */
 static FILE *roomfp;
 
+static long
+roomnum(pp)
+	char **pp;
+{
+	char *p;
+	long n;
+
+	p = *pp;
+	while (*p == ' ')
+		p++;
+	n = 0;
+	while (*p >= '0' && *p <= '9')
+		n = n * 10 + (*p++ - '0');
+	*pp = p;
+	return (n);
+}
+
+static void
+roomline(r, pp)
+	struct room *r;
+	char **pp;
+{
+	int j;
+
+	for (j = 0; j < 8; j++)
+		r->link[j] = (int) roomnum(pp);
+	r->desc = roomnum(pp);
+}
+
+/*
+ * Coherent port: read the day and night room tables from _PATH_ROOMTAB,
+ * one room a line: 8 day links, day description offset, 8 night links,
+ * night description offset, then the name (the same by day and night).
+ */
+void
+loadrooms()
+{
+	FILE *fp;
+	char line[160];
+	char *p, *name;
+	int i, n;
+
+	dayfile = (struct room *) calloc(NUMOFROOMS + 1, sizeof (struct room));
+	nightfile = (struct room *) calloc(NUMOFROOMS + 1, sizeof (struct room));
+	if (dayfile == NULL || nightfile == NULL) {
+		fputs("battlestar: no memory for the rooms\n", stderr);
+		exit(1);
+	}
+	if ((fp = fopen(_PATH_ROOMTAB, "r")) == NULL) {
+		perror(_PATH_ROOMTAB);
+		exit(1);
+	}
+	for (i = 0; i <= NUMOFROOMS; i++) {
+		if (fgets(line, sizeof line, fp) == NULL) {
+			fprintf(stderr, "%s: short\n", _PATH_ROOMTAB);
+			exit(1);
+		}
+		p = line;
+		roomline(&dayfile[i], &p);
+		roomline(&nightfile[i], &p);
+		if (*p == ' ')
+			p++;
+		n = strlen(p);
+		if (n > 0 && p[n - 1] == '\n')
+			p[--n] = '\0';
+		name = NULL;
+		if (n > 0) {
+			if ((name = malloc((unsigned) n + 1)) == NULL) {
+				fputs("battlestar: no memory for the rooms\n", stderr);
+				exit(1);
+			}
+			strcpy(name, p);
+		}
+		dayfile[i].name = nightfile[i].name = name;
+	}
+	fclose(fp);
+}
+
 void
 writedes()
 {

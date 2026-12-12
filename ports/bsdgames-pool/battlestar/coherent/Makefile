@@ -19,6 +19,7 @@ install: battlestar
 	cp battlestar /usr/games/battlestar
 	touch /usr/games/lib/battlestar.log
 	cp rooms /usr/games/lib/bstar.rooms
+	cp roomtab /usr/games/lib/bstar.roomtab
 
 clean:
 	rm -f battlestar l.out *.o

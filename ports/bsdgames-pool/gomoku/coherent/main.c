@@ -145,6 +145,8 @@ again:
 		exit(1);
 	}
 	bdinit(board);			/* initialize board contents */
+	if (debug)
+		dlog("bdinit done");
 
 	if (interactive) {
 		plyr[BLACK] = plyr[WHITE] = "???";
@@ -176,6 +178,8 @@ again:
 	} else {
 		setbuf(stdout, (char *) 0);
 		g_getline(buf, sizeof(buf));
+		if (debug)
+			dlog(buf);
 		if (strcmp(buf, "black") == 0)
 			color = BLACK;
 		else if (strcmp(buf, "white") == 0)

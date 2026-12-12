@@ -15,4 +15,9 @@ echo "cc big huge status $?" >>$L
 echo "big huge status $?" >>$L
 ls -l /lib/libl.a /usr/lib/libl.a /lib/liby.a /usr/lib/liby.a >>$L 2>&1
 ls /usr/lib /lib >>$L 2>&1
+cc tx1.c tx2.c tx3.c >>$L 2>&1
+echo "cc tx status $?" >>$L
+size l.out >>$L 2>&1
+./l.out >>$L 2>&1
+echo "tx status $? expect first and last -16384" >>$L
 echo "== probe end" >>$L

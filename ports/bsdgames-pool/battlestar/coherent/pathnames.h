@@ -30,4 +30,5 @@
  */
 
 #define	_PATH_ROOMS	"/usr/games/lib/bstar.rooms"
+#define	_PATH_ROOMTAB	"/usr/games/lib/bstar.roomtab"
 #define	_PATH_SCORE	"/usr/games/lib/battlestar.log"

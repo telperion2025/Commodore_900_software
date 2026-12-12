@@ -51,14 +51,7 @@ initialize(startup)
 	puts("Admiral D.W. Riggle\n");
 	srandomdev();
 	getutmp(uname);
-	/* Coherent port: the night rooms share the day rooms' names (the
-	 * 64K data segment cannot hold two copies), see nightfile.c */
-	{
-		int i;
-
-		for (i = 0; i <= NUMOFROOMS; i++)
-			nightfile[i].name = dayfile[i].name;
-	}
+	loadrooms();	/* Coherent port: the room tables, see room.c */
 	if (startup)
 		location = dayfile;
 	wiz = wizard(uname);
@@ -110,7 +103,7 @@ static int
 wizard(battlestar_uname)
 	const char *battlestar_uname;
 {
-	char flag;
+	int flag;	/* was char: unsigned here, so -1 read as a wizard */
 
 	if ((flag = checkout(battlestar_uname)) > 0)
 		printf("You are the Great wizard %s.\n", battlestar_uname);

@@ -151,19 +151,23 @@ main(argc, argv)
 	av++;
 	srandomdev();
 	while (ac > 1 && av[0][0] == '-') {
-		switch (av[0][1]) {
 #ifdef xTRACE
+		switch (av[0][1]) {
 		  case 't':	/* trace */
 			if (getuid() != Mother)
 				goto badflag;
 			Trace++;
 			break;
-#endif
 		  default:
 		  badflag:
 			printf("Invalid option: %s\n", av[0]);
 
 		}
+#else
+		/* Coherent cc1 rejects a switch with only a default
+		 * ("too many cases") */
+		printf("Invalid option: %s\n", av[0]);
+#endif
 		ac--;
 		av++;
 	}
