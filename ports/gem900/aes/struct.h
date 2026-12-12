@@ -157,7 +157,7 @@ typedef SPB FAR *LPSPB;
 
 /* [JCE] for casting in PPD */
 
-typedef WORD (*FPD_CODE)(WORD, WORD);
+typedef WORD (*FPD_CODE)();
 
 
 typedef struct FPD

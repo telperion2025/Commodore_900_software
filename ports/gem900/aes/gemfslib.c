@@ -74,7 +74,9 @@ GLOBAL WORD	gl_fspos;
 *	LONG string compare, TRUE == strings the same
 */
 
-WORD LSTCMP(LPBYTE lst, LPBYTE rst)
+WORD LSTCMP(lst, rst)
+LPBYTE lst;
+LPBYTE rst;
 {
 	WORD		i;
 	BYTE		l;
@@ -94,7 +96,9 @@ WORD LSTCMP(LPBYTE lst, LPBYTE rst)
 /*
 *	Routine to back off the end of a file string.
 */
-BYTE *fs_back(REG BYTE *pstr, REG BYTE *pend)
+BYTE *fs_back(pstr, pend)
+REG BYTE *pstr;
+REG BYTE *pend;
 {
 						/* back off to last	*/
 						/*   slash		*/
@@ -117,7 +121,9 @@ BYTE *fs_back(REG BYTE *pstr, REG BYTE *pend)
 *	Routine to back up a path and return the pointer to the beginning
 *	of the file specification part
 */
-BYTE *fs_pspec(REG BYTE *pstr, REG BYTE *pend)
+BYTE *fs_pspec(pstr, pend)
+REG BYTE *pstr;
+REG BYTE *pend;
 {
 	pend = fs_back(pstr, pend);
 	if (*pend == '\\')
@@ -152,7 +158,9 @@ WORD fs_comp()
 }
 
 
-WORD fs_add(WORD thefile, WORD fs_index)
+WORD fs_add(thefile, fs_index)
+WORD thefile;
+WORD fs_index;
 {
 	WORD		len;
 
@@ -170,7 +178,10 @@ WORD fs_add(WORD thefile, WORD fs_index)
 *	reading its directory, initializing a file list, and filling
 *	out the information in the path node.  Then sort the files.
 */
-WORD fs_active(LPBYTE ppath, BYTE *pspec, WORD *pcount)
+WORD fs_active(ppath, pspec, pcount)
+LPBYTE ppath;
+BYTE *pspec;
+WORD *pcount;
 {
 	WORD		ret, thefile, len;
 	WORD		fs_index;
@@ -261,7 +272,10 @@ WORD fs_active(LPBYTE ppath, BYTE *pspec, WORD *pcount)
 *	direction, being careful not to overrun or underrun the
 *	tail and heads of the list
 */
-WORD fs_1scroll(REG WORD curr, REG WORD count, WORD touchob)
+WORD fs_1scroll(curr, count, touchob)
+REG WORD curr;
+REG WORD count;
+WORD touchob;
 {
 	REG WORD	newcurr;
 
@@ -279,7 +293,10 @@ WORD fs_1scroll(REG WORD curr, REG WORD count, WORD touchob)
 *	based on the current scrolled position, and point at them 
 *	with the sub-tree of G_STRINGs that makes up the window box.
 */
-VOID fs_format(REG LPTREE tree, WORD currtop, WORD count)
+VOID fs_format(tree, currtop, count)
+REG LPTREE tree;
+WORD currtop;
+WORD count;
 {
 	REG WORD	i, cnt;
 	REG WORD	y, h, th;
@@ -338,7 +355,9 @@ VOID fs_format(REG LPTREE tree, WORD currtop, WORD count)
 *	Routine to select or deselect a file name in the scrollable 
 *	list.
 */
-VOID fs_sel(WORD sel, WORD state)
+VOID fs_sel(sel, state)
+WORD sel;
+WORD state;
 {
 	if (sel)
 	  ob_change(ad_fstree, F1NAME + sel - 1, state, TRUE);
@@ -411,8 +430,13 @@ fs_nscroll(tree, psel, curr, count, touchob, n)
 *	Routine to call when a new directory has been specified.  This
 *	will activate the directory, format it, and display ir[0].
 */
-WORD fs_newdir(LPBYTE ftitle, LPBYTE fpath, BYTE *pspec, LPTREE tree, 
-			   WORD *pcount, WORD pos)
+WORD fs_newdir(ftitle, fpath, pspec, tree, pcount, pos)
+LPBYTE ftitle;
+LPBYTE fpath;
+BYTE *pspec;
+LPTREE tree;
+WORD *pcount;
+WORD pos;
 {
 	BYTE		*ptmp;
 	WORD		len;
@@ -441,7 +465,8 @@ WORD fs_newdir(LPBYTE ftitle, LPBYTE fpath, BYTE *pspec, LPTREE tree,
 
 
 
-MLOCAL VOID tidy_tree(LPTREE tree)
+MLOCAL VOID tidy_tree(tree)
+LPTREE tree;
 {
 	LPTEDI ptitle;
 	WORD n;
@@ -480,7 +505,11 @@ MLOCAL WORD wa [4] = { W_CLOSER, W_UPARROW, W_VELEV, W_DNARROW };
 *	or change of path, and returns to the application with
 *	the selected path, filename, and exit button.
 */
-WORD fs_exinput(LPBYTE pipath, LPBYTE pisel, WORD *pbutton, LPBYTE pname)
+WORD fs_exinput(pipath, pisel, pbutton, pname)
+LPBYTE pipath;
+LPBYTE pisel;
+WORD *pbutton;
+LPBYTE pname;
 {
 	REG WORD	touchob, value, fnum;
 	WORD		curr, count, sel;

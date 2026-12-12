@@ -34,7 +34,9 @@ EXTERN LONG	CMP_TICK;			/* indicates to tick 	*/
 						/*   sending the first	*/
 						/*   tchange		*/
 
-WORD tchange(WORD cl, WORD ch)	/* number of ticks that	*/
+WORD tchange(cl, ch)
+WORD cl;
+WORD ch;	/* number of ticks that	*/
 								/*   have gone by	*/
 {
 	REG	LONG	c;

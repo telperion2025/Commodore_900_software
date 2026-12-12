@@ -434,7 +434,8 @@ hctl_mesag(pmbuf)
 }
 #endif
 
-MLOCAL void hctl_keybd( WORD cpt )
+MLOCAL void hctl_keybd(cpt)
+WORD cpt;
 {
 	GRECT		t;
 	WORD		x, y, w, h;

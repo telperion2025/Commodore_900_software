@@ -26,7 +26,13 @@ draw_hilite(obtype, t)
 }
 
 
-VOID wstate(LPTREE tr, WORD obj, GRECT *t, WORD left, WORD th, WORD cc)
+VOID wstate(tr, obj, t, left, th, cc)
+LPTREE tr;
+WORD obj;
+GRECT *t;
+WORD left;
+WORD th;
+WORD cc;
 {
 	ICONBLK ib;
 
@@ -56,7 +62,13 @@ VOID wstate(LPTREE tr, WORD obj, GRECT *t, WORD left, WORD th, WORD cc)
 }
 
 
-VOID unstate(LPTREE tr, WORD obj, GRECT *t, WORD left, WORD th, WORD do3d)
+VOID unstate(tr, obj, t, left, th, do3d)
+LPTREE tr;
+WORD obj;
+GRECT *t;
+WORD left;
+WORD th;
+WORD do3d;
 {
 	ICONBLK ib;
 
@@ -86,7 +98,13 @@ VOID unstate(LPTREE tr, WORD obj, GRECT *t, WORD left, WORD th, WORD do3d)
 
 #define SELCHECKED (CHECKED | SELECTED)
 
-VOID xstate(WORD obtype, WORD state, WORD doit3d, WORD th, GRECT *t, WORD flags)
+VOID xstate(obtype, state, doit3d, th, t, flags)
+WORD obtype;
+WORD state;
+WORD doit3d;
+WORD th;
+GRECT *t;
+WORD flags;
 {
 	LPTREE tr, tr3d;
 	WORD do3d;
@@ -208,7 +226,9 @@ VOID xstate(WORD obtype, WORD state, WORD doit3d, WORD th, GRECT *t, WORD flags)
 	}
 }
 
-MLOCAL	WORD exobj_num(LPTREE tree, WORD obj)
+MLOCAL	WORD exobj_num(tree, obj)
+LPTREE tree;
+WORD obj;
 {
 
     return (tree[obj].ob_type >> 8) & 0xFF;
@@ -216,7 +236,12 @@ MLOCAL	WORD exobj_num(LPTREE tree, WORD obj)
 
 
 
-VOID ystate(WORD obtype, LONG spec, GRECT *t, LPTREE tree, WORD obj)
+VOID ystate(obtype, spec, t, tree, obj)
+WORD obtype;
+LONG spec;
+GRECT *t;
+LPTREE tree;
+WORD obj;
 {
 	WORD		tmpx, tmpy, len;
 	WORD		n;

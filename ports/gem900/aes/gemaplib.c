@@ -97,7 +97,8 @@ MLOCAL X_BUF_V2 x_buffer =
 //
 
 	WORD
-ap_init(LPVOID x_buf)
+ap_init(x_buf)
+LPVOID x_buf;
 {
 	WORD		pid;
 	LPBYTE		scdir;
@@ -324,7 +325,9 @@ ap_accexit()
 /* JCE 3-8-1999: xapp_getinfo() */
 
 
-WORD	xa_getinfo(WORD code, WORD *rets)
+WORD	xa_getinfo(code, rets)
+WORD code;
+WORD *rets;
 {
 	WORD n;
 

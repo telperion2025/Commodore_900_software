@@ -19,585 +19,540 @@
 
 
 /* GEMASM.AS */
-EXTERN VOID psetup(PD *p, BYTE *codevalue);
-EXTERN VOID usergo(LONG addr);
-EXTERN VOID gotopgm(VOID);
-EXTERN VOID savestat(UDA *uda); 
-EXTERN VOID switchto(UDA *uda);
-EXTERN VOID dsptch(VOID);
+EXTERN VOID psetup();
+EXTERN VOID usergo();
+EXTERN VOID gotopgm();
+EXTERN VOID savestat(); 
+EXTERN VOID switchto();
+EXTERN VOID dsptch();
 
 /* GEMASYNC.C */
 
-EXTERN VOID signal(EVB *e);
-EXTERN VOID azombie(EVB *e, UWORD ret);
-EXTERN VOID evinsert(EVB *e, EVB **root);
-EXTERN VOID takeoff(EVB *p);
-EXTERN EVSPEC mwait(EVSPEC mask);
-EXTERN EVSPEC iasync(WORD afunc, LONG aparm);
-EXTERN UWORD apret(EVSPEC mask);
-EXTERN EVSPEC acancel(EVSPEC m);
+EXTERN VOID signal();
+EXTERN VOID azombie();
+EXTERN VOID evinsert();
+EXTERN VOID takeoff();
+EXTERN EVSPEC mwait();
+EXTERN EVSPEC iasync();
+EXTERN UWORD apret();
+EXTERN EVSPEC acancel();
 
 /* GEMGRAF.C */
 
-EXTERN VOID gsx_setclr( WORD clr, WORD fgclr, WORD bkclr, 
-                        WORD style, WORD pattern );
+EXTERN VOID gsx_setclr();
 
-EXTERN VOID gsx_sclip(GRECT *pt);
-EXTERN VOID gsx_gclip(GRECT *pt);
-EXTERN WORD gsx_chkclip(GRECT *pt);
-EXTERN VOID gsx_pline(WORD offx, WORD offy, WORD cnt, WORD *pts);
-EXTERN VOID gsx_cline(UWORD x1, UWORD y1, UWORD x2, UWORD y2);
-EXTERN VOID gsx_attr(UWORD text, UWORD mode, UWORD color);
-EXTERN VOID gsx_bxpts(GRECT *pt);
-EXTERN VOID gsx_box(GRECT *pt);
-EXTERN VOID gsx_xbox(GRECT *pt);
-EXTERN VOID gsx_xcbox(GRECT *pt);
-EXTERN VOID gsx_fix(FDB *pfd, LPBYTE theaddr, WORD wb, WORD h);
-EXTERN VOID gsx_blt(LPBYTE saddr, UWORD sx, UWORD sy, UWORD swb, 
-                    LPBYTE daddr, UWORD dx, UWORD dy, UWORD dwb, 
-                    UWORD w, UWORD h, UWORD rule, WORD fgcolor, WORD bgcolor);
-EXTERN VOID bb_screen(WORD scrule, WORD scsx, WORD scsy, WORD scdx, 
-                      WORD scdy, WORD scw, WORD sch);
-EXTERN VOID gsx_trans(LPBYTE saddr, UWORD swb, LPBYTE daddr, UWORD dwb, 
-                      UWORD h);
-EXTERN VOID gsx_start(VOID);
-EXTERN VOID bb_fill(WORD mode, WORD fis, WORD patt, 
-                    WORD hx, WORD hy, WORD hw, WORD hh);
-EXTERN UWORD ch_width(WORD fn);
-EXTERN UWORD ch_height(WORD fn);
-EXTERN VOID gsx_tcalc(WORD font, LPBYTE ptext, WORD *ptextw, 
-                      WORD *ptexth, WORD *pnumchs);
-EXTERN VOID gsx_tblt(WORD tb_f, WORD x, WORD y, WORD tb_nc);
-EXTERN VOID gsx_xline( WORD ptscount, WORD *ppoints );
-EXTERN VOID gr_inside(GRECT *pt, WORD th);
-EXTERN VOID gr_rect(UWORD icolor, UWORD ipattern, GRECT *pt);
-EXTERN WORD gr_just(WORD just, WORD font, LPBYTE ptext, WORD w, WORD h,
-                    GRECT *pt);
-EXTERN VOID gr_gtext(WORD just, WORD font, LPBYTE ptext, GRECT *pt);
-EXTERN VOID gr_crack(UWORD color, WORD *pbc, WORD *ptc, WORD *pip, 
-                     WORD *pic, WORD *pmd);
-EXTERN VOID gr_gblt(LPBYTE pimage, GRECT *pi, WORD col1, WORD col2);
-EXTERN VOID gr_gicon(WORD state, LPBYTE pmask, LPBYTE pdata, LPBYTE ptext, 
-              WORD ch, WORD chx, WORD chy, GRECT *pi, GRECT *pt);
-EXTERN VOID gr_box(WORD x, WORD y, WORD w, WORD h, WORD th);
-EXTERN VOID gr_3dbox( GRECT *tt, WORD th, WORD doborder, WORD reverse);
-EXTERN VOID gr_3dpress( GRECT *tt, WORD th, WORD doborder );
-EXTERN VOID inner_dots( GRECT * pt, WORD clrlite, WORD clrdark );
-EXTERN VOID grcc_rect( WORD clr, GRECT *pt );
-EXTERN VOID gr_clricon(WORD state, LPBYTE pmask, LPBYTE pdata, LPBYTE ptext, 
-                       WORD ch, WORD chx, WORD chy, GRECT *pi, GRECT *pt);
-EXTERN VOID gr_dtmfdb(FDB FAR *spec, GRECT *t);
+EXTERN VOID gsx_sclip();
+EXTERN VOID gsx_gclip();
+EXTERN WORD gsx_chkclip();
+EXTERN VOID gsx_pline();
+EXTERN VOID gsx_cline();
+EXTERN VOID gsx_attr();
+EXTERN VOID gsx_bxpts();
+EXTERN VOID gsx_box();
+EXTERN VOID gsx_xbox();
+EXTERN VOID gsx_xcbox();
+EXTERN VOID gsx_fix();
+EXTERN VOID gsx_blt();
+EXTERN VOID bb_screen();
+EXTERN VOID gsx_trans();
+EXTERN VOID gsx_start();
+EXTERN VOID bb_fill();
+EXTERN UWORD ch_width();
+EXTERN UWORD ch_height();
+EXTERN VOID gsx_tcalc();
+EXTERN VOID gsx_tblt();
+EXTERN VOID gsx_xline();
+EXTERN VOID gr_inside();
+EXTERN VOID gr_rect();
+EXTERN WORD gr_just();
+EXTERN VOID gr_gtext();
+EXTERN VOID gr_crack();
+EXTERN VOID gr_gblt();
+EXTERN VOID gr_gicon();
+EXTERN VOID gr_box();
+EXTERN VOID gr_3dbox();
+EXTERN VOID gr_3dpress();
+EXTERN VOID inner_dots();
+EXTERN VOID grcc_rect();
+EXTERN VOID gr_clricon();
+EXTERN VOID gr_dtmfdb();
 
 /* GEMFLAG.C */
-EXTERN WORD	tchange(WORD l, WORD h);
-EXTERN VOID unsync(REG SPB *sy);
+EXTERN WORD	tchange();
+EXTERN VOID unsync();
 
 /* GEMINPUT.C */
-EXTERN VOID set_ctrl(GRECT *pt);
-EXTERN WORD kchange(WORD ch, WORD kstat);
-EXTERN WORD mchange(WORD rx, WORD ry);
-EXTERN WORD bchange(WORD rx, WORD ry);
-EXTERN VOID b_click(REG WORD state);
-EXTERN VOID m_forkq(FPD_CODE fcode, WORD ratx, WORD raty);
-EXTERN VOID b_delay(WORD amount);
-EXTERN VOID post_keybd(REG CDA *c, UWORD ch);
+EXTERN VOID set_ctrl();
+EXTERN WORD kchange();
+EXTERN WORD mchange();
+EXTERN WORD bchange();
+EXTERN VOID b_click();
+EXTERN VOID m_forkq();
+EXTERN VOID b_delay();
+EXTERN VOID post_keybd();
 
 /* GEMINIT.C */
 
-EXTERN VOID ini_dlongs(VOID);
+EXTERN VOID ini_dlongs();
 #if I8086
-	EXTERN WORD sizeglo(VOID);
+	EXTERN WORD sizeglo();
 #endif
 #if MC68K
-	EXTERN LONG size_theglo(VOID);
+	EXTERN LONG size_theglo();
 #endif
-EXTERN WORD sizeuda(VOID);
-EXTERN VOID ev_init(EVB *evblist, WORD cnt);
-EXTERN PD *iprocess(BYTE *pname, VOID (*routine)(VOID));
-EXTERN VOID fs_start(VOID);
+EXTERN WORD sizeuda();
+EXTERN VOID ev_init();
+EXTERN PD *iprocess();
+EXTERN VOID fs_start();
 #if SINGLACC
-	EXTERN VOID sndcli(BYTE *pfilespec, WORD *paccroom);
-	EXTERN VOID ldaccs(VOID);
+	EXTERN VOID sndcli();
+	EXTERN VOID ldaccs();
 #endif
 
-EXTERN VOID sh_addpath(VOID);
-EXTERN VOID sh_init(VOID);
-EXTERN VOID gem_main(VOID);
-EXTERN VOID all_run(VOID);
-EXTERN VOID sh_desk(WORD obj, LPLONG plong);
-EXTERN WORD hex_dig(BYTE achar);
-EXTERN VOID scan_2(LPBYTE pcurr, UWORD *pwd);
-EXTERN VOID sh_rdinf(VOID);
+EXTERN VOID sh_addpath();
+EXTERN VOID sh_init();
+EXTERN VOID gem_main();
+EXTERN VOID all_run();
+EXTERN VOID sh_desk();
+EXTERN WORD hex_dig();
+EXTERN VOID scan_2();
+EXTERN VOID sh_rdinf();
 
 /* GEMFMALT.C */
-EXTERN VOID fm_strbrk(LPTREE tree, LPBYTE palstr, WORD stroff, 
-                      WORD *pcurr_id, WORD *pnitem, WORD *pmaxlen);
-EXTERN VOID fm_parse(LPTREE tree, LPBYTE palstr, WORD *picnum, WORD *pnummsg, 
-                     WORD *plenmsg, WORD *pnumbut, WORD *plenbut);
-EXTERN VOID fm_build(LPTREE tree, WORD haveicon, WORD nummsg, WORD mlenmsg, 
-                     WORD numbut, WORD mlenbut);
-WORD fm_alert(WORD defbut, LPBYTE palstr);
+EXTERN VOID fm_strbrk();
+EXTERN VOID fm_parse();
+EXTERN VOID fm_build();
+WORD fm_alert();
 
 
 /* GEMDOS.C */
-EXTERN VOID dos_func(UWORD ax, ULONG dsdx);
-EXTERN VOID dos_chdir(LPBYTE pdrvpath);
-EXTERN WORD dos_gdir(WORD drive, LPBYTE pdrvpath);
-EXTERN WORD dos_gdrv(VOID);
-EXTERN WORD dos_sdrv(WORD newdrv);
-EXTERN VOID dos_term(VOID);
-EXTERN VOID dos_sdta(LPVOID ldta);
-EXTERN LPVOID dos_gdta(VOID);
-EXTERN WORD dos_gpsp(VOID);
-EXTERN WORD dos_spsp(WORD newpsp);
-EXTERN WORD dos_sfirst(LPBYTE pspec, WORD attr);
-EXTERN WORD dos_snext(VOID);
-EXTERN WORD dos_create(LPBYTE pname, WORD attr);
-EXTERN WORD dos_open(LPBYTE pname, WORD access);
-EXTERN WORD dos_close(WORD handle);
-EXTERN WORD dos_delete(LPBYTE ppath);
-EXTERN WORD dos_read(WORD handle, WORD cnt, LPVOID pbuffer);
-EXTERN WORD dos_write(WORD handle, WORD cnt, LPVOID pbuffer);
-EXTERN LONG dos_lseek(WORD handle, WORD smode, LONG sofst);
-EXTERN VOID dos_exec(LPBYTE pcspec, WORD segenv, LPBYTE pcmdln, LPVOID pfcb1, LPVOID pfcb2);
-EXTERN WORD dos_wait(VOID);
-EXTERN LPVOID dos_alloc(LONG nbytes);
-EXTERN LONG dos_avail(VOID);
-EXTERN WORD dos_free(LPVOID maddr);
-EXTERN WORD dos_rename(LPBYTE pname, LPBYTE newname);
-EXTERN WORD dos_getticks(VOID);	/* Get seconds & centiseconds from clock */
+EXTERN VOID dos_func();
+EXTERN VOID dos_chdir();
+EXTERN WORD dos_gdir();
+EXTERN WORD dos_gdrv();
+EXTERN WORD dos_sdrv();
+EXTERN VOID dos_term();
+EXTERN VOID dos_sdta();
+EXTERN LPVOID dos_gdta();
+EXTERN WORD dos_gpsp();
+EXTERN WORD dos_spsp();
+EXTERN WORD dos_sfirst();
+EXTERN WORD dos_snext();
+EXTERN WORD dos_create();
+EXTERN WORD dos_open();
+EXTERN WORD dos_close();
+EXTERN WORD dos_delete();
+EXTERN WORD dos_read();
+EXTERN WORD dos_write();
+EXTERN LONG dos_lseek();
+EXTERN VOID dos_exec();
+EXTERN WORD dos_wait();
+EXTERN LPVOID dos_alloc();
+EXTERN LONG dos_avail();
+EXTERN WORD dos_free();
+EXTERN WORD dos_rename();
+EXTERN WORD dos_getticks();	/* Get seconds & centiseconds from clock */
 
 #if MULTIAPP
-	EXTERN WORD dos_stblk(UWORD blockseg, UWORD newsize);
+	EXTERN WORD dos_stblk();
 #endif
 
 
 /* GEMAPLIB.C */
-EXTERN WORD     ap_init(LPVOID x_info);
-EXTERN VOID     ap_rdwr(WORD code, REG PD *p, WORD length, LPVOID pbuff);
-EXTERN WORD     ap_find(LPBYTE pname);
-EXTERN VOID     ap_tplay(REG LPFPD pbuff, WORD len, WORD scale);
-EXTERN WORD     ap_trecd(REG LPFPD pbuff, WORD len);
-EXTERN VOID     ap_exit(WORD isgem);
-EXTERN WORD		xa_getinfo(WORD code, WORD *rets);
+EXTERN WORD     ap_init();
+EXTERN VOID     ap_rdwr();
+EXTERN WORD     ap_find();
+EXTERN VOID     ap_tplay();
+EXTERN WORD     ap_trecd();
+EXTERN VOID     ap_exit();
+EXTERN WORD		xa_getinfo();
 
 /* GEMEVLIB.C */
-EXTERN WORD 	ev_block(WORD code, LPVOID lvalue);
-EXTERN UWORD 	ev_button(WORD bflgclks, UWORD bmask, UWORD bstate, WORD *rets);
-EXTERN UWORD 	ev_mouse(REG MOBLK *pmo, WORD *rets);
-EXTERN VOID     ev_timer(LONG tcount);
-EXTERN WORD     ev_multi(REG WORD flags, REG MOBLK *pmo1, MOBLK *pmo2, 
-                         LONG tmcount, LONG buparm, LPVOID mebuff, WORD *prets);
-EXTERN WORD     ev_dclick(WORD rate, WORD setit);
+EXTERN WORD 	ev_block();
+EXTERN UWORD 	ev_button();
+EXTERN UWORD 	ev_mouse();
+EXTERN VOID     ev_timer();
+EXTERN WORD     ev_multi();
+EXTERN WORD     ev_dclick();
 
 /* GEMMNLIB.C */
-EXTERN UWORD 	do_chg(REG LPTREE tree, WORD iitem, REG UWORD chgvalue, 
-                       WORD dochg, WORD dodraw, WORD chkdisabled);
-EXTERN WORD find_shortcut( WORD key );
-EXTERN VOID	menu_keys(LPTREE tree, WORD parent);
+EXTERN UWORD 	do_chg();
+EXTERN WORD find_shortcut();
+EXTERN VOID	menu_keys();
 
 /* GEMOBJOP.C */
 
 /* Type of routine to pass to everyobj() */
-typedef VOID (*EVERYOP)(LPTREE, WORD, WORD, WORD);
+typedef VOID (*EVERYOP)();
 
-EXTERN LPBYTE obaddr(LPTREE tree, WORD obj, WORD fld_off);
-EXTERN BYTE ob_sst(LPTREE tree, WORD obj, LONG *pspec, WORD *pstate, 
-            WORD *ptype, WORD *pflags, GRECT *pt, WORD *pth);
-EXTERN VOID everyobj(LPTREE tree, WORD this, WORD last, 
-              EVERYOP routine, WORD startx, WORD starty, WORD maxdep);
-EXTERN WORD get_par(LPTREE tree, WORD obj, WORD *pnobj);
+EXTERN LPBYTE obaddr();
+EXTERN BYTE ob_sst();
+EXTERN VOID everyobj();
+EXTERN WORD get_par();
 
 
 /* GEMOBLIB.C */
-EXTERN VOID 	ob_draw(LPTREE tree, WORD obj, WORD depth);
-EXTERN WORD		ob_find(LPTREE tree, WORD currobj, WORD depth, WORD mx, WORD my);
-EXTERN VOID		ob_add(LPTREE tree, WORD parent, WORD child);
-EXTERN VOID		ob_delete(LPTREE tree, WORD obj);
-EXTERN VOID		ob_order(LPTREE tree, WORD mov_obj, WORD new_pos);
-EXTERN VOID		ob_change(LPTREE tree, WORD obj, UWORD new_state, WORD redraw);
-EXTERN UWORD	ob_fs(LPTREE tree, WORD ob, WORD *pflag);
-EXTERN VOID		ob_offset(LPTREE tree, WORD obj, WORD *pxoff, WORD *pyoff);
-EXTERN VOID		just_draw(LPTREE tree, WORD obj, WORD sx, WORD sy);
-EXTERN VOID		ob_highlight( LPTREE tree, WORD obj );
+EXTERN VOID 	ob_draw();
+EXTERN WORD		ob_find();
+EXTERN VOID		ob_add();
+EXTERN VOID		ob_delete();
+EXTERN VOID		ob_order();
+EXTERN VOID		ob_change();
+EXTERN UWORD	ob_fs();
+EXTERN VOID		ob_offset();
+EXTERN VOID		just_draw();
+EXTERN VOID		ob_highlight();
 
 /* XSTATE.C (overflow from GEMOBLIB) */
-EXTERN VOID  xstate(WORD obtype, WORD state, WORD doit3d, WORD th, GRECT *t, WORD flags);
-EXTERN VOID  draw_hilite(WORD obtype, GRECT *t);
-EXTERN VOID ystate(WORD obtype, LONG spec, GRECT *t, LPTREE tree, WORD obj);
+EXTERN VOID  xstate();
+EXTERN VOID  draw_hilite();
+EXTERN VOID ystate();
 
 /* GEMOBED.C */
-EXTERN VOID ob_getsp(LPTREE tree, WORD obj, TEDINFO *pted);
-EXTERN VOID ob_center(LPTREE tree, GRECT *pt);
-EXTERN WORD scan_to_end(BYTE *pstr, WORD idx, BYTE chr);
-EXTERN WORD find_pos(BYTE *str, WORD pos);
-EXTERN VOID pxl_rect(LPTREE tree, WORD obj, WORD ch_pos, GRECT *pt);
-EXTERN VOID curfld(LPTREE tree, WORD obj, WORD new_pos, WORD dist);
-EXTERN WORD instr(BYTE chr, BYTE *str);
-EXTERN WORD check(BYTE *in_char, BYTE valchar);
-EXTERN VOID ob_stfn(WORD idx, WORD *pstart, WORD *pfinish);
-EXTERN WORD ob_delit(WORD idx);
-EXTERN WORD ob_edit(LPTREE tree, WORD obj, WORD in_char, WORD *idx, WORD kind);
-EXTERN VOID ob_actxywh(LPTREE tree, WORD obj, GRECT *pt);
-EXTERN VOID ob_relxywh(LPTREE tree, WORD obj, GRECT *pt);
+EXTERN VOID ob_getsp();
+EXTERN VOID ob_center();
+EXTERN WORD scan_to_end();
+EXTERN WORD find_pos();
+EXTERN VOID pxl_rect();
+EXTERN VOID curfld();
+EXTERN WORD instr();
+EXTERN WORD check();
+EXTERN VOID ob_stfn();
+EXTERN WORD ob_delit();
+EXTERN WORD ob_edit();
+EXTERN VOID ob_actxywh();
+EXTERN VOID ob_relxywh();
 
 /* GEMFMLIB.C */
-EXTERN WORD		fm_show(WORD string, UWORD *pwd, WORD level);
-EXTERN VOID 	fm_own(WORD beg_ownit);
-EXTERN WORD		fm_inifld(LPTREE tree, WORD start_fld);
-EXTERN WORD		fm_keybd(LPTREE tree, WORD obj, WORD *pchar, WORD *pnew_obj);
-EXTERN WORD 	fm_button(LPTREE tree, WORD new_obj, WORD clks, WORD *pnew_obj);
-EXTERN WORD		fm_do(LPTREE tree, WORD start_fld);
-EXTERN WORD 	fm_dial(WORD fmd_type, GRECT *pt, GRECT *ipt);
-EXTERN WORD 	fm_show(WORD string, UWORD *pwd, WORD level);
-EXTERN WORD 	eralert(WORD n, WORD d);	
-EXTERN WORD		fm_error(WORD n);
-EXTERN WORD 	fm_alert(WORD defbut, LPBYTE palstr);
+EXTERN WORD		fm_show();
+EXTERN VOID 	fm_own();
+EXTERN WORD		fm_inifld();
+EXTERN WORD		fm_keybd();
+EXTERN WORD 	fm_button();
+EXTERN WORD		fm_do();
+EXTERN WORD 	fm_dial();
+EXTERN WORD 	fm_show();
+EXTERN WORD 	eralert();	
+EXTERN WORD		fm_error();
+EXTERN WORD 	fm_alert();
 
 /* GEMGRLIB.C */
-EXTERN WORD gr_stilldn(WORD out, WORD x, WORD y, WORD w, WORD h);
-EXTERN VOID gr_setup(WORD color);
-EXTERN VOID gr_clamp(WORD xorigin, WORD yorigin, WORD wmin, WORD hmin, 
-                     WORD *pneww, WORD *pnewh);
-EXTERN VOID gr_scale(WORD xdist, WORD ydist, WORD *pcnt, WORD *pxstep, 
-                     WORD *pystep);
-EXTERN VOID gr_stepcalc(WORD orgw, WORD orgh, GRECT *pt, 
-				        WORD *pcx, WORD *pcy, WORD *pcnt, WORD *pxstep, 
-                        WORD *pystep);
-EXTERN VOID gr_xor(WORD clipped, WORD cnt, WORD cx, WORD cy, WORD cw, 
-                   WORD ch, WORD xstep, WORD ystep, WORD dowdht);
-EXTERN VOID gr_draw(WORD have2box, GRECT *po, GRECT *poff);
-EXTERN WORD gr_wait(GRECT *po, GRECT *poff);
-EXTERN VOID gr_rubwind(WORD xorigin, WORD yorigin, WORD wmin, WORD hmin, 
-                       GRECT *poff, WORD *pwend, WORD *phend);
-EXTERN VOID gr_rubbox(WORD xorigin, WORD yorigin, WORD wmin, WORD hmin, 
-                      WORD *pwend, WORD *phend);
-EXTERN VOID gr_dragbox(WORD w, WORD h, WORD sx, WORD sy, GRECT *pc, 
-                       WORD *pdx, WORD *pdy);
-EXTERN VOID gr_2box(WORD flag1, WORD cnt, GRECT *pt, WORD xstep, WORD ystep, 
-                    WORD flag2);
-EXTERN VOID gr_movebox(WORD w, WORD h, WORD srcx, WORD srcy, 
-                       WORD dstx, WORD dsty);
+EXTERN WORD gr_stilldn();
+EXTERN VOID gr_setup();
+EXTERN VOID gr_clamp();
+EXTERN VOID gr_scale();
+EXTERN VOID gr_stepcalc();
+EXTERN VOID gr_xor();
+EXTERN VOID gr_draw();
+EXTERN WORD gr_wait();
+EXTERN VOID gr_rubwind();
+EXTERN VOID gr_rubbox();
+EXTERN VOID gr_dragbox();
+EXTERN VOID gr_2box();
+EXTERN VOID gr_movebox();
 #if GROWBOX
-	EXTERN VOID gr_growbox(GRECT *po, GRECT *pt);
-	EXTERN VOID gr_shrinkbox(GRECT *po, GRECT *pt);
+	EXTERN VOID gr_growbox();
+	EXTERN VOID gr_shrinkbox();
 #endif
-EXTERN WORD gr_watchbox(LPTREE tree, WORD obj, WORD instate, WORD outstate);
-EXTERN WORD gr_slidebox(LPTREE tree, WORD parent, WORD obj, WORD isvert);
-EXTERN WORD gr_mkstate(WORD *pmx, WORD *pmy, WORD *pmstat, WORD *pkstat);
+EXTERN WORD gr_watchbox();
+EXTERN WORD gr_slidebox();
+EXTERN WORD gr_mkstate();
 
 
 /* GEMSCLIB.C */
-EXTERN WORD sc_clrd(WORD isread);
-EXTERN WORD sc_read(LPBYTE pscrap);
-EXTERN WORD sc_write(LPBYTE pscrap);
-EXTERN WORD sc_clear(VOID);
+EXTERN WORD sc_clrd();
+EXTERN WORD sc_read();
+EXTERN WORD sc_write();
+EXTERN WORD sc_clear();
 
 
 /* GEMFSLIB.C */
-EXTERN WORD		fs_exinput(LPBYTE pipath, LPBYTE pisel, WORD *pbutton, 
-                LPBYTE pname);
+EXTERN WORD		fs_exinput();
 
 /* GEMWMLIB.C */
-VOID w_nilit(WORD num, OBJECT *olist);
-VOID w_obadd(OBJECT *olist, WORD parent, WORD child);
-VOID w_setup(PD *ppd, WORD w_handle, WORD kind);
-WORD *w_getxptr(WORD which, WORD w_handle);
-VOID w_getsize(WORD which, WORD w_handle, GRECT *pt);
-VOID w_setsize(WORD which, WORD w_handle, GRECT *pt);
-VOID w_adjust(WORD parent, WORD obj, WORD x, WORD y, WORD w, WORD h);
-VOID w_hvassign3d(WORD isvert, REG WORD parent, WORD obj, WORD vx, WORD vy, 
-	                WORD hx, WORD hy, WORD w, WORD h, WORD xa, WORD ya);
-VOID w_hvassign(WORD isvert, WORD parent, WORD obj, WORD vx, 
-   	            WORD vy, WORD hx, WORD hy, WORD w, WORD h);
-WORD do_walk(WORD wh, LPTREE tree, WORD obj, WORD depth, GRECT *pc);
-VOID w_drawdesk(GRECT *pc);
-VOID w_cpwalk(WORD wh, WORD obj, WORD depth, WORD usetrue);
-VOID w_clipdraw(WORD wh, WORD obj, WORD depth, WORD usetrue);
-VOID w_strchg(WORD w_handle, WORD obj, LPBYTE pstring);
-VOID w_barcalc(WORD isvert, WORD space, WORD sl_value, WORD sl_size, 
-               WORD min_sld, GRECT *ptv, GRECT *pth);
-VOID w_bldbar(UWORD kind, WORD istop, WORD w_bar, WORD sl_value, 
-              WORD sl_size, WORD x, WORD y, WORD w, WORD h);
-WORD w_top(VOID);
-VOID w_setactive(VOID);
-WORD w_bldactive(WORD w_handle);
-VOID ap_sendmsg(WORD ap_msg[], WORD type, PD *towhom, WORD w3, 
-                WORD w4, WORD w5, WORD w6, WORD w7);
-VOID w_redraw(WORD w_handle, GRECT *pt);
-WORD w_mvfix(GRECT *ps, GRECT *pd);
-WORD w_move(WORD w_handle, WORD *pstop, GRECT *prc);
-VOID w_update(WORD bottom, GRECT *pt, WORD top, WORD moved, WORD usetrue);
-VOID w_setmen(WORD pid);
-VOID w_newmenu(PD *owner);
+VOID w_nilit();
+VOID w_obadd();
+VOID w_setup();
+WORD *w_getxptr();
+VOID w_getsize();
+VOID w_setsize();
+VOID w_adjust();
+VOID w_hvassign3d();
+VOID w_hvassign();
+WORD do_walk();
+VOID w_drawdesk();
+VOID w_cpwalk();
+VOID w_clipdraw();
+VOID w_strchg();
+VOID w_barcalc();
+VOID w_bldbar();
+WORD w_top();
+VOID w_setactive();
+WORD w_bldactive();
+VOID ap_sendmsg();
+VOID w_redraw();
+WORD w_mvfix();
+WORD w_move();
+VOID w_update();
+VOID w_setmen();
+VOID w_newmenu();
 #if SINGLAPP
-	VOID w_menufix(VOID);
+	VOID w_menufix();
 #endif
 #if MULTIAPP
-	VOID w_menufix(PD *rlr);
+	VOID w_menufix();
 #endif
-WORD w_clswin(VOID);
-VOID oldwfix(PD *npd, WORD isdelete);
-VOID newwfix(PD *npd);
-WORD w_windfix(PD *npd);
-WORD draw_change(WORD w_handle, GRECT *pt);
-VOID w_owns(WORD w_handle, ORECT *po, GRECT *pt, WORD *poutwds);
-WORD w_union(ORECT *po, GRECT *pt);
-VOID wm_start(VOID);
-WORD wm_create(WORD kind, GRECT *pt);
-VOID wm_opcl(WORD wh, GRECT *pt, WORD isadd);
-VOID wm_open(WORD w_handle, GRECT *pt);
-VOID wm_close(WORD w_handle);
-VOID wm_delete(WORD w_handle);
-VOID wm_get(WORD w_handle, WORD w_field, WORD *poutwds);
-WORD wm_gsizes(WORD w_field, WORD *psl, WORD *psz);
-VOID wm_mktop(WORD w_handle);
-VOID wm_set(WORD w_handle, WORD w_field, WORD *pinwds);
-WORD wm_find(WORD x, WORD y);
-VOID wm_update(WORD beg_update);
-VOID wm_calc(WORD wtype, UWORD kind, WORD x, WORD y, WORD w, WORD h,
-             WORD *px, WORD *py, WORD *pw, WORD *ph);
-WORD change_desktop( FDB FAR * bmp );
+WORD w_clswin();
+VOID oldwfix();
+VOID newwfix();
+WORD w_windfix();
+WORD draw_change();
+VOID w_owns();
+WORD w_union();
+VOID wm_start();
+WORD wm_create();
+VOID wm_opcl();
+VOID wm_open();
+VOID wm_close();
+VOID wm_delete();
+VOID wm_get();
+WORD wm_gsizes();
+VOID wm_mktop();
+VOID wm_set();
+WORD wm_find();
+VOID wm_update();
+VOID wm_calc();
+WORD change_desktop();
 
 
 
 /* GEMRSLIB.C */
-EXTERN WORD rs_gaddr(LPWORD pglobal, UWORD rtype, UWORD rindex, 
-                     REG LPVOID *rsaddr);
-EXTERN WORD rs_saddr(LPWORD pglobal, UWORD rtype, UWORD rindex, 
-                     LPVOID rsaddr);
-EXTERN WORD		rs_load(REG LPWORD pglobal, LPBYTE rsfname);
-EXTERN WORD     rs_free(LPWORD pglobal);
-EXTERN WORD 	rs_obfix(LPTREE tree, WORD curob);
-EXTERN BYTE *   rs_str(WORD num);
+EXTERN WORD rs_gaddr();
+EXTERN WORD rs_saddr();
+EXTERN WORD		rs_load();
+EXTERN WORD     rs_free();
+EXTERN WORD 	rs_obfix();
+EXTERN BYTE *   rs_str();
 
 /* GEMSHLIB.C */
-EXTERN WORD 	sh_read(LPBYTE pcmd, LPBYTE ptail);
-EXTERN WORD     sh_write(WORD does, WORD isgem, WORD idover, LPBYTE pcmd, LPBYTE ptail);
-EXTERN WORD     sh_get(LPVOID pbuffer, WORD len);
-EXTERN WORD     sh_put(LPVOID pbuffer, WORD len);
-EXTERN WORD     sh_find(LPBYTE pspec);
-EXTERN WORD		sh_envrn(LPLPTR ppath, REG LPBYTE psrch);
-EXTERN VOID     sh_rdef(LPBYTE, LPBYTE);
-EXTERN VOID     sh_wdef(LPBYTE, LPBYTE);
+EXTERN WORD 	sh_read();
+EXTERN WORD     sh_write();
+EXTERN WORD     sh_get();
+EXTERN WORD     sh_put();
+EXTERN WORD     sh_find();
+EXTERN WORD		sh_envrn();
+EXTERN VOID     sh_rdef();
+EXTERN VOID     sh_wdef();
 
-EXTERN WORD		xs_getshell(LPBYTE buf);
-EXTERN WORD		xs_setshell(LPBYTE buf);
+EXTERN WORD		xs_getshell();
+EXTERN WORD		xs_setshell();
 
 /* GSX2.AS */
-EXTERN VOID     gsx2(VOID);
-EXTERN WORD		mul_div(WORD m1, UWORD m2, WORD d1);
-EXTERN UWORD 	umul_div(UWORD m1, UWORD m2, UWORD d1);
-EXTERN VOID		i_ptsin(WORD *ptsin);
-EXTERN VOID 	i_intin(WORD *intin);
-EXTERN VOID 	i_ptsout(WORD *ptsout);
-EXTERN VOID 	i_intout(WORD *intout);
-EXTERN VOID	 	i_ptr(VOID *ptr);
-EXTERN VOID		i_ptr2(VOID *ptr);
+EXTERN VOID     gsx2();
+EXTERN WORD		mul_div();
+EXTERN UWORD 	umul_div();
+EXTERN VOID		i_ptsin();
+EXTERN VOID 	i_intin();
+EXTERN VOID 	i_ptsout();
+EXTERN VOID 	i_intout();
+EXTERN VOID	 	i_ptr();
+EXTERN VOID		i_ptr2();
 
 /* Pacific doesn't let you "overload" (WORD, WORD) and (LONG) */
 
-EXTERN VOID		i_lptr1(VOID *off, WORD seg);
-EXTERN VOID		i_lptr1l(LPVOID address);
-EXTERN VOID		m_lptr2(LPVOID *ptr);
+EXTERN VOID		i_lptr1();
+EXTERN VOID		i_lptr1l();
+EXTERN VOID		m_lptr2();
 
 
 /* OPTIMIZE.C */
-EXTERN WORD		sound(WORD isfreq, WORD freq, WORD dura);
-EXTERN WORD 	bit_num(UWORD flag);
-EXTERN VOID		rc_constrain(GRECT *pc, GRECT *pt);
-EXTERN VOID		rc_union(GRECT *p1, GRECT *p2);
-EXTERN WORD		rc_intersect(GRECT *p1, GRECT *p2);
-EXTERN WORD 	mid(WORD lo, WORD val, WORD hi);
-EXTERN BYTE		*strscn(BYTE *ps, BYTE *pd, BYTE stop);
-EXTERN BYTE 	*strcat(BYTE *ps, BYTE *pd);
-EXTERN VOID		fmt_str(BYTE *instr, BYTE *outstr);
-EXTERN VOID		unfmt_str(BYTE *instr, BYTE *outstr);
-EXTERN VOID		fs_sset(LPTREE tree, WORD obj, LPBYTE pstr, LPBYTE *ptext, WORD *ptxtlen);
-EXTERN VOID		inf_sset(LPTREE tree, WORD obj, BYTE *pstr);
-EXTERN VOID		fs_sget(LPTREE tree, WORD obj, LPBYTE pstr);
-EXTERN VOID		inf_sget(LPTREE tree, WORD obj, BYTE *pstr);
-EXTERN VOID		inf_fldset(LPTREE tree, WORD obj, UWORD testfld, 
-                           UWORD testbit, UWORD truestate, UWORD falsestate);
-EXTERN WORD		inf_gindex(LPTREE tree, WORD baseobj, WORD numobj);
-EXTERN WORD		inf_what(LPTREE tree, WORD ok, WORD cncl);
-EXTERN VOID 	merge_str(BYTE *pdst, BYTE *ptmp, UWORD parms[]);
-EXTERN WORD		wildcmp(BYTE *pwld, BYTE *ptst);
-EXTERN VOID		ins_char(BYTE *str, WORD pos, BYTE chr, WORD tot_len);
-EXTERN BYTE		*op_gname(WORD index);
+EXTERN WORD		sound();
+EXTERN WORD 	bit_num();
+EXTERN VOID		rc_constrain();
+EXTERN VOID		rc_union();
+EXTERN WORD		rc_intersect();
+EXTERN WORD 	mid();
+EXTERN BYTE		*strscn();
+EXTERN BYTE 	*strcat();
+EXTERN VOID		fmt_str();
+EXTERN VOID		unfmt_str();
+EXTERN VOID		fs_sset();
+EXTERN VOID		inf_sset();
+EXTERN VOID		fs_sget();
+EXTERN VOID		inf_sget();
+EXTERN VOID		inf_fldset();
+EXTERN WORD		inf_gindex();
+EXTERN WORD		inf_what();
+EXTERN VOID 	merge_str();
+EXTERN WORD		wildcmp();
+EXTERN VOID		ins_char();
+EXTERN BYTE		*op_gname();
 
 
 /* GEMDOSIF.AS */
-EXTERN WORD 	drawrat(WORD x, WORD y);
-EXTERN VOID 	__DOS(VOID);
-EXTERN WORD     __EXEC(VOID);
-EXTERN VOID		cli(VOID);	
-EXTERN VOID		sti(VOID);
-EXTERN VOID 	supret(WORD ret);
-EXTERN VOID		takeerr(VOID);
-EXTERN VOID		giveerr(VOID);
-EXTERN VOID		takecpm(VOID);
-EXTERN VOID		givecpm(VOID);
-EXTERN VOID 	retake(VOID);
-EXTERN VOID	    cpmcod(VOID);
-EXTERN VOID 	setdsss(UDA *);
-EXTERN UWORD	far_call(LONG code, LONG data);
-EXTERN WORD		far_bcha(VOID);
-EXTERN WORD 	far_mcha(VOID);
-EXTERN VOID		justretf(VOID);
-EXTERN WORD 	ini_idle(VOID);
-EXTERN VOID		idle(VOID);
+EXTERN WORD 	drawrat();
+EXTERN VOID 	__DOS();
+EXTERN WORD     __EXEC();
+EXTERN VOID		cli();	
+EXTERN VOID		sti();
+EXTERN VOID 	supret();
+EXTERN VOID		takeerr();
+EXTERN VOID		giveerr();
+EXTERN VOID		takecpm();
+EXTERN VOID		givecpm();
+EXTERN VOID 	retake();
+EXTERN VOID	    cpmcod();
+EXTERN VOID 	setdsss();
+EXTERN UWORD	far_call();
+EXTERN WORD		far_bcha();
+EXTERN WORD 	far_mcha();
+EXTERN VOID		justretf();
+EXTERN WORD 	ini_idle();
+EXTERN VOID		idle();
 
 /* OPTIMOPT.AS */
 
-EXTERN BYTE toupper(BYTE ch);
-EXTERN VOID r_get(GRECT *pxywh, WORD *px, WORD *py, WORD *pw, WORD *ph);
-EXTERN VOID r_set(GRECT *pxywh, WORD x,   WORD y,   WORD w,   WORD h);
-EXTERN WORD rc_equal(GRECT *prc1, GRECT *prc2);
-EXTERN VOID rc_copy(GRECT *psrc, GRECT *pdst);
-EXTERN UWORD inside(WORD x, WORD y, GRECT *pt);
-EXTERN WORD min(WORD a, WORD b);
-EXTERN WORD max(WORD a, WORD b);
-EXTERN BYTE toupper(BYTE ch);
-EXTERN BYTE *scasb(BYTE *p, BYTE b);
-EXTERN VOID movs(WORD num, VOID *ps, VOID *pd);
-EXTERN VOID bfill(WORD num, unsigned char bval, VOID *addr);
-EXTERN WORD strlen(BYTE *p1);
-EXTERN WORD strcmp(BYTE *p1, BYTE *p2);
-EXTERN WORD strchk(BYTE *s,  BYTE *t);
-EXTERN WORD strcpy(BYTE *ps, BYTE *pd);
+EXTERN BYTE toupper();
+EXTERN VOID r_get();
+EXTERN VOID r_set();
+EXTERN WORD rc_equal();
+EXTERN VOID rc_copy();
+EXTERN UWORD inside();
+EXTERN WORD min();
+EXTERN WORD max();
+EXTERN BYTE toupper();
+EXTERN BYTE *scasb();
+EXTERN VOID movs();
+EXTERN VOID bfill();
+EXTERN WORD strlen();
+EXTERN WORD strcmp();
+EXTERN WORD strchk();
+EXTERN WORD strcpy();
 
 /* LARGE.AS */
 
-EXTERN LONG HW(UWORD x);
-EXTERN UWORD LHIWD(LONG x);
-EXTERN WORD LSTRLEN(LPBYTE addr);
-EXTERN LONG LLCS(VOID);
-EXTERN LONG LLDS(VOID);
-EXTERN LONG LLSS(VOID);
-EXTERN WORD LWCOPY(LPVOID pdst, LPVOID psrc, WORD count);
-EXTERN BYTE LBCOPY(LPVOID pdst, LPVOID psrc, WORD count);
-EXTERN WORD LBWMOV(LPWORD pdst, LPBYTE psrc);
-EXTERN WORD LSTCPY(LPBYTE pdst, LPBYTE psrc);
+EXTERN LONG HW();
+EXTERN UWORD LHIWD();
+EXTERN WORD LSTRLEN();
+EXTERN LONG LLCS();
+EXTERN LONG LLDS();
+EXTERN LONG LLSS();
+EXTERN WORD LWCOPY();
+EXTERN BYTE LBCOPY();
+EXTERN WORD LBWMOV();
+EXTERN WORD LSTCPY();
 
 /* GEMSTART.AS */
 
-EXTERN WORD pgmld(WORD handle, BYTE *ploadname, LPBYTE *pldaddr, WORD *paccroom);
+EXTERN WORD pgmld();
 
 
 /* GEMDISP.C */
-EXTERN VOID forkq(FPD_CODE fcode, WORD lodata, WORD hidata);
-EXTERN VOID disp_act(PD *p);
-EXTERN VOID mwait_act(PD *p);
-EXTERN VOID forker(VOID);
-EXTERN VOID chkkbd(VOID);
-EXTERN VOID schedule(VOID);
+EXTERN VOID forkq();
+EXTERN VOID disp_act();
+EXTERN VOID mwait_act();
+EXTERN VOID forker();
+EXTERN VOID chkkbd();
+EXTERN VOID schedule();
 
 
 /* GEMPD.C */
-EXTERN PD *fpdnm(BYTE *pname, UWORD pid);
-EXTERN PD *pstart(BYTE *pcode, BYTE *pfilespec, LPBYTE ldaddr);
-EXTERN PD *pd_index(WORD i);
-EXTERN PD *getpd(VOID);
-EXTERN VOID p_nameit(PD *p, BYTE *pname);
-EXTERN VOID insert_process(PD *pi, PD **root);
+EXTERN PD *fpdnm();
+EXTERN PD *pstart();
+EXTERN PD *pd_index();
+EXTERN PD *getpd();
+EXTERN VOID p_nameit();
+EXTERN VOID insert_process();
 
 /* GEMQUEUE.C */
 
-EXTERN VOID doq(WORD donq, PD *p, QPB *m);
-EXTERN VOID aqueue(WORD isqwrite, EVB *e, LONG lm);
+EXTERN VOID doq();
+EXTERN VOID aqueue();
 
 
 /* GEMWRECT.C */
-EXTERN VOID  or_start(VOID);
-EXTERN ORECT *get_orect(VOID);
-EXTERN ORECT *mkpiece(WORD tlrb, ORECT *new, ORECT *old);
-EXTERN ORECT *brkrct(ORECT *new, ORECT *r, ORECT *p);
-EXTERN VOID mkrect(LPTREE tree, WORD wh, WORD d1, WORD d2);
-EXTERN VOID newrect(LPTREE tree, WORD wh, WORD d1, WORD d2);
+EXTERN VOID  or_start();
+EXTERN ORECT *get_orect();
+EXTERN ORECT *mkpiece();
+EXTERN ORECT *brkrct();
+EXTERN VOID mkrect();
+EXTERN VOID newrect();
 
 /* GEMMNLIB.C */
-EXTERN VOID rect_change(LPTREE tree, MOBLK *prmob, WORD iob, WORD x);
-EXTERN VOID mn_init(VOID);
-EXTERN WORD mn_getda(PD *ppd);
-EXTERN VOID menu_fixup(BYTE *pname);
-EXTERN UWORD do_chg(LPTREE tree, WORD iitem, UWORD chgvalue, 
-                    WORD dochg, WORD dodraw, WORD chkdisabled);
-EXTERN WORD menu_set(LPTREE tree, WORD last_item, WORD cur_item, WORD setit);
-EXTERN VOID menu_sr(WORD saveit, LPTREE tree, WORD imenu);
-EXTERN WORD menu_sub(LPTREE *ptree, WORD ititle);
-EXTERN WORD menu_down(WORD ititle);
-EXTERN WORD mn_do(WORD *ptitle, WORD *pitem, WORD key);
-EXTERN VOID mn_bar(LPTREE tree, WORD showit, WORD pid);
+EXTERN VOID rect_change();
+EXTERN VOID mn_init();
+EXTERN WORD mn_getda();
+EXTERN VOID menu_fixup();
+EXTERN UWORD do_chg();
+EXTERN WORD menu_set();
+EXTERN VOID menu_sr();
+EXTERN WORD menu_sub();
+EXTERN WORD menu_down();
+EXTERN WORD mn_do();
+EXTERN VOID mn_bar();
 
 #if SINGLAPP
-	VOID mn_clsda(VOID);
+	VOID mn_clsda();
 #endif
 
-WORD mn_register(WORD pid, LPBYTE pstr);
-VOID mn_unregister(WORD da_id);
+WORD mn_register();
+VOID mn_unregister();
 #if MULTIAPP
-	WORD mn_ppdtoid(PD *p);
+	WORD mn_ppdtoid();
 #endif
 
 /* GEMCTRL.C */
 
-EXTERN VOID ct_msgup(WORD message, PD *owner, WORD wh, WORD m1, WORD m2, 
-              WORD m3, WORD m4);
-EXTERN VOID hctl_window(WORD w_handle, WORD mx, WORD my);
-EXTERN VOID hctl_rect(WORD key);
-EXTERN VOID ct_chgown(PD *mpd, GRECT *pr);
-EXTERN VOID ct_mouse(WORD grabit);
+EXTERN VOID ct_msgup();
+EXTERN VOID hctl_window();
+EXTERN VOID hctl_rect();
+EXTERN VOID ct_chgown();
+EXTERN VOID ct_mouse();
 #if MULTIAPP
-	EXTERN VOID hctl_mesag(WORD pmbuf[]);
+	EXTERN VOID hctl_mesag();
 #endif
-EXTERN VOID ctlmgr(VOID);
+EXTERN VOID ctlmgr();
 
 /* GEMGSXIF.C */
 
-typedef WORD (*MBFUNC)(VOID);
+typedef WORD (*MBFUNC)();
 
-EXTERN ULONG gsx_mcalc(VOID);
-EXTERN VOID gsx_malloc(VOID);
-EXTERN VOID gsx_mfree(VOID);
-EXTERN VOID gsx_mret(LPBYTE *pmaddr, LONG *pmlen);
-EXTERN VOID gsx_ncode(WORD code, WORD n, WORD m);
-EXTERN VOID gsx_1code(WORD code, UWORD value);
-EXTERN VOID gsx_init(VOID);
-EXTERN VOID gsx_exec(LPBYTE pcspec, WORD segenv, LPBYTE pcmdln, LPVOID pfcb1, 
-              LPVOID pfcb2);
-EXTERN VOID gsx_graphic(WORD tographic);
-EXTERN VOID gsx_wsopen(VOID);
-EXTERN VOID gsx_wsclose(VOID);
-EXTERN VOID ratinit(VOID);
-EXTERN VOID ratexit(VOID);
-EXTERN VOID bb_set(WORD sx, WORD sy, WORD sw, WORD sh, 
-                   WORD *pts1, WORD *pts2, FDB *pfd, FDB *psrc, FDB *pdst);
-EXTERN VOID bb_save(GRECT *ps);
-EXTERN VOID bb_restore(GRECT *pr);
-EXTERN VOID gsx_setmb(MBFUNC boff, MBFUNC moff, LPVOID *pdrwaddr);
-EXTERN VOID gsx_resetmb(VOID);
-EXTERN WORD gsx_tick(LPVOID tcode, LPVOID *ptsave);
-EXTERN VOID gsx_mfset(LPMFORM pmfnew);
-EXTERN VOID gsx_mxmy(WORD *pmx, WORD *pmy);
-EXTERN WORD gsx_button(VOID);
-EXTERN WORD gsx_kstate(VOID);
-EXTERN VOID gsx_moff(VOID);
-EXTERN VOID gsx_mon(VOID);
-EXTERN WORD gsx_char(VOID);
-EXTERN ULONG gsx_gbufflen(VOID);
-EXTERN VOID v_opnwk( WORD *pwork_in, WORD *phandle, WORD *pwork_out );
-EXTERN VOID v_pline( WORD count, WORD *pxyarray );
-EXTERN VOID vst_clip( WORD clip_flag, WORD *pxyarray );
-EXTERN VOID vst_height( WORD height, WORD *pchr_width, WORD *pchr_height, 
-                        WORD *pcell_width, WORD *pcell_height );
-EXTERN VOID vr_recfl( WORD *pxyarray, WORD *pdesMFDB );
-EXTERN VOID vro_cpyfm( WORD wr_mode, WORD *pxyarray, 
-                       FDB *psrcMFDB, FDB *pdesMFDB );
-EXTERN VOID vrt_cpyfm( WORD wr_mode, WORD *pxyarray, 
-                       FDB *psrcMFDB, FDB *pdesMFDB, WORD fgcolor, WORD bgcolor );
-EXTERN VOID vrn_trnfm( FDB *psrcMFDB, FDB *pdesMFDB );
-EXTERN VOID vsl_width( WORD width );
+EXTERN ULONG gsx_mcalc();
+EXTERN VOID gsx_malloc();
+EXTERN VOID gsx_mfree();
+EXTERN VOID gsx_mret();
+EXTERN VOID gsx_ncode();
+EXTERN VOID gsx_1code();
+EXTERN VOID gsx_init();
+EXTERN VOID gsx_exec();
+EXTERN VOID gsx_graphic();
+EXTERN VOID gsx_wsopen();
+EXTERN VOID gsx_wsclose();
+EXTERN VOID ratinit();
+EXTERN VOID ratexit();
+EXTERN VOID bb_set();
+EXTERN VOID bb_save();
+EXTERN VOID bb_restore();
+EXTERN VOID gsx_setmb();
+EXTERN VOID gsx_resetmb();
+EXTERN WORD gsx_tick();
+EXTERN VOID gsx_mfset();
+EXTERN VOID gsx_mxmy();
+EXTERN WORD gsx_button();
+EXTERN WORD gsx_kstate();
+EXTERN VOID gsx_moff();
+EXTERN VOID gsx_mon();
+EXTERN WORD gsx_char();
+EXTERN ULONG gsx_gbufflen();
+EXTERN VOID v_opnwk();
+EXTERN VOID v_pline();
+EXTERN VOID vst_clip();
+EXTERN VOID vst_height();
+EXTERN VOID vr_recfl();
+EXTERN VOID vro_cpyfm();
+EXTERN VOID vrt_cpyfm();
+EXTERN VOID vrn_trnfm();
+EXTERN VOID vsl_width();
 
 #define vsf_interior( x )	gsx_1code(S_FILL_STYLE, x)
 #define vsl_type( x )		gsx_1code(S_LINE_TYPE, x)
@@ -607,35 +562,35 @@ EXTERN VOID vsl_width( WORD width );
 
 
 /* GEMCICON.C */
-VOID	render_bmp(FDB FAR* fdb, WORD x, WORD y);
-VOID	render_ico(FDB FAR *mask, FDB FAR *data, WORD x, WORD y, WORD selected);
+VOID	render_bmp();
+VOID	render_ico();
 
 /* GEMPROP.C */
-WORD prop_get(LPBYTE program, LPBYTE section, LPBYTE buf, WORD buflen, WORD options);
-WORD prop_put(LPBYTE program, LPBYTE section, LPBYTE buf, WORD options);
-WORD prop_gui_set(WORD property, WORD value);
-WORD prop_gui_get(WORD property);
+WORD prop_get();
+WORD prop_put();
+WORD prop_gui_set();
+WORD prop_gui_get();
 
 
 #if DEBUG
 
-	EXTERN VOID TRACE(BYTE *S);	/* Output $-terminated string */
-	EXTERN VOID ophex(WORD N);	/* Output hex integer */
-	EXTERN BYTE TRCHAR(BYTE B);	/* Output character */
-	EXTERN BYTE TRKEY(VOID);	/* Get keypress */
-	EXTERN VOID border(BYTE B);	/* Set border */
+	EXTERN VOID TRACE();	/* Output $-terminated string */
+	EXTERN VOID ophex();	/* Output hex integer */
+	EXTERN BYTE TRCHAR();	/* Output character */
+	EXTERN BYTE TRKEY();	/* Get keypress */
+	EXTERN VOID border();	/* Set border */
 
 #endif /* DEBUG */
 
 #if EMSDESK
 
 /* GEMEMSIF.AS */
-VOID	EMS_Free(WORD handle);
-BYTE	EMS_Map(WORD handle, BYTE ppage, WORD lpage);
-WORD	EMS_Alloc(WORD num_pages);
-BYTE	EMS_Init(BYTE *emm_vers, WORD *pf_addr, WORD *ppgs, WORD *lpgs);
-WORD	EMS_Check(VOID);
-WORD	EMS_Avail(VOID);
+VOID	EMS_Free();
+BYTE	EMS_Map();
+WORD	EMS_Alloc();
+BYTE	EMS_Init();
+WORD	EMS_Check();
+WORD	EMS_Avail();
 
 /* "Special" ob_spec which puts the desktop image in EMS
  *

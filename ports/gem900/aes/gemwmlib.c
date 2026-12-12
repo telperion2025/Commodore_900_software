@@ -76,7 +76,7 @@ GLOBAL PD	*gl_lastnpd;
 GLOBAL WORD	proc_msg[8];
 #endif
 
-WORD w_union(REG ORECT *po, REG GRECT *pt);
+WORD w_union();
 
 
 GLOBAL WORD	gl_watype[NUM_ELEM] =
@@ -244,8 +244,7 @@ GLOBAL TEDINFO	gl_asamp =
 };
 
 
-VOID wm_calc(WORD wtype, REG UWORD kind, WORD x, WORD y, WORD w, WORD h, 
-			 WORD *px, WORD *py, WORD *pw, WORD *ph);
+VOID wm_calc();
 
 /* ---------- added for metaware compiler ---------- */
 GLOBAL VOID	wm_update();
@@ -409,8 +408,18 @@ w_adjust(parent, obj, x, y, w, h)
 
 
 
-VOID w_hvassign3d(WORD isvert, REG WORD parent, WORD obj, WORD vx, WORD vy, 
-                  WORD hx, WORD hy, WORD w, WORD h, WORD xa, WORD ya)
+VOID w_hvassign3d(isvert, parent, obj, vx, vy, hx, hy, w, h, xa, ya)
+WORD isvert;
+REG WORD parent;
+WORD obj;
+WORD vx;
+WORD vy;
+WORD hx;
+WORD hy;
+WORD w;
+WORD h;
+WORD xa;
+WORD ya;
 {
 	if ( isvert ) w_adjust(parent, obj, vx, vy, gl_wbox + xa, h);
 	else 	  	  w_adjust(parent, obj, hx, hy, w, gl_hbox + ya);
@@ -747,7 +756,8 @@ w_setactive()
 	  ct_chgown(ppd, &d);
 }
 
-WORD w_bldactive(REG WORD w_handle)
+WORD w_bldactive(w_handle)
+REG WORD w_handle;
 {
 	WORD		istop, issub;
 	REG WORD	kind;
@@ -1150,7 +1160,8 @@ w_update(bottom, pt, top, moved, usetrue)
 }
 
 #if SINGLAPP
-VOID w_setmen(WORD pid)
+VOID w_setmen(pid)
+WORD pid;
 {
 	WORD		npid;
 
@@ -1180,7 +1191,8 @@ VOID w_menufix()
 #endif
 
 #if MULTIAPP
-VOID w_setmen(WORD pid)
+VOID w_setmen(pid)
+WORD pid;
 {
 	GRECT		c;
 	WORD		npid;
@@ -1225,7 +1237,8 @@ w_newmenu(owner)
 /*
 *	Routine to draw menu of top most window as the current menu bar.
 */
-VOID w_menufix(PD *rlr)
+VOID w_menufix(rlr)
+PD *rlr;
 {
 	WORD		pid;
 
@@ -1371,7 +1384,9 @@ w_windfix(npd)
 *	the rectangle that needs to be cleaned up.
 */
 
-WORD draw_change(REG WORD w_handle, REG GRECT *pt)
+WORD draw_change(w_handle, pt)
+REG WORD w_handle;
+REG GRECT *pt;
 {
 	GRECT		c, pprev;
 	REG GRECT	*pw;
@@ -2181,8 +2196,17 @@ wm_update(beg_update)
 *	including the Border Area and the Kind of window desired, calculate
 *	the result size of the window Work Area.
 */
-VOID wm_calc(WORD wtype, REG UWORD kind, WORD x, WORD y, WORD w, WORD h, 
-			 WORD *px, WORD *py, WORD *pw, WORD *ph)
+VOID wm_calc(wtype, kind, x, y, w, h, px, py, pw, ph)
+WORD wtype;
+REG UWORD kind;
+WORD x;
+WORD y;
+WORD w;
+WORD h;
+WORD *px;
+WORD *py;
+WORD *pw;
+WORD *ph;
 {
 	REG WORD	tb, bb, lb, rb;
 
@@ -2218,7 +2242,8 @@ VOID wm_calc(WORD wtype, REG UWORD kind, WORD x, WORD y, WORD w, WORD h,
 *	This routine changes the background image as requested.  
 *	If bmp is null, then we revert to a simple colored background.
 */
-WORD change_desktop( FDB FAR * bmp )
+WORD change_desktop(bmp)
+FDB FAR * bmp;
 {
 	LPTREE	tree;
 	GRECT	t;

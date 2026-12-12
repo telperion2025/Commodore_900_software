@@ -65,10 +65,10 @@ EXTERN WORD	gl_hchar;
 
 EXTERN THEGLO		D;
 
-WORD fix_ptr(WORD type, WORD index);
-VOID fix_nptrs(WORD count, WORD type);
+WORD fix_ptr();
+VOID fix_nptrs();
 
-LPVOID get_addr(UWORD rstype, UWORD rsindex);
+LPVOID get_addr();
 
 
 /*******  LOCALS  **********************/

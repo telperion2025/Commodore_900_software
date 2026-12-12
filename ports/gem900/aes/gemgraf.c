@@ -257,7 +257,9 @@ gsx_chkclip(pt)
 
 
 	VOID
-gsx_xline( WORD ptscount, WORD *ppoints )
+gsx_xline(ptscount, ppoints)
+WORD ptscount;
+WORD *ppoints;
 {
 	static	UWORD	hztltbl[2] = { 0x5555, 0xaaaa };
 	static  UWORD	verttbl[4] = { 0x5555, 0xaaaa, 0xaaaa, 0x5555 };
@@ -462,7 +464,8 @@ gsx_xcbox(pt)
 *	Routine to set the writing mode.
 */
 MLOCAL	VOID
-gsx_mode(UWORD mode)
+gsx_mode(mode)
+UWORD mode;
 {
 	WORD		tmp;
 
@@ -1177,7 +1180,9 @@ gr_clricon(state, pmask, pdata, ptext, ch, chx, chy, pi, pt)
 *	the image is to be centered or tiled.
 */
 	VOID
-gr_dtmfdb(FDB far *spec, GRECT *t)
+gr_dtmfdb(spec, t)
+FDB far *spec;
+GRECT *t;
 {
 	GRECT	g;
 	
@@ -1229,7 +1234,9 @@ gr_dtmfdb(FDB far *spec, GRECT *t)
 /*
 *	Routine to draw a (single thickness) border with a 3d edge effect
 */
-MLOCAL	VOID gsx_3xpts( GRECT *pt, WORD reverse)
+MLOCAL	VOID gsx_3xpts(pt, reverse)
+GRECT *pt;
+WORD reverse;
 {
 	ptsin[0] = pt->g_x + pt->g_w -1;
 	ptsin[1] = pt->g_y;
@@ -1255,7 +1262,8 @@ MLOCAL	VOID gsx_3xpts( GRECT *pt, WORD reverse)
 *	Routine to draw pseudo-rounded small box
 */
 MLOCAL	VOID
-gsx_psbox(GRECT *pt)
+gsx_psbox(pt)
+GRECT *pt;
 {
 	ptsin[0] = pt->g_x + 1;
 	ptsin[1] = pt->g_y;
@@ -1284,7 +1292,11 @@ gsx_psbox(GRECT *pt)
 *	of a certain thickness.
 *	Note: this adds +1 to thickness of 3D objects.
 */
-VOID gr_3dbox( GRECT *tt, WORD th, WORD do_border, WORD reverse)
+VOID gr_3dbox(tt, th, do_border, reverse)
+GRECT *tt;
+WORD th;
+WORD do_border;
+WORD reverse;
 {
 	GRECT	nn;
 	WORD	ii;
@@ -1349,7 +1361,10 @@ VOID gr_3dbox( GRECT *tt, WORD th, WORD do_border, WORD reverse)
 /*
 *	Routine to draw a selected 3D box border
 */
-VOID gr_3dpress( GRECT *tt, WORD th, WORD do_border )
+VOID gr_3dpress(tt, th, do_border)
+GRECT *tt;
+WORD th;
+WORD do_border;
 {	
 	GRECT	nn;
 
@@ -1405,7 +1420,10 @@ VOID gr_3dpress( GRECT *tt, WORD th, WORD do_border )
 
 
 	VOID
-inner_dots( GRECT * pt, WORD clrlite, WORD clrdark )
+inner_dots(pt, clrlite, clrdark)
+GRECT * pt;
+WORD clrlite;
+WORD clrdark;
 {
 	if (!gl_opts.rounded) return;
 

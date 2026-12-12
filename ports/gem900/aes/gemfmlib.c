@@ -107,7 +107,11 @@ fm_own(beg_ownit)
 *	is marked as a default return field.
 */
 MLOCAL	WORD
-find_obj(REG LPTREE tree, WORD start_obj, WORD which, WORD flag)
+find_obj(tree, start_obj, which, flag)
+REG LPTREE tree;
+WORD start_obj;
+WORD which;
+WORD flag;
 {
 	REG WORD	obj, state, inc;
 	WORD		theflag;
@@ -145,7 +149,9 @@ find_obj(REG LPTREE tree, WORD start_obj, WORD which, WORD flag)
 }
 
       	WORD
-fm_inifld(LPTREE tree, WORD start_fld)
+fm_inifld(tree, start_fld)
+LPTREE tree;
+WORD start_fld;
 {
 						/* position cursor on	*/
 						/*   the starting field	*/
@@ -291,7 +297,10 @@ fm_button(tree, new_obj, clks, pnew_obj)
 
 
 MLOCAL	VOID
-field_cursor(LPTREE tree, WORD obj, WORD on_flag)
+field_cursor(tree, obj, on_flag)
+LPTREE tree;
+WORD obj;
+WORD on_flag;
 {
 UWORD		state;
 UWORD		flags;

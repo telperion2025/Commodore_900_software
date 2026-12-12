@@ -343,7 +343,9 @@ dos_free(maddr)
 
 
 	WORD
-dos_rename(LPBYTE poname, LPBYTE pnname)
+dos_rename(poname, pnname)
+LPBYTE poname;
+LPBYTE pnname;
 {
 	DOS_DI = FP_OFF(pnname);
 	DOS_ES = FP_SEG(pnname);
@@ -352,7 +354,7 @@ dos_rename(LPBYTE poname, LPBYTE pnname)
 }
 
 
-WORD dos_getticks(VOID)	/* Get seconds & centiseconds from clock */
+WORD dos_getticks()	/* Get seconds & centiseconds from clock */
 {
 	dos_func(0x2C00, 0);
 	return (DOS_DX);

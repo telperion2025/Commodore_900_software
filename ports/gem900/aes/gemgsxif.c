@@ -53,7 +53,7 @@ EXTERN WORD	far_mcha();
 /* ------------ added for metaware compiler ---------- */
 EXTERN VOID     gsx_fix();			/* in GRAF.C		*/
 EXTERN VOID     gsx_start();
-GLOBAL VOID     gsx_setmb(MBFUNC f1, MBFUNC f2, LPVOID *);
+GLOBAL VOID     gsx_setmb();
 			/* in GSXIF.C		*/
 GLOBAL VOID     gsx_resetmb();
 GLOBAL VOID     gsx_wsopen();

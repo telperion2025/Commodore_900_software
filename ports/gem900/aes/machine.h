@@ -84,7 +84,7 @@
 /*
 #define HW(x) ((LONG)((UWORD)(x)) << 16)
 */
-EXTERN LONG	HW(UWORD x);
+EXTERN LONG	HW();
 						/* return low word of	*/
 						/*   a long value	*/
 #define LLOWD(x) ((UWORD)(x))

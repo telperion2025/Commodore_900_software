@@ -48,7 +48,7 @@
 
 						/* in DOSIF.A86		*/
 						/* in GEMCTRL.C		*/
-EXTERN VOID	ctlmgr(VOID);
+EXTERN VOID	ctlmgr();
 
 EXTERN TEDINFO	gl_aname;
 EXTERN TEDINFO	gl_ainfo;
@@ -310,7 +310,7 @@ size_theglo()
  *       change size in a sensible manner.
  * 
  */
-MLOCAL VOID ini_timer(void)
+MLOCAL VOID ini_timer()
 {
 	BYTE centis = dos_getticks() & 0xFF;
 	BYTE nc;
@@ -382,7 +382,7 @@ ev_init(evblist, cnt)
 	PD
 *iprocess(pname, routine)
 	BYTE		*pname;
-	VOID		(*routine)(VOID);
+	VOID		(*routine)();
 {
 	REG LPBYTE	ldaddr;
 
@@ -422,7 +422,9 @@ fs_start()
 *	decremented by the size of the accessory image.  If the
 *	accessory is too big to fit it will be not be loaded.
 */
-VOID sndcli(REG BYTE *pfilespec, UWORD *paccroom /* in paragraphs */)
+VOID sndcli(pfilespec, paccroom)
+REG BYTE *pfilespec;
+UWORD *paccroom;
 {
 	REG WORD	handle;
 	WORD		err_ret;
@@ -484,7 +486,8 @@ ldaccs()
 }
 #endif
 
-VOID trans_tree(LPTREE tr)
+VOID trans_tree(tr)
+LPTREE tr;
 {
 	WORD obj = 0;
 	LPICON ib;
@@ -966,7 +969,8 @@ sh_desk(obj, plong)
 /*
 *	Convert a single hex ASCII digit to a number
 */
-WORD hex_dig(BYTE achar)
+WORD hex_dig(achar)
+BYTE achar;
 {
 	if ( (achar >= '0') && (achar <= '9') )
 	  return(achar - '0');	
@@ -984,7 +988,9 @@ WORD hex_dig(BYTE achar)
 *	Scan off and convert the next two hex digits and return with
 *	pcurr pointing one space past the end of the four hex digits
 */
-VOID scan_2(LPBYTE pcurr, UWORD *pwd)
+VOID scan_2(pcurr, pwd)
+LPBYTE pcurr;
+UWORD *pwd;
 {
 	UWORD		temp;
 	
@@ -1001,7 +1007,9 @@ VOID scan_2(LPBYTE pcurr, UWORD *pwd)
  * As scan_2(), for a Hex word not a Hex byte
  *
  */
-VOID scan_4(LPBYTE pcurr, UWORD *pwd)
+VOID scan_4(pcurr, pwd)
+LPBYTE pcurr;
+UWORD *pwd;
 {
 	UWORD temp;
 	
@@ -1012,7 +1020,9 @@ VOID scan_4(LPBYTE pcurr, UWORD *pwd)
 }
 
 
-VOID set_ccat(WORD colour, BYTE *pbuf)
+VOID set_ccat(colour, pbuf)
+WORD colour;
+BYTE *pbuf;
 {
 	UWORD fgclr, bkclr, style, index;
 	

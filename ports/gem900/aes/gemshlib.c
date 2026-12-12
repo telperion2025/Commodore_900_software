@@ -622,7 +622,9 @@ sh_fixtail(iscpm)
 */
 
         VOID
-sh_rdef(LPBYTE lpcmd, LPBYTE lpdir)
+sh_rdef(lpcmd, lpdir)
+LPBYTE lpcmd;
+LPBYTE lpdir;
 {
 	SHELL		*psh;
 
@@ -638,7 +640,9 @@ sh_rdef(LPBYTE lpcmd, LPBYTE lpdir)
 */
 
         VOID
-sh_wdef(LPBYTE lpcmd, LPBYTE lpdir)
+sh_wdef(lpcmd, lpdir)
+LPBYTE lpcmd;
+LPBYTE lpdir;
 {
 	SHELL		*psh;
 
@@ -1042,7 +1046,8 @@ sh_ldacc()
 
 #if XSHELL
 
-WORD xs_getshell(LPBYTE buf)
+WORD xs_getshell(buf)
+LPBYTE buf;
 {
 	if (shname_buf[0]) 
 	{
@@ -1054,7 +1059,8 @@ WORD xs_getshell(LPBYTE buf)
 }
 
 
-WORD xs_setshell(LPBYTE buf)
+WORD xs_setshell(buf)
+LPBYTE buf;
 {
 	if (LSTRLEN(buf) > 15) return 1;
 	LSTCPY(ADDR(shname_buf), buf);

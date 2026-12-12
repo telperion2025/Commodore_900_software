@@ -26,16 +26,16 @@ MLOCAL FILEBUF fin, fout;
 MLOCAL LPBYTE buf, buf2;
 MLOCAL WORD len;
 
-MLOCAL WORD fbopen(LPBYTE filename, FILEBUF *fb, WORD mode);
-MLOCAL WORD fbclose(FILEBUF *fb);
-MLOCAL WORD fbgetc(FILEBUF *fb);
-MLOCAL WORD fbnextc(FILEBUF *fb);
-MLOCAL WORD fbputc(FILEBUF *fb, BYTE ch);
-MLOCAL WORD fbgets(FILEBUF *fb, LPBYTE buf, WORD max);
-MLOCAL WORD fbputs(FILEBUF *fb, LPBYTE buf);
+MLOCAL WORD fbopen();
+MLOCAL WORD fbclose();
+MLOCAL WORD fbgetc();
+MLOCAL WORD fbnextc();
+MLOCAL WORD fbputc();
+MLOCAL WORD fbgets();
+MLOCAL WORD fbputs();
 
-MLOCAL WORD prop_alloc(LPBYTE program, LPBYTE section);
-MLOCAL WORD prop_open(FILEBUF *fb, WORD mode);
+MLOCAL WORD prop_alloc();
+MLOCAL WORD prop_open();
 MLOCAL WORD prop_ren();
 
 /* Routines to "get" and "put" settings. The settings are currently 
@@ -44,7 +44,12 @@ MLOCAL WORD prop_ren();
  */
 
 
-WORD prop_get(LPBYTE program, LPBYTE section, LPBYTE buffer, WORD buflen, WORD options)
+WORD prop_get(program, section, buffer, buflen, options)
+LPBYTE program;
+LPBYTE section;
+LPBYTE buffer;
+WORD buflen;
+WORD options;
 /* program: Application section name - eg "GEM.AES" or "DOODLE" 
  * section: Subsection name          - eg "Colour.Desktop"
  * buf:     Address to store retrieved value, if any
@@ -128,7 +133,11 @@ WORD prop_get(LPBYTE program, LPBYTE section, LPBYTE buffer, WORD buflen, WORD o
 
 /* Delete / put a property. "buffer" is NULL to delete, else new value */
 
-WORD prop_put(LPBYTE program, LPBYTE section, LPBYTE buffer, WORD options)
+WORD prop_put(program, section, buffer, options)
+LPBYTE program;
+LPBYTE section;
+LPBYTE buffer;
+WORD options;
 {
 	WORD r, rv, p, eq;
 
@@ -215,7 +224,9 @@ WORD prop_put(LPBYTE program, LPBYTE section, LPBYTE buffer, WORD options)
 /************ Ancillary routines, not exposed *****************************/
 
 
-MLOCAL WORD prop_open(FILEBUF *fb, WORD mode)
+MLOCAL WORD prop_open(fb, mode)
+FILEBUF *fb;
+WORD mode;
 {
 	LPBYTE pfile;
 
@@ -242,7 +253,9 @@ MLOCAL WORD prop_ren()
 
 /* Allocate the "program.section" string */
 
-MLOCAL WORD prop_alloc(LPBYTE program, LPBYTE section)
+MLOCAL WORD prop_alloc(program, section)
+LPBYTE program;
+LPBYTE section;
 {
 	WORD l1, l2;
 
@@ -273,7 +286,10 @@ MLOCAL WORD prop_alloc(LPBYTE program, LPBYTE section)
  *
  */
 
-MLOCAL WORD fbopen(LPBYTE pfile, FILEBUF *fb, WORD mode)
+MLOCAL WORD fbopen(pfile, fb, mode)
+LPBYTE pfile;
+FILEBUF *fb;
+WORD mode;
 {
 	fb->mode  = mode;
 	fb->nextc = 0;
@@ -297,7 +313,8 @@ MLOCAL WORD fbopen(LPBYTE pfile, FILEBUF *fb, WORD mode)
  *  Close a buffered file
  */
 
-MLOCAL WORD fbclose(FILEBUF *fb)
+MLOCAL WORD fbclose(fb)
+FILEBUF *fb;
 {
 	if (fb->mode && fb->pos)
 	{
@@ -317,7 +334,8 @@ MLOCAL WORD fbclose(FILEBUF *fb)
 /* 
  *  Read from a buffered file
  */
-MLOCAL WORD fbgetc(FILEBUF *fb)
+MLOCAL WORD fbgetc(fb)
+FILEBUF *fb;
 {
 	WORD n, count;
 
@@ -346,7 +364,8 @@ MLOCAL WORD fbgetc(FILEBUF *fb)
 
 /* Peek at the next character, but don't advance file pointer */
 
-MLOCAL WORD fbnextc(FILEBUF *fb)
+MLOCAL WORD fbnextc(fb)
+FILEBUF *fb;
 {
 	if (fb->nextc) return fb->nextc;
 
@@ -360,7 +379,9 @@ MLOCAL WORD fbnextc(FILEBUF *fb)
 /* 
  *  Write to a buffered file
  */
-MLOCAL WORD fbputc(FILEBUF *fb, BYTE ch)
+MLOCAL WORD fbputc(fb, ch)
+FILEBUF *fb;
+BYTE ch;
 {
 	fb->buf[fb->pos++] = ch;
 	if (fb->pos < 128) return 0;
@@ -376,7 +397,10 @@ MLOCAL WORD fbputc(FILEBUF *fb, BYTE ch)
 /* Read a newline-terminated string. If newline is encountered, stop
  * so that newline will be the next character read. */
 
-MLOCAL WORD fbgets(FILEBUF *fb, LPBYTE buf, WORD max)
+MLOCAL WORD fbgets(fb, buf, max)
+FILEBUF *fb;
+LPBYTE buf;
+WORD max;
 {
 	WORD ch, pos;
 
@@ -398,7 +422,9 @@ MLOCAL WORD fbgets(FILEBUF *fb, LPBYTE buf, WORD max)
 
 /* Write a 0-terminated string */
 
-MLOCAL WORD fbputs(FILEBUF *fb, LPBYTE buf)
+MLOCAL WORD fbputs(fb, buf)
+FILEBUF *fb;
+LPBYTE buf;
 {
 	WORD pos=0, r;
 
@@ -414,7 +440,9 @@ MLOCAL WORD fbputs(FILEBUF *fb, LPBYTE buf)
 /***********************************************************************/
 /* Routines for setting GUI properties at run time */
 
-WORD prop_gui_set(WORD property, WORD value)
+WORD prop_gui_set(property, value)
+WORD property;
+WORD value;
 {
 	WORD *opts = (WORD *)&gl_opts;
 
@@ -446,7 +474,8 @@ WORD prop_gui_set(WORD property, WORD value)
 
 
 
-WORD prop_gui_get(WORD property)
+WORD prop_gui_get(property)
+WORD property;
 {
 	WORD *opts = (WORD *)&gl_opts;
 	if (property < 0 || property >= gl_opts.opt_count) return 0;

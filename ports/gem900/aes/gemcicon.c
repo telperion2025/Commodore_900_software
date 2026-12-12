@@ -66,7 +66,10 @@ extern	WORD	ptsin[];
 
 
 
-VOID	render_bmp(FDB FAR* fdb, WORD x, WORD y)
+VOID	render_bmp(fdb, x, y)
+FDB FAR* fdb;
+WORD x;
+WORD y;
 {
 	FDB	screen;
 	
@@ -112,7 +115,12 @@ VOID	render_bmp(FDB FAR* fdb, WORD x, WORD y)
 
 
 
-VOID	render_ico(FDB FAR *mask, FDB FAR *data, WORD x, WORD y, WORD selected)
+VOID	render_ico(mask, data, x, y, selected)
+FDB FAR *mask;
+FDB FAR *data;
+WORD x;
+WORD y;
+WORD selected;
 {
 	FDB	screen;
 	

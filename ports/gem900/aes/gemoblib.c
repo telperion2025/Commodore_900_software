@@ -56,14 +56,18 @@ GLOBAL BITBLK	bi;
 GLOBAL ICONBLK	ib;
 
 
-WORD get_prev(REG LPTREE tree, WORD parent, REG WORD obj);
+WORD get_prev();
 
 
 /*
 *	Routine to take an unformatted raw string and based on a
 *	template string build a formatted string.
 */
-VOID ob_format(WORD just, BYTE *raw_str, BYTE *tmpl_str, BYTE *fmt_str)
+VOID ob_format(just, raw_str, tmpl_str, fmt_str)
+WORD just;
+BYTE *raw_str;
+BYTE *tmpl_str;
+BYTE *fmt_str;
 {
 	REG BYTE	*pfbeg, *ptbeg, *prbeg;
 	BYTE		*pfend, *ptend, *prend;
@@ -1004,8 +1008,13 @@ ob_format(just, raw_str, tmpl_str, fmt_str)
 */
 
 MLOCAL	WORD
-ob_user(TREE tree, WORD obj, GRECT *pt, LONG spec, 
-	WORD curr_state, WORD new_state)
+ob_user(tree, obj, pt, spec, curr_state, new_state)
+TREE tree;
+WORD obj;
+GRECT *pt;
+LONG spec;
+WORD curr_state;
+WORD new_state;
 {
 	PARMBLK		pb;
 
@@ -1030,7 +1039,10 @@ ob_user(TREE tree, WORD obj, GRECT *pt, LONG spec,
 *	return NIL.
 */
 MLOCAL	WORD
-get_prev(REG TREE tree, WORD parent, REG WORD obj)
+get_prev(tree, parent, obj)
+REG TREE tree;
+WORD parent;
+REG WORD obj;
 {
 	REG WORD	nobj, pobj;
 

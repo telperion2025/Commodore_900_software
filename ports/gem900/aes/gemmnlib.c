@@ -95,7 +95,7 @@ GLOBAL UWORD	short_keys[NUM_ALTS]={
 
 GLOBAL BYTE	menu_name[17];
 
-WORD menu_sub(LPTREE *ptree, WORD ititle);
+WORD menu_sub();
 
 
 GLOBAL BYTE	*desk_str[NUM_DESKACC] = 
@@ -174,7 +174,8 @@ mn_getda(ppd)
 }
 
 
-VOID menu_fixup(BYTE *pname)
+VOID menu_fixup(pname)
+BYTE *pname;
 {
 	REG OBJECT	*pob;
 	GRECT		t;
@@ -534,7 +535,9 @@ WORD n;
 /* direction is TRUE for forward, FALSE for back */
 
 MLOCAL	WORD
-menu_item_find( WORD direction, WORD cur_item )
+menu_item_find(direction, cur_item)
+WORD direction;
+WORD cur_item;
 {
 WORD n;
 	if( cur_item==NIL || menu_order[0]==0 ){
@@ -838,7 +841,10 @@ get_item:
 *	global variable gl_mntree which is used in CTLMGR88.C is also
 *	set or reset.
 */
-VOID mn_bar(REG LPTREE tree, WORD showit, WORD pid)
+VOID mn_bar(tree, showit, pid)
+REG LPTREE tree;
+WORD showit;
+WORD pid;
 {
 	PD		*p;
 

@@ -75,7 +75,7 @@ EXTERN WORD	gl_dclick;			/* # of ticks to wait 	*/
 
 EXTERN THEGLO	D;
 
-WORD inorout(REG EVB *e, REG WORD rx, REG WORD ry);
+WORD inorout();
 
 /*
 *	Routine to return TRUE if mouse is in a position that 

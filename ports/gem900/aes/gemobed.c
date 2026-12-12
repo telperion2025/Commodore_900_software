@@ -44,7 +44,7 @@ EXTERN BYTE     toupper();
 EXTERN WORD     strlen();
 EXTERN VOID     ob_actxywh();			/* in OBLIB.C		*/
 EXTERN VOID     ob_draw();
-EXTERN VOID     ob_format(WORD, BYTE *, BYTE *, BYTE *);
+EXTERN VOID     ob_format();
 EXTERN WORD     gr_just();			/* in GRAF.C		*/
 EXTERN VOID     gsx_attr();
 EXTERN VOID     gsx_cline();
@@ -339,8 +339,12 @@ ob_delit(idx)
 /*----------------------------------------------------------------------------
  *
  *--------------------------------------------------------------------------*/
-WORD ob_edit( REG LPTREE tree, REG WORD obj, WORD in_char, 
-						    REG WORD * idx, WORD kind)
+WORD ob_edit(tree, obj, in_char, idx, kind)
+REG LPTREE tree;
+REG WORD obj;
+WORD in_char;
+REG WORD * idx;
+WORD kind;
 {
 	WORD		pos, len;
 	WORD		ii, no_redraw, start, finish, nstart, nfinish;
