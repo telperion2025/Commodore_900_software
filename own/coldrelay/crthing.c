@@ -157,6 +157,7 @@ int s, xa, xb;
 #endif
 
 extern long vsn, vcs;
+long thtx;                      /* thxz's view-space x */
 
 /*
  * The parameter block of sprrun (globals: the C900 version, sprrun_
@@ -227,9 +228,23 @@ int a, b;
 {
 	return (long)a * b;
 }
+/* thing th in view space: z returned, x in thtx (thxz_, four MULTs,
+   on the C900) */
+long
+thxz(th)
+int th;
+{
+	long dx, dy;
+
+	dx = thx[th] - px;
+	dy = thy[th] - py;
+	thtx = (dx * (int)vsn - dy * (int)vcs) >> 14;
+	return (dx * (int)vcs + dy * (int)vsn) >> 14;
+}
 #else
 void sprrun();
 long smul();
+long thxz();
 #endif
 long ldv();
 
@@ -401,12 +416,10 @@ thdraw()
 		/* this sector's things, far to near */
 		nl = 0;
 		for (th = shead[s]; th >= 0; th = thnx[th]) {
-			tz = (smul(thx[th] - px, (int)vcs) +
-			    smul(thy[th] - py, (int)vsn)) >> 14;
+			tz = thxz(th);
 			if (tz <= NEARZ)
 				continue;
-			tx = (smul(thx[th] - px, (int)vsn) -
-			    smul(thy[th] - py, (int)vcs)) >> 14;
+			tx = thtx;
 			/* outside the 90-degree view (foc is hw): no divide */
 			if (tx > tz + kwid[thk[th]] || -tx > tz + kwid[thk[th]])
 				continue;

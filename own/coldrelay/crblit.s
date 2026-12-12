@@ -989,7 +989,15 @@ RI3:
 	ldl	rr10, scr_
 	add	r11, r12
 	ld	r13, vw_
+	sra	r13, $2
+/	four columns a pass (every view width is a multiple of 16)
 RI4:
+	ldm	(rr10), r0, $10
+	add	r11, $80
+	ldm	(rr10), r0, $10
+	add	r11, $80
+	ldm	(rr10), r0, $10
+	add	r11, $80
 	ldm	(rr10), r0, $10
 	add	r11, $80
 	dec	r13, $1

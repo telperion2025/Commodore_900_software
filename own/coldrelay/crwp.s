@@ -50,3 +50,29 @@ WD9:
 	ldm	r6, (rr14), $4
 	inc	r15, $8
 	ret	un
+
+/	thxz(th): thing th in view space (crthing.c, the C reference):
+/	returns z = (dx * cos + dy * sin) >> 14, thtx_ = (dx * sin - dy *
+/	cos) >> 14; dx, dy from the eye, cos/sin the low words of vcs_ and
+/	vsn_ (Q14).
+	.globl	thxz_
+thxz_:
+	ld	r1, rr14(4)
+	add	r1, r1
+	ld	r2, thx_(r1)
+	sub	r2, px_
+	ld	r3, thy_(r1)
+	sub	r3, py_
+	ld	r1, r2
+	mult	rr0, vcs_+2
+	ld	r5, r3
+	mult	rr4, vsn_+2
+	addl	rr0, rr4
+	sral	rr0, $14
+	ld	r5, r2
+	mult	rr4, vsn_+2
+	mult	rr2, vcs_+2
+	subl	rr4, rr2
+	sral	rr4, $14
+	ldl	thtx_, rr4
+	ret	un
