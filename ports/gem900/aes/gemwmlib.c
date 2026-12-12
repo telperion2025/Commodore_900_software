@@ -1608,6 +1608,8 @@ REG GRECT *pt;
 EXTERN VOID	gsx_gclip();
 EXTERN VOID	gsx_attr();
 EXTERN VOID	gr_gtext();
+EXTERN WORD	c9_trn;
+EXTERN WORD	c9_tr[64][7];
 MLOCAL BYTE	c9_hd[] = "0123456789ABCDEF";
 MLOCAL BYTE	c9_dl[100];
 MLOCAL WORD	c9_dn;
@@ -1660,15 +1662,41 @@ c9_dob(i)
 c9_wdbg(wh, row, a, b, c, d)
 	WORD		wh, row, a, b, c, d;
 {
-	GRECT		oc, t;
+	GRECT		oc, t, r;
+	WORD		i, j, n;
 
+	n = 0;
 	gsx_gclip(&oc);
 	gsx_sclip(&gl_rscreen);
 	gsx_moff();
 	c9_dn = 0;
 	if (row == 0)		/* draw the frame again, over whatever came since */
+	{
+	  c9_trn = 0;
 	  w_cpwalk(wh, 0, MAX_DEPTH, TRUE);
+	  n = c9_trn;
+	  c9_trn = -1;
+	}
 	gsx_sclip(&gl_rscreen);
+	/* the VDI calls of that redraw, five to a row, from the top */
+	for (i = 0; i < n; i++)
+	{
+	  for (j = 0; j < 7; j++)
+	    c9_dh((LONG)c9_tr[i][j], 4);
+	  c9_dl[c9_dn++] = '|';
+	  c9_dl[c9_dn++] = ' ';
+	  if (i % 3 == 2 || i == n - 1)
+	  {
+	    c9_dl[c9_dn] = 0;
+	    r.g_x = 0;
+	    r.g_y = 20 + 17 * (i / 3);
+	    r.g_w = gl_rscreen.g_w;
+	    r.g_h = 16;
+	    gsx_attr(TRUE, MD_REPLACE, BLACK);
+	    gr_gtext(TE_LEFT, IBM, ADDR(&c9_dl[0]), &r);
+	    c9_dn = 0;
+	  }
+	}
 	w_bldactive(wh);
 	c9_dh((LONG)wh, 2);
 	c9_dh((LONG)D.w_win[wh].w_kind, 4);
