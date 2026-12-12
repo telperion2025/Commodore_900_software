@@ -9,6 +9,7 @@
  *   coldrelay r N      the same, render only
  *   coldrelay w N      the same, blit only (dither and write)
  *   coldrelay d N      dither only;  coldrelay k N  write only
+ *   coldrelay z N      the frame marks alone (the kernel's share)
  *   a third argument picks the view size, 0 (512x320) to 4 (256x160)
  * The benchmark marks its start, every frame and its end with close()
  * calls on unopened descriptors 90, 91 and 92 (see plsync), which the
@@ -166,11 +167,11 @@ char *argv[];
 		plmark("@go@");
 		plsync(0);
 		for (i = 0; i < n; i++) {
-			if (mode != 'w') {
+			if (mode != 'w' && mode != 'z') {
 				pa = (pa + ANG / n) & AMASK;
 				render();
 			}
-			if (mode != 'r')
+			if (mode != 'r' && mode != 'z')
 				plblit();
 			plsync(1);
 		}

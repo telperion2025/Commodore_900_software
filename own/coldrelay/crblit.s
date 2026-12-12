@@ -684,34 +684,56 @@ LD2:
 	ret	un
 
 /	rinit(): every column's window open, rows 0..vh-1, and every
-/	column starts as the flats template pfcol_ (vh bytes, one block
-/	move of vh / 2 words a column).
-/	  r9 columns left, r8 column * 2, rr6 column base, r0 vh - 1,
-/	  r10 vh / 2
+/	column starts as the flats template pfcol_ (vh bytes). The copy
+/	goes ten words at a time through r0-r9 with LDM (3 cycles a word,
+/	where LDIR takes 9): each 20-byte slice of the template is loaded
+/	once and stored down every column. vh is a multiple of 10 but not
+/	always of 20, so the last slice starts at vh - 20 and may overlap.
+/	  r12 slice offset, r13 columns left, rr10 store address
 	.globl	rinit_
 rinit_:
-	dec	r15, $10
-	ldm	(rr14), r6, $5
-	ld	r9, vw_
-	clr	r8
-	ldl	rr6, scr_
-	ld	r0, vh_
-	ld	r10, r0
-	sra	r10, $1
-	dec	r0, $1
+	dec	r15, $16
+	ldm	(rr14), r6, $8
+	ld	r0, vw_
+	ldl	rr2, $ytop_
+	ldl	rr4, $ybot_
+	ld	r1, vh_
+	dec	r1, $1
 RI1:
-	clr	ytop_(r8)
-	ld	ybot_(r8), r0
-	ldl	rr2, rr6
-	ldl	rr4, $pfcol_
-	ld	r1, r10
-	ldir	(rr2), (rr4), r1
-	add	r7, $80
-	inc	r8, $2
-	dec	r9, $1
+	clr	(rr2)
+	ld	(rr4), r1
+	inc	r3, $2
+	inc	r5, $2
+	dec	r0, $1
 	jr	ne, RI1
-	ldm	r6, (rr14), $5
-	inc	r15, $10
+	clr	r12
+RI2:
+	ld	r13, vh_
+	sub	r13, $20
+	cp	r12, r13
+	jr	le, RI3
+	ld	r12, r13
+RI3:
+	ldl	rr10, $pfcol_
+	add	r11, r12
+	ldm	r0, (rr10), $10
+	ldl	rr10, scr_
+	add	r11, r12
+	ld	r13, vw_
+RI4:
+	ldm	(rr10), r0, $10
+	add	r11, $80
+	dec	r13, $1
+	jr	ne, RI4
+	ld	r13, vh_
+	sub	r13, $20
+	cp	r12, r13
+	jr	ge, RI9
+	add	r12, $20
+	jr	un, RI2
+RI9:
+	ldm	r6, (rr14), $8
+	inc	r15, $16
 	ret	un
 
 /	rfin(): columns still open after the walls (a visit cap hit) go
