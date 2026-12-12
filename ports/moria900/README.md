@@ -45,7 +45,7 @@ The loader's handling of relocations was checked offline against the output of C
 | `entry` is a reserved word | `-Dentry=c9entry` |
 | cc2 cannot split a long AND/OR operand reached through a pointer ("address error ... asmgen") | in five files: no `register`, and long flag fields read through `lget()` |
 | `0xC000 >> n` is an arithmetic shift of a negative int | use unsigned variables |
-| the 52 KB `cave` common came out undefined | make `cave` a pointer (as in Umoria's Mac port) to a block allocated at start-up |
+| the 52 KB `cave` common came out undefined, and an int offset past 32767 is sign-extended when added to a pointer | make `cave` an array of row pointers into one block allocated at start-up; `cave[y][x]` reads the same |
 
 ## Files
 

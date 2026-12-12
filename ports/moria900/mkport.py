@@ -93,14 +93,16 @@ PATCHES = [
 ]
 
 def cavefix(name, text):
-    """The 52 KB cave array is a common the C900 tools mishandle: make
-    it a pointer (as Umoria's Mac port does) that io900.c's
-    init_curses() points at a malloc'd block inside one segment."""
-    text = text.replace('extern cave_type cave[66][198];', 'extern cave_type (*cave)[198];')
+    """The 52 KB cave array is a common the C900 tools mishandle, and
+    as a pointer to rows cave[y] would be y * 792 bytes in, past 32767
+    for y > 41: cc sign-extends that int offset. So cave becomes an
+    array of 66 row pointers into one block that io900.c's init_curses()
+    allocates inside one segment; cave[y][x] works unchanged."""
+    text = text.replace('extern cave_type cave[66][198];', 'extern cave_type *cave[66];')
     if name == 'variable.c':
         if 'cave_type cave[66][198];' not in text:
             raise SystemExit('variable.c: cave definition not found')
-        text = text.replace('cave_type cave[66][198];', 'cave_type (*cave)[198];')
+        text = text.replace('cave_type cave[66][198];', 'cave_type *cave[66];')
     return text.replace('sizeof (cave)', '((unsigned)(66 * 198 * sizeof(cave_type)))')
 
 def lgetfix(text):

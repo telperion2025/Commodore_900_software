@@ -289,17 +289,23 @@ unsigned n;
 void init_curses()
 {
 	int r, c;
+	cave_type *row;
 
 	for (r = 0; r < SROWS; r++)
 		for (c = 0; c < SCOLS; c++) {
 			scr[r][c] = savscr[r][c] = ' ';
 			tl[r][c] = savtl[r][c] = -1;
 		}
-	cave = (cave_type (*)[MAX_WIDTH])bigalloc(
+	/* cave[] holds row pointers (see mkport.py's cavefix) */
+	row = (cave_type *)bigalloc(
 	    (unsigned)(MAX_HEIGHT * MAX_WIDTH * sizeof(cave_type)));
-	if (cave == NULL) {
+	if (row == NULL) {
 		printf("moria: no memory for the cave\n");
 		exit(1);
+	}
+	for (r = 0; r < MAX_HEIGHT; r++) {
+		cave[r] = row;
+		row += MAX_WIDTH;
 	}
 	if (gx_open(TILEFILE, FONTFILE) < 0) {
 		printf("moria: cannot open the hi-res screen or %s\n", TILEFILE);
