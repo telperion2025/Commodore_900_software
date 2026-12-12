@@ -22,6 +22,6 @@ typedef FAR LONG   *LPLONG;
 typedef FAR UWORD  *LPUWORD;
 typedef FAR ULONG  *LPULONG;
 #else
-#error This requires Pacific C!
+/* [C900] Coherent cpp has no #error: This requires Pacific C! */
 #endif
 

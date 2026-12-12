@@ -18,7 +18,7 @@
 
 #ifndef __PACIFIC__
 #ifndef C900CC
-#error This file is set up for the Pacific C compiler (or C900CC: Coherent cc)
+/* [C900] Coherent cpp has no #error: This file is set up for the Pacific C compiler (or C900CC: Coherent cc) */
 #endif
 #endif
 

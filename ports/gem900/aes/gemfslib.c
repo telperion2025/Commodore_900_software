@@ -325,9 +325,7 @@ WORD count;
 #if DEBUG
 	  if (tree == (LPTREE)0)
 	  {
-#asm
-		  int	#3
-#endasm
+/* [C900] Pacific C inline 8086 assembly removed (debug only) */
 	  }
 
 #endif

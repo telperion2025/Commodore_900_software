@@ -9,7 +9,7 @@
 */
 
 #ifndef __AES_H_INCLUDED__
-#error Must include aes.h before aesproto.h
+/* [C900] Coherent cpp has no #error: Must include aes.h before aesproto.h */
 #endif
 
 #ifndef __AESPROTO_H_INCLUDED__
