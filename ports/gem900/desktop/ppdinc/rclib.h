@@ -11,10 +11,10 @@
 #ifndef __RCLIB__
 #define __RCLIB__
 
-WORD  rc_equal             _((GRECT FAR *p1, GRECT FAR *p2));
-VOID  rc_copy              _((GRECT FAR *psbox, GRECT FAR *pdbox));
-WORD  rc_intersect         _((GRECT FAR *p1, GRECT FAR *p2));
-WORD  rc_inside            _((WORD x, WORD y, GRECT FAR *pt));
-VOID  rc_grect_to_array    _((GRECT FAR *area, WORD FAR *array));
+WORD  rc_equal             _();
+VOID  rc_copy              _();
+WORD  rc_intersect         _();
+WORD  rc_inside            _();
+VOID  rc_grect_to_array    _();
 
 #endif /* __RCLIB__ */

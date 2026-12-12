@@ -21,7 +21,8 @@ VOID		ob_relxywh();
 */
 
 
-WORD is_installed(ANODE *pa)
+WORD is_installed(pa)
+ANODE *pa;
 {
 	return ( !((*pa->a_pappl == '*') || (*pa->a_pappl == '?') ||
 		   (*pa->a_pappl == 0)  ) );
@@ -56,7 +57,11 @@ lastdisk()
 /* DESKTOP v1.2: uncommented */
 /* JCE 14-8-2005: Try to reduce the likelihood of one icon appearing 
  * atop another */
-VOID ins_posdisk(WORD dx, WORD dy, WORD *pdx, WORD *pdy)
+VOID ins_posdisk(dx, dy, pdx, pdy)
+WORD dx;
+WORD dy;
+WORD *pdx;
+WORD *pdy;
 {
 	WORD		tx, ty, na, n, nx, ny;
 	WORD		xdiff, ydiff, xdir, ydir;
@@ -149,7 +154,8 @@ VOID ins_posdisk(WORD dx, WORD dy, WORD *pdx, WORD *pdy)
 *	Routine to find out if there is another icon with this letter already
 *	on the desktop.
 */
-ANODE *get_disk(WORD letter)
+ANODE *get_disk(letter)
+WORD letter;
 {
 	ANODE		*pa;
 
@@ -168,7 +174,8 @@ ANODE *get_disk(WORD letter)
 /* Modified 19990721 by BALJ for CD-ROM/Network icon support.           */
 /* Also added 'Unknown' button - displays 5.25" icon, for removables?   */
 /************************************************************************/
-WORD ins_disk(ANODE *pa)
+WORD ins_disk(pa)
+ANODE *pa;
 {			       
 	LPTREE		tree;
 	WORD		change, icon, flop, hard, cd, net, other;
@@ -284,8 +291,12 @@ WORD ins_disk(ANODE *pa)
 	return(change);
 } /* ins_disk */
 
-VOID insa_icon(LPTREE tree, WORD obj, WORD nicon, 
-			   ICONBLK *pic, BYTE *ptext)
+VOID insa_icon(tree, obj, nicon, pic, ptext)
+LPTREE tree;
+WORD obj;
+WORD nicon;
+ICONBLK *pic;
+BYTE *ptext;
 {
 	memcpy(pic, &G.g_iblist[nicon], sizeof(*pic));
 	pic->ib_ptext = ADDR( ptext );
@@ -294,7 +305,10 @@ VOID insa_icon(LPTREE tree, WORD obj, WORD nicon,
 }
 
 
-VOID insa_elev(LPTREE tree, WORD nicon, WORD numics)
+VOID insa_elev(tree, nicon, numics)
+LPTREE tree;
+WORD nicon;
+WORD numics;
 {
 	WORD		y, h, th;
 	LPBYTE		lp;
@@ -318,15 +332,24 @@ VOID insa_elev(LPTREE tree, WORD nicon, WORD numics)
 	insa_icon(tree, APF2NAME, ID_GENERIC+nicon, &gl_dib, &G.g_2text[0]);
 
 	/* [JCE 6-5-2002] Remove superfluous & from array dereferences */
+#ifdef C900CC
+	/* [C900] the names table can be at an odd address (deskapp2.c) */
+	lp = G.a_datastart + gl_iconstart + 2 * nicon;
+	lp = G.a_datastart + (((lp[0] & 0xFF) << 8) | (lp[1] & 0xFF));
+#else
 	lw = (LPWORD)(G.a_datastart + gl_iconstart);
 	lp = G.a_datastart + lw[nicon];
+#endif
 
 	lstlcpy(ADDR(&gl_lngstr[0]), lp, sizeof(gl_lngstr));
 	inf_sset(tree, APFTITLE, &gl_lngstr[0] );
 } /* insa_elev */
 
 
-WORD insa_dial(LPTREE tree, WORD nicon, WORD numics)
+WORD insa_dial(tree, nicon, numics)
+LPTREE tree;
+WORD nicon;
+WORD numics;
 {
 	WORD		firstslot, ystate, i;
 	WORD		touchob, oicon, value;
@@ -427,7 +450,9 @@ dofelev:	wind_update(3);
 	return(nicon);
 }
 
-VOID insa_gtypes(LPTREE tree, BYTE *ptypes)
+VOID insa_gtypes(tree, ptypes)
+LPTREE tree;
+BYTE *ptypes;
 {
 	WORD		i, j;
 	BYTE		*pstr, doctype[4];
@@ -450,7 +475,9 @@ VOID insa_gtypes(LPTREE tree, BYTE *ptypes)
 
 
 
-VOID insa_stypes(LPTREE tree, BYTE *pdata)
+VOID insa_stypes(tree, pdata)
+LPTREE tree;
+BYTE *pdata;
 {
 	WORD		i;
 	BYTE		*pstr, doctype[4];
@@ -493,7 +520,9 @@ ins_latoi(st_ad)
 /************************************************************************/
 /* i n s _ a p p	  						*/
 /************************************************************************/
-WORD ins_app(BYTE *pfname, ANODE *pa)
+WORD ins_app(pfname, pa)
+BYTE *pfname;
+ANODE *pa;
 {			       
 	LPTREE		tree;
 	ANODE		*newpa;
@@ -648,7 +677,10 @@ WORD ins_app(BYTE *pfname, ANODE *pa)
 /*------------------------------*/
 /*	ob_actxywh		*/
 /*------------------------------*/
-VOID ob_actxywh(LPTREE tree, WORD obj, GRECT *p)
+VOID ob_actxywh(tree, obj, p)
+LPTREE tree;
+WORD obj;
+GRECT *p;
 {
 				/* get x,y,w,h for specified object	*/
 	objc_offset(tree, obj, &p->g_x, &p->g_y);
@@ -659,7 +691,10 @@ VOID ob_actxywh(LPTREE tree, WORD obj, GRECT *p)
 /*------------------------------*/
 /*	ob_relxywh		*/
 /*------------------------------*/
-VOID ob_relxywh(LPTREE tree, WORD obj, GRECT *prect)
+VOID ob_relxywh(tree, obj, prect)
+LPTREE tree;
+WORD obj;
+GRECT *prect;
 {
 				/* get x,y,w,h for specified object	*/
 	LWCOPY(ADDR(prect), (LPVOID)&tree[obj].ob_x, sizeof(GRECT) / 2);

@@ -325,7 +325,7 @@ typedef FILLPAT FAR * LPFILL;
  *                  as normal, and then call ppd_userdef(). 
  */
  
-typedef WORD (*USERFUNC)(LPPARM pb);
+typedef WORD (*USERFUNC)();
 
 typedef struct ppd_userblk
 {

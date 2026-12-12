@@ -34,7 +34,9 @@ bit_num(flag)
 	return(i);
 }
 
-VOID rc_constrain(LPGRECT pc, LPGRECT pt)
+VOID rc_constrain(pc, pt)
+LPGRECT pc;
+LPGRECT pt;
 {
 	  if (pt->g_x < pc->g_x)
 	    pt->g_x = pc->g_x;
@@ -160,7 +162,12 @@ unfmt_str(instr, outstr)
 }
 
 
-VOID fs_sset(LPTREE tree, WORD obj, LPBYTE pstr, LPBYTE *ptext, WORD *ptxtlen)
+VOID fs_sset(tree, obj, pstr, ptext, ptxtlen)
+LPTREE tree;
+WORD obj;
+LPBYTE pstr;
+LPBYTE *ptext;
+WORD *ptxtlen;
 {
 	LPTEDI spec;
 /*	char buf[82]; */
@@ -182,7 +189,10 @@ VOID fs_sset(LPTREE tree, WORD obj, LPBYTE pstr, LPBYTE *ptext, WORD *ptxtlen)
 }
 
 
-VOID inf_sset(LPTREE tree, WORD obj, BYTE *pstr)
+VOID inf_sset(tree, obj, pstr)
+LPTREE tree;
+WORD obj;
+BYTE *pstr;
 {
 	LPBYTE		text;
 	WORD		txtlen;
@@ -191,7 +201,11 @@ VOID inf_sset(LPTREE tree, WORD obj, BYTE *pstr)
 }
 
 
-VOID fs_sget(LPTREE tree, WORD obj, LPBYTE pstr, WORD maxlen)
+VOID fs_sget(tree, obj, pstr, maxlen)
+LPTREE tree;
+WORD obj;
+LPBYTE pstr;
+WORD maxlen;
 {
 	LPBYTE		ptext;
 
@@ -200,16 +214,24 @@ VOID fs_sget(LPTREE tree, WORD obj, LPBYTE pstr, WORD maxlen)
 }
 
 
-VOID inf_sget(LPTREE tree, WORD obj, BYTE *pstr, WORD maxlen)
+VOID inf_sget(tree, obj, pstr, maxlen)
+LPTREE tree;
+WORD obj;
+BYTE *pstr;
+WORD maxlen;
 {
 	fs_sget(tree, obj, ADDR(pstr), maxlen);
 }
 
 
 /* v3.2: Allow proper field states, not the rather blunt methods of DR GEM */
-VOID inf_fldset(LPTREE tree, WORD obj, 
-				UWORD testfld, UWORD testbit, 
-				UWORD truestate, UWORD falsestate)
+VOID inf_fldset(tree, obj, testfld, testbit, truestate, falsestate)
+LPTREE tree;
+WORD obj;
+UWORD testfld;
+UWORD testbit;
+UWORD truestate;
+UWORD falsestate;
 {
 	if (testfld & testbit) 
 	{
@@ -224,7 +246,10 @@ VOID inf_fldset(LPTREE tree, WORD obj,
 }
 
 
-WORD inf_gindex(LPTREE tree, WORD baseobj, WORD numobj)
+WORD inf_gindex(tree, baseobj, numobj)
+LPTREE tree;
+WORD baseobj;
+WORD numobj;
 {
 	WORD		retobj;
 
@@ -242,7 +267,10 @@ WORD inf_gindex(LPTREE tree, WORD baseobj, WORD numobj)
 *	nothing was selected.
 */
 
-WORD inf_what(LPTREE tree, WORD ok, WORD cncl)
+WORD inf_what(tree, ok, cncl)
+LPTREE tree;
+WORD ok;
+WORD cncl;
 {
 /* [JCE] Rewritten to avoid "dangerous" assumptions of object order */
 
@@ -262,7 +290,12 @@ WORD inf_what(LPTREE tree, WORD ok, WORD cncl)
 }
 
 
+#ifdef C900CC
+VOID merge_str(pdst, ptmp)	/* [C900] K&R: the rest follow ptmp */
+BYTE *pdst, *ptmp;
+#else
 VOID merge_str(BYTE *pdst, BYTE *ptmp, ...)
+#endif
 {
 	va_list		ap;
 
@@ -272,7 +305,10 @@ VOID merge_str(BYTE *pdst, BYTE *ptmp, ...)
 	
 }
 
-VOID merge_v(BYTE *pdst, BYTE *ptmp, va_list ap)
+VOID merge_v(pdst, ptmp, ap)
+BYTE *pdst;
+BYTE *ptmp;
+va_list ap;
 {
 	WORD		do_value;
 	BYTE		lholder[12];
@@ -331,7 +367,9 @@ VOID merge_v(BYTE *pdst, BYTE *ptmp, va_list ap)
 *		e.g.,	pwld = "*.COM,*.EXE,*.BAT"
 *		 	ptst = "MYFILE.BAT"
 */
-WORD wildcmp(BYTE *pwld, BYTE *ptst)
+WORD wildcmp(pwld, ptst)
+BYTE *pwld;
+BYTE *ptst;
 {
 	BYTE		*pwild;
 	BYTE		*ptest;

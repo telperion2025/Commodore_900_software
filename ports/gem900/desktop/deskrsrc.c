@@ -21,13 +21,13 @@
 
 /* The adaptive resource beautifier (which makes checkboxes look right on
  * all GEM versions) is largely nicked from the FreeGEM RCS */
-typedef WORD (*MAPROUTINE)(LPTREE tr, WORD obj);
+typedef WORD (*MAPROUTINE)();
 
-MLOCAL WORD ini_tree(WORD which);
-MLOCAL VOID map_tree(LPTREE tree, WORD first, WORD last, MAPROUTINE routine);
-MLOCAL WORD menu_cleanup(LPTREE tr, WORD obj);
+MLOCAL WORD ini_tree();
+MLOCAL VOID map_tree();
+MLOCAL WORD menu_cleanup();
 
-VOID rsrc_init(VOID)
+VOID rsrc_init()
 {
 	WORD n;
 	LPTREE tree;
@@ -44,7 +44,8 @@ VOID rsrc_init(VOID)
 }
 
 
-BYTE *ini_str(WORD stnum)
+BYTE *ini_str(stnum)
+WORD stnum;
 {
 	LPBYTE	lstr;
 
@@ -71,7 +72,9 @@ BYTE *ini_str(WORD stnum)
 	
 MLOCAL WORD gem5 = -1;
 	
-WORD make_cbox(LPTREE tr, WORD obj)
+WORD make_cbox(tr, obj)
+LPTREE tr;
+WORD obj;
 {	
 	if ((tr[obj].ob_state & EXT3D) == EXT3D)
 	{
@@ -151,7 +154,8 @@ WORD make_cbox(LPTREE tr, WORD obj)
 
 /* Remove underlines from a string, moving all the other characters up
  * and putting spaces at the end */
-MLOCAL VOID chop_underline(LPBYTE txt)
+MLOCAL VOID chop_underline(txt)
+LPBYTE txt;
 {
 	LPBYTE txt2;
 	while (*txt)
@@ -172,7 +176,9 @@ MLOCAL VOID chop_underline(LPBYTE txt)
 
 
 
-MLOCAL WORD gem3_cleanup(LPTREE tr, WORD obj)
+MLOCAL WORD gem3_cleanup(tr, obj)
+LPTREE tr;
+WORD obj;
 {	
 	if (tr[obj].ob_type == G_BUTTON)
 	{
@@ -190,7 +196,9 @@ MLOCAL WORD gem3_cleanup(LPTREE tr, WORD obj)
 }
 
 
-MLOCAL WORD menu_cleanup(LPTREE tr, WORD obj)
+MLOCAL WORD menu_cleanup(tr, obj)
+LPTREE tr;
+WORD obj;
 {	
 	if (tr[obj].ob_type == G_STRING || tr[obj].ob_type == G_TITLE)
 	{
@@ -202,7 +210,8 @@ MLOCAL WORD menu_cleanup(LPTREE tr, WORD obj)
 	
 
 	
-static WORD ini_tree(WORD which)		/* find tree address */
+static WORD ini_tree(which)
+WORD which;		/* find tree address */
 {
 	WORD w;
 	LPTREE tree;
@@ -242,7 +251,11 @@ static WORD ini_tree(WORD which)		/* find tree address */
 	
 
 	
-static VOID map_tree(LPTREE tree, WORD first, WORD last, MAPROUTINE routine)
+static VOID map_tree(tree, first, last, routine)
+LPTREE tree;
+WORD first;
+WORD last;
+MAPROUTINE routine;
 {
 	REG WORD tmp1;
 	REG WORD this = first;

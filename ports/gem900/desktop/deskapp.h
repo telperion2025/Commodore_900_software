@@ -126,14 +126,14 @@ ACCNODE
 
 typedef struct window_save
 {
-	WORD	x_save;			// 00
-	WORD	y_save;			// 02
-	WORD	w_save;			// 04
-	WORD	h_save;			// 06
-	WORD	hsl_save;		// 08
-	WORD	vsl_save;		// 0A
-	WORD	obid_save;		// 0C
-	BYTE	pth_save[LEN_ZPATH];	// 0E
+	WORD	x_save;			/* 00 */
+	WORD	y_save;			/* 02 */
+	WORD	w_save;			/* 04 */
+	WORD	h_save;			/* 06 */
+	WORD	hsl_save;		/* 08 */
+	WORD	vsl_save;		/* 0A */
+	WORD	obid_save;		/* 0C */
+	BYTE	pth_save[LEN_ZPATH];	/* 0E */
 } WSAVE;
 
 
@@ -143,7 +143,7 @@ typedef struct context_save
 	WORD	vitem_save;
 	WORD	ccopy_save;
 	WORD	cdele_save;
-	WORD	covwr_save;	// Commented out bits not in DESKTOP v1.2 
+	WORD	covwr_save;	/* Commented out bits not in DESKTOP v1.2 */
 	WORD	cdclk_save;
 	WORD	cmclk_save;
 	WORD	ctmfm_save;

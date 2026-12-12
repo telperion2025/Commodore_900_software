@@ -12,14 +12,19 @@
  * This does not work; DESKTOP's sound() binding corresponds to both v_sound()
  * and vs_mute() */
 
-WORD desk_sound( WORD isfreq, WORD frequency, WORD duration )
+WORD desk_sound(isfreq, frequency, duration)
+WORD isfreq;
+WORD frequency;
+WORD duration;
 {
     if (isfreq) return v_sound(gl_handle, frequency, duration);
     else        return vs_mute(gl_handle, frequency);
 }
 
 
-char *scasb(char *s, char b)
+char *scasb(s, b)
+char *s;
+char b;
 {
 	char *t = strchr(s, b);
 
@@ -29,20 +34,37 @@ char *scasb(char *s, char b)
 
 
 
-WORD wmax(WORD a, WORD b)
+WORD wmax(a, b)
+WORD a;
+WORD b;
 {
 	return (a > b) ? a : b;
 }
 
-WORD wmin(WORD a, WORD b)
+WORD wmin(a, b)
+WORD a;
+WORD b;
 {
 	return (a < b) ? a : b;
 }
 
-extern VOID dos_lpvoid(UWORD, LPVOID);
+#ifdef C900CC
+/* [C900] Coherent has no volume labels: C: is GEM's own tree (/gem),
+ * D: the whole Coherent file system (see d9dos.c) */
+VOID dos_label(drive, plabel)
+BYTE drive;
+BYTE *plabel;
+{
+	strcpy(plabel, drive == 4 ? "COHERENT" : "GEM");	/* 1 = A: */
+}
+
+#else
+extern VOID dos_lpvoid();
 
 
-VOID dos_label(BYTE drive, BYTE *plabel)
+VOID dos_label(drive, plabel)
+BYTE drive;
+BYTE *plabel;
 {
 	BYTE		label_buf[128];
 	BYTE		ex_fcb[40];
@@ -65,9 +87,12 @@ VOID dos_label(BYTE drive, BYTE *plabel)
 	  strlcpy(plabel, label_buf + 8, 12);
 	}
 }
+#endif
 
 
-WORD LSTCPY(LPBYTE d, LPBYTE s)
+WORD LSTCPY(d, s)
+LPBYTE d;
+LPBYTE s;
 {
 	while (*s) 
 	{
@@ -78,7 +103,10 @@ WORD LSTCPY(LPBYTE d, LPBYTE s)
 }
 
 
-VOID lstlcpy(LPBYTE d, LPBYTE s, WORD maxlen)
+VOID lstlcpy(d, s, maxlen)
+LPBYTE d;
+LPBYTE s;
+WORD maxlen;
 {
 	while (*s) 
 	{
@@ -91,7 +119,12 @@ VOID lstlcpy(LPBYTE d, LPBYTE s, WORD maxlen)
 
 
 
-VOID r_get(GRECT *pxywh, WORD *px, WORD *py, WORD *pw, WORD *ph)
+VOID r_get(pxywh, px, py, pw, ph)
+GRECT *pxywh;
+WORD *px;
+WORD *py;
+WORD *pw;
+WORD *ph;
 {
 	*px = pxywh->g_x;
 	*py = pxywh->g_y;
@@ -101,7 +134,12 @@ VOID r_get(GRECT *pxywh, WORD *px, WORD *py, WORD *pw, WORD *ph)
 
 
 
-VOID r_set(GRECT *pxywh, WORD x, WORD y, WORD w, WORD h)
+VOID r_set(pxywh, x, y, w, h)
+GRECT *pxywh;
+WORD x;
+WORD y;
+WORD w;
+WORD h;
 {
 	pxywh->g_x = x;
 	pxywh->g_y = y;
@@ -122,7 +160,9 @@ inside(x, y, pt)		/* determine if x,y is in rectangle	*/
 	} /* inside */
 
 
-VOID rc_union(LPGRECT p1, LPGRECT p2)
+VOID rc_union(p1, p2)
+LPGRECT p1;
+LPGRECT p2;
 	{
 	WORD		tx, ty, tw, th;
 
@@ -137,8 +177,17 @@ VOID rc_union(LPGRECT p1, LPGRECT p2)
 	}
 
 
+#ifdef C900CC
+/* [C900] two hard disc drives, C: and D: (see d9dos.c) */
+WORD dos_dtype(drive)
+WORD drive;
+{
+	return (drive == 2 || drive == 3) ? 1 : 0x0F;
+}
+#else
 /* Get drive type. Based on BALJ's Desktop. */
-WORD dos_dtype(WORD drive)
+WORD dos_dtype(drive)
+WORD drive;
 {
 	union REGS rg;
 
@@ -182,6 +231,7 @@ WORD dos_dtype(WORD drive)
 	}
 	return 1;				/* HD */
 }
+#endif
 
 
 #if DEBUG
@@ -208,14 +258,15 @@ WORD dbg(BYTE *str, ...)
 	fclose(fp);
 }
 
-extern WORD getcs(void);
-extern WORD getip(void);
+extern WORD getcs();
+extern WORD getip();
 
 /* Dump system memory to disc, one byte at a time! 
  * Writes 1Mb of data, followed by four bytes far 
  * pointer to this function giving CS and IP.
  */
-VOID crashdump(BYTE bt)
+VOID crashdump(bt)
+BYTE bt;
 {
 	char filename[20];
 	long n;

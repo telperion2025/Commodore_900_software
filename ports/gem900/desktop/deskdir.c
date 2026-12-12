@@ -38,7 +38,8 @@ MLOCAL BYTE	ml_fsrc[13], ml_fdst[13], ml_fstr[13], ml_ftmp[13];
 /*
 *	Routine to DRAW a DIALog box centered on the screen
 */
-VOID draw_dial(LPTREE tree)
+VOID draw_dial(tree)
+LPTREE tree;
 {
 	WORD		xd, yd, wd, hd;
 
@@ -47,7 +48,9 @@ VOID draw_dial(LPTREE tree)
 } /* draw_dial */
 
 
-VOID show_hide(WORD fmd, LPTREE tree)
+VOID show_hide(fmd, tree)
+WORD fmd;
+LPTREE tree;
 {
 	WORD		xd, yd, wd, hd;
 
@@ -79,7 +82,9 @@ do_namecon()
 *	Draw a single field of a dialog box
 */
 
-VOID draw_fld(LPTREE tree, WORD obj)
+VOID draw_fld(tree, obj)
+LPTREE tree;
+WORD obj;
 {
 	GRECT		t;
 
@@ -89,7 +94,8 @@ VOID draw_fld(LPTREE tree, WORD obj)
 } /* draw_fld */
 
 
-BYTE *scan_slsh(BYTE *path)
+BYTE *scan_slsh(path)
+BYTE *path;
 {
 						/* scan to first '*'	*/
 	while (*path != '*')
@@ -105,7 +111,10 @@ BYTE *scan_slsh(BYTE *path)
 *	Add a new directory name to the end of an existing path.  This
 *	includes appending a \*.*.
 */
-VOID add_path(BYTE *path, BYTE *new_name, WORD buflen)
+VOID add_path(path, new_name, buflen)
+BYTE *path;
+BYTE *new_name;
+WORD buflen;
 {
 	while (*path != '*')
 	{
@@ -121,7 +130,8 @@ VOID add_path(BYTE *path, BYTE *new_name, WORD buflen)
 *	Remove the last directory in the path and replace it with
 *	*.*.
 */
-VOID sub_path(BYTE *path)
+VOID sub_path(path)
+BYTE *path;
 {
 						/* scan to last slash	*/
 	path = scan_slsh(path);
@@ -138,7 +148,10 @@ VOID sub_path(BYTE *path)
 /*
 *	Add a file name to the end of an existing path.
 */
-VOID add_fname(BYTE *path, BYTE *new_name, WORD buflen)
+VOID add_fname(path, new_name, buflen)
+BYTE *path;
+BYTE *new_name;
+WORD buflen;
 {
 	while (*path != '*')
 	{
@@ -155,7 +168,8 @@ VOID add_fname(BYTE *path, BYTE *new_name, WORD buflen)
 */
 
 
-WORD fold_wind(BYTE *path)
+WORD fold_wind(path)
+BYTE *path;
 {
 	WORD		i;
 	WNODE		*pwin;
@@ -178,7 +192,10 @@ WORD fold_wind(BYTE *path)
 *	last folder name in the path.
 *	buflen = length of buffer containing path
 */
-VOID like_parent(BYTE *path, BYTE *new_name, WORD buflen)
+VOID like_parent(path, new_name, buflen)
+BYTE *path;
+BYTE *new_name;
+WORD buflen;
 {
 	BYTE		*pstart, *lastfold, *lastslsh;
 						/* remember start of path*/
@@ -213,7 +230,9 @@ VOID like_parent(BYTE *path, BYTE *new_name, WORD buflen)
 *	See if these two paths represent the same folder.  The first
 *	path ends in \*.*, the second path ends with just the folder.
 */
-WORD same_fold(BYTE *psrc, BYTE *pdst)
+WORD same_fold(psrc, pdst)
+BYTE *psrc;
+BYTE *pdst;
 {
 	WORD		ret;
 	BYTE		*lastslsh;
@@ -236,7 +255,8 @@ WORD same_fold(BYTE *psrc, BYTE *pdst)
 *	an \*.*
 */
 
-VOID del_fname(BYTE *pstr)
+VOID del_fname(pstr)
+BYTE *pstr;
 {
 	while (*pstr)
 	  pstr++;
@@ -250,7 +270,9 @@ VOID del_fname(BYTE *pstr)
 *	Parse to find the filename part of a path and return a copy of it
 *	in a form ready to be placed in a dialog box.
 */
-VOID get_fname(BYTE *pstr, BYTE *newstr)
+VOID get_fname(pstr, newstr)
+BYTE *pstr;
+BYTE *newstr;
 {
 	while (*pstr)
 	  pstr++;
@@ -277,7 +299,8 @@ d_errmsg()
 /*
 *	Directory routine to DO File DELeting.
 */
-WORD d_dofdel(BYTE *ppath)
+WORD d_dofdel(ppath)
+BYTE *ppath;
 { 
 	dos_delete(ADDR(ppath));
 	return( d_errmsg() );
@@ -287,8 +310,13 @@ WORD d_dofdel(BYTE *ppath)
 /*
 *	Directory routine to DO File COPYing.
 */
-WORD d_dofcopy(BYTE *psrc_file, BYTE *pdst_file, WORD dstpthlen,
-		WORD time, WORD date, WORD attr)
+WORD d_dofcopy(psrc_file, pdst_file, dstpthlen, time, date, attr)
+BYTE *psrc_file;
+BYTE *pdst_file;
+WORD dstpthlen;
+WORD time;
+WORD date;
+WORD attr;
 {
 	LPTREE		tree;
 	WORD		srcfh, dstfh;
@@ -446,9 +474,17 @@ WORD d_dofcopy(BYTE *psrc_file, BYTE *pdst_file, WORD dstpthlen,
 /*
 *	Directory routine to DO an operation on an entire sub-directory.
 */
-WORD d_doop(WORD op, LPTREE tree, WORD obj, BYTE *psrc_path, 
-	    BYTE *pdst_path, WORD srcpthlen, WORD dstpthlen,
-	    WORD *pfcnt, WORD *pdcnt, WORD flag)
+WORD d_doop(op, tree, obj, psrc_path, pdst_path, srcpthlen, dstpthlen, pfcnt, pdcnt, flag)
+WORD op;
+LPTREE tree;
+WORD obj;
+BYTE *psrc_path;
+BYTE *pdst_path;
+WORD srcpthlen;
+WORD dstpthlen;
+WORD *pfcnt;
+WORD *pdcnt;
+WORD flag;
 {			       
 	BYTE		*ptmp;
 	WORD		cont, skip, more, level;
@@ -668,14 +704,15 @@ par_chk(psrc_path, pflist, pdst_path)
 	return(TRUE);
 } /* par_chk */
 
-MLOCAL void init_count(void)
+MLOCAL void init_count()
 {
 	G.g_nfiles = 0x0L;
 	G.g_ndirs = 0x0L;
 	G.g_size = 0x0L;
 }
 
-MLOCAL void init_delete(LPTREE *tree)
+MLOCAL void init_delete(tree)
+LPTREE *tree;
 {
 	ml_dlpr = G.g_cdelepref;
 	if (ml_dlpr)
@@ -688,7 +725,8 @@ MLOCAL void init_delete(LPTREE *tree)
 	}
 }
 
-MLOCAL void init_copy(LPTREE *tree)
+MLOCAL void init_copy(tree)
+LPTREE *tree;
 {
 #if MULTIAPP
 		/* do malloc elsewhere */
@@ -712,7 +750,9 @@ MLOCAL void init_copy(LPTREE *tree)
 	}
 }
 
-MLOCAL VOID dirop_init(WORD op, LPTREE *tree)
+MLOCAL VOID dirop_init(op, tree)
+WORD op;
+LPTREE *tree;
 {
 	switch(op)
 	{
@@ -722,8 +762,14 @@ MLOCAL VOID dirop_init(WORD op, LPTREE *tree)
 	} /* switch */
 }
 
-MLOCAL VOID dirop_file(WORD op, FNODE *pf, WORD *more, 
-		BYTE *psrc_path, BYTE *pglsrc, BYTE *pgldst, WORD pgldstlen) 
+MLOCAL VOID dirop_file(op, pf, more, psrc_path, pglsrc, pgldst, pgldstlen)
+WORD op;
+FNODE *pf;
+WORD *more;
+BYTE *psrc_path;
+BYTE *pglsrc;
+BYTE *pgldst;
+WORD pgldstlen; 
 {
       switch(op)
       {
@@ -747,7 +793,10 @@ MLOCAL VOID dirop_file(WORD op, FNODE *pf, WORD *more,
 }
 
 
-MLOCAL WORD sset_tree(LPTREE tree, WORD fcnt, WORD dcnt)
+MLOCAL WORD sset_tree(tree, fcnt, dcnt)
+LPTREE tree;
+WORD fcnt;
+WORD dcnt;
 {
 	  merge_str(&ml_files[0], "%W", fcnt);
 	  inf_sset(tree, ml_dlfi, &ml_files[0]);

@@ -42,30 +42,30 @@
 					/* 4 windows + desktop + unopen disk copy */
 typedef struct filenode
 {
-	struct filenode	*f_next;		// 00
-	BYTE		f_junk;				// 02 /* to align on even boundaries	*/
-	unsigned char	f_attr;			// 03
+	struct filenode	*f_next;		/* 00 */
+	BYTE		f_junk;				/* 02 /* to align on even boundaries	* / */
+	unsigned char	f_attr;			/* 03 */
 /* BugFix	*/
-	UWORD		f_time;				// 04
-	UWORD		f_date;				// 06
+	UWORD		f_time;				/* 04 */
+	UWORD		f_date;				/* 06 */
 /* */
-	LONG		f_size;				// 08
-	char		f_name[LEN_ZFNAME];	// 0C
-	WORD		f_obid;				// 19 1A 
-	ANODE		*f_pa;				// 1B 1C
-	WORD		f_isap;				// 1D 1E
+	LONG		f_size;				/* 08 */
+	char		f_name[LEN_ZFNAME];	/* 0C */
+	WORD		f_obid;				/* 19 1A */
+	ANODE		*f_pa;				/* 1B 1C */
+	WORD		f_isap;				/* 1D 1E */
 } FNODE;
 
 
 typedef struct pathnode
 {
-	struct pathnode		*p_next;	// 00
-	WORD		p_flags;			// 02
-	WORD		p_attr;				// 04
-	BYTE		p_spec[LEN_ZPATH];	// 06
-	FNODE		*p_flist;			// 0x4A
-	WORD		p_count;			// 0x4C
-	LONG		p_size;				// 0x4E
+	struct pathnode		*p_next;	/* 00 */
+	WORD		p_flags;			/* 02 */
+	WORD		p_attr;				/* 04 */
+	BYTE		p_spec[LEN_ZPATH];	/* 06 */
+	FNODE		*p_flist;			/* 0x4A */
+	WORD		p_count;			/* 0x4C */
+	LONG		p_size;				/* 0x4E */
 } PNODE;
 
 

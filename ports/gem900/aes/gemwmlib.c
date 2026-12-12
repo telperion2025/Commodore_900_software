@@ -2101,7 +2101,13 @@ wm_set(w_handle, w_field, pinwds)
 		break;
 	  case WF_NEWDESK:
 		pwin->w_owner = rlr;
+#ifdef C900CC
+		/* [C900] the tree comes as offset then segment words, as on
+		 * the PC (the Desktop's wind_set), not as a big-endian long */
+		desk_tree[rlr->p_pid] = gl_newdesk = (LPTREE)MK_FP(pinwds[1], pinwds[0]);
+#else
 		desk_tree[rlr->p_pid] = gl_newdesk = *(LPTREE *) &pinwds[0];
+#endif
 		desk_root[rlr->p_pid] = gl_newroot = pinwds[2];
 		break;
 	  case WF_HSLSIZ:

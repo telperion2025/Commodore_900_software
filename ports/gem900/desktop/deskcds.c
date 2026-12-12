@@ -20,6 +20,12 @@
  ********************************************************/
 
 /* [JCE Port Ben's cdexinst() to C rather than asm. */
+#ifdef C900CC
+WORD     cdexinst()	/* [C900] no CD-ROM extensions */
+{
+	return 0;
+}
+#else
 WORD     cdexinst()
 {
 	union REGS rg;
@@ -30,13 +36,15 @@ WORD     cdexinst()
 	rg.h.ch = rg.h.bl;
 	return rg.x.cx;		/* Returns (BL << 8) | CL */
 }
+#endif
 
 /********************************************************
  * cd_isdrvcd ( drvno );                                *
  * -- Returns TRUE if drive drvno (0=A) is a CD/DVD.    *
  *    BALJ, 1999831                                     *
  ********************************************************/
-BOOLEAN cd_isdrvcd( BYTE drvno )
+BOOLEAN cd_isdrvcd(drvno)
+BYTE drvno;
 {
         WORD    cdinfo;
         BYTE    numcds, firstcd;

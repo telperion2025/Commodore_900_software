@@ -36,7 +36,7 @@ GLOBAL OBJECT	gl_sampob[2] =
 *	Initialize all objects as children of the 0th root which is
 *	the parent of unused objects.
 */
-VOID obj_init(VOID)
+VOID obj_init()
 {
 	WORD		ii;
 	LPTREE		tree;

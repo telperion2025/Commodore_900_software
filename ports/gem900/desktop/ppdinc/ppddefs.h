@@ -24,7 +24,7 @@ typedef struct gsx_parameters {
 typedef GSXPAR FAR * LPGSXPAR;
 
 
-WORD  MUL_DIV (WORD m1, UWORD m2, WORD d1);
-UWORD UMUL_DIV(UWORD m1, UWORD m2, UWORD d1);
+WORD  MUL_DIV ();
+UWORD UMUL_DIV();
 
 

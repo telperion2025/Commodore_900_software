@@ -124,10 +124,10 @@ MLOCAL SLONG window_row;                /* Number of first row displayed in
 MLOCAL BOOLEAN quit_flag;               /* Set true when quit selected */
 MLOCAL WORD return_value;       /* Set with error code or TRUE to terminate program */
 
-MLOCAL void handle_key(UWORD key, WORD wh);
+MLOCAL void handle_key();
 
 #if DBCS
-extern void cvt_dbc2( UBYTE *, UBYTE * ) ;		/* deskinf.c */
+extern void cvt_dbc2() ;		/* deskinf.c */
 #endif /* DBCS */
 
 
@@ -137,7 +137,8 @@ Purpose : Set horizontal slider position and size
 Entry   : wh    Window handle
 Exit    : 
 */
-MLOCAL void set_hor_slider(WORD wh)
+MLOCAL void set_hor_slider(wh)
+WORD wh;
 {
     WORD hslide, hslsize;
 
@@ -159,7 +160,8 @@ Purpose : Set vertical slider position and size
 Entry   : wh    Window handle
 Exit    : 
 */
-MLOCAL void set_vert_slider(WORD wh)
+MLOCAL void set_vert_slider(wh)
+WORD wh;
 {
     WORD vslide, vslsize;
 
@@ -181,7 +183,8 @@ Purpose : Set slider positions and sizes
 Entry   : wh    Window handle
 Exit    : 
 */
-MLOCAL void set_sliders(WORD wh)
+MLOCAL void set_sliders(wh)
+WORD wh;
 {
     set_hor_slider(wh);
     set_vert_slider(wh);
@@ -192,7 +195,7 @@ Purpose : Seek and read from file
 Entry   : 
 Exit    : Returns zero if successful
 */
-MLOCAL BOOLEAN seek_read(void)
+MLOCAL BOOLEAN seek_read()
 {
     if (dos_lseek(file_handle, 0, window_offset) == window_offset)
         file_buffer_end = file_buffer + 
@@ -207,7 +210,8 @@ Purpose : Search file for given row
 Entry   : required_row  Required row
 Exit    : 
 */
-MLOCAL void seek_row(SLONG required_row)
+MLOCAL void seek_row(required_row)
+SLONG required_row;
 {
     BOOLEAN reread_required;
     UBYTE far *s;
@@ -280,7 +284,8 @@ Purpose : Set information line
 Entry   : wh    Window handle
 Exit    : 
 */
-MLOCAL void set_info_line(WORD wh)
+MLOCAL void set_info_line(wh)
+WORD wh;
 {
     if (scanning_file) {
         strlcpy( info_line, ini_str(STFSCAN), sizeof(info_line) );
@@ -304,7 +309,9 @@ Entry   : wh            Window handle
           area          Area to be redrawn
 Exit    : 
 */
-MLOCAL void do_redraw(WORD wh, GRECT *area)
+MLOCAL void do_redraw(wh, area)
+WORD wh;
+GRECT *area;
 {
     BOOLEAN end_of_line;
     UBYTE c;
@@ -566,7 +573,8 @@ Purpose : Toggle window between full and previous size
 Entry   : wh    Window handle
 Exit    : 
 */
-MLOCAL void do_full(WORD wh)
+MLOCAL void do_full(wh)
+WORD wh;
 {
     GRECT	curr, full;
 
@@ -588,7 +596,9 @@ Entry   : message       Message buffer
 Exit    : 
 */
 /* (hca: not MLOCAL, used in deskinf.c) */
-void handle_message(WORD *message, WORD wh)
+void handle_message(message, wh)
+WORD *message;
+WORD wh;
 {
     BOOLEAN redraw_required;            /* True if work area needs to updated */
     SLONG required_row;
@@ -830,7 +840,9 @@ Entry   : key           VDI keyboard code
           wh            Window handle
 Exit    : 
 */
-MLOCAL void handle_key(UWORD key, WORD wh)
+MLOCAL void handle_key(key, wh)
+UWORD key;
+WORD wh;
 {
     SLONG old_offset, current_offset;
     UBYTE far *s;
@@ -898,7 +910,8 @@ Purpose : Scan part file to accumulate maximum text line length and number of
 Entry   : wh    Window handle
 Exit    : 
 */
-MLOCAL void scan_file(WORD wh)
+MLOCAL void scan_file(wh)
+WORD wh;
 {
     WORD ii;
     WORD old_max_line_length;
@@ -979,7 +992,8 @@ Purpose : Read and scan start of file to accumulate maximum text line length and
 Entry   : wh    Window handle
 Exit    : 
 */
-MLOCAL void start_scan_file(WORD wh)
+MLOCAL void start_scan_file(wh)
+WORD wh;
 {
     WORD i;
     WORD num_text_chars;
@@ -1064,7 +1078,8 @@ Purpose : Get and handle events
 Entry   : wh            Window handle
 Exit    : 
 */
-GLOBAL void get_handle_events(WORD wh)
+GLOBAL void get_handle_events(wh)
+WORD wh;
 {
     WORD ev_which;
     UWORD mousex, mousey, bstate, kbd_state, kbd_code, bclicks;
@@ -1120,7 +1135,8 @@ Exit    : Returns zero if successful
 	  -6 if DOS_ERR on open file
 Caller	: do_filemenu() in desktop.c
 */
-WORD do_type(WORD curr)
+WORD do_type(curr)
+WORD curr;
 {
     WORD	i;
     WORD	wh;			/* View window handle */
@@ -1174,7 +1190,7 @@ WORD do_type(WORD curr)
 		    *ptr1 = '\0' ;
 		    ptr2 = strchr( ptr1+1, '\\' ) ;	/* find another slash */
 		    if ( ptr2 )			/* shift string to left */
-			memmove( (void *)ptr1, (void *)ptr2, 1 + strlen( ptr2 ) ) ;
+			memmove( (char *)ptr1, (char *)ptr2, 1 + strlen( ptr2 ) ) ;
 		}
 	    }
 

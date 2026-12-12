@@ -25,9 +25,9 @@
 
 #define HOTCLOSE 0x1000
 
-// Cut-down DESKTOP 2.x+ style
-// #define WINDOW_STYLE HOTCLOSE | VSLIDE | UPARROW | DNARROW | \
-//					    NAME | CLOSER | FULLER
+/* Cut-down DESKTOP 2.x+ style */
+/* #define WINDOW_STYLE HOTCLOSE | VSLIDE | UPARROW | DNARROW | \ */
+/*					    NAME | CLOSER | FULLER */
 #define WINDOW_STYLE (NAME | CLOSER | MOVER | FULLER | INFO | SIZER | \
                       UPARROW | DNARROW | VSLIDE | LFARROW | RTARROW | \
                       HSLIDE)
@@ -36,7 +36,11 @@
 /****************************************************************
  * Create and open a window. Return handle, -1 if error.
  */
-WORD create_window( WORD wkind, BYTE * title, BYTE * info, GRECT *work )
+WORD create_window(wkind, title, info, work)
+WORD wkind;
+BYTE * title;
+BYTE * info;
+GRECT *work;
 {
 WORD	wh ;
 
@@ -83,7 +87,9 @@ WORD	wh ;
 } /* create_window() */
 
 
-VOID win_view(WORD vtype, WORD isort)
+VOID win_view(vtype, isort)
+WORD vtype;
+WORD isort;
 {
 	G.g_iview = vtype;
 	G.g_isort = isort;
@@ -152,7 +158,8 @@ win_free(thewin)
 /*
 *	Allocate a window for use as a folder window
 */
-WNODE *win_alloc(WORD obid)
+WNODE *win_alloc(obid)
+WORD obid;
 {
 	WNODE		*pw;
 	WORD		wob;
@@ -173,7 +180,7 @@ WNODE *win_alloc(WORD obid)
 	  pw->w_root = wob;
 	  pw->w_cvcol = 0x0;
 	  pw->w_cvrow = 0x0;
-// DESKTOP v2.x	  pw->w_obid = 0;
+/* DESKTOP v2.x	  pw->w_obid = 0; */
 	  pw->w_pncol = (pt->g_w  - gl_wchar) / G.g_iwspc;
 	  pw->w_pnrow = (pt->g_h - gl_hchar) / G.g_ihspc;
 	  pw->w_vncol = 0x0;
@@ -182,16 +189,16 @@ WNODE *win_alloc(WORD obid)
 					/* 0x1000 = hot closer button	*/
 					/* [JCE] Actually, what *is* a hot closer button? */
 					/* In DESKTOP v1.2, style is standard */
-//	  pw->w_id = wind_create(WINDOW_STYLE, G.g_xfull, G.g_yfull, 
-//	  			 G.g_wfull, G.g_hfull);
-// DESKTOP v1.x: Max window size is entire desktop
+/*	  pw->w_id = wind_create(WINDOW_STYLE, G.g_xfull, G.g_yfull, */
+/*	  			 G.g_wfull, G.g_hfull); */
+/* DESKTOP v1.x: Max window size is entire desktop */
 	  pw->w_id = wind_create(WINDOW_STYLE, G.g_xdesk, G.g_ydesk, 
 	  			 G.g_wdesk, G.g_hdesk);
 /* */
 	  if (pw->w_id != -1)
 	  {
-// Not in DESKTOP v1.2
-//	    wind_set(pw->w_id, WF_TATTRB, WA_SUBWIN, 0, 0, 0);
+/* Not in DESKTOP v1.2 */
+/*	    wind_set(pw->w_id, WF_TATTRB, WA_SUBWIN, 0, 0, 0); */
 	    return(pw);
 	  }
 	  else win_free(pw);
@@ -279,7 +286,11 @@ win_cnt(level)
 *	Calculate a bunch of parameters related to how many file objects
 *	will fit in a full-screen window.
 */
-VOID win_ocalc(WNODE *pwin, WORD wfit, WORD hfit, FNODE **ppstart)
+VOID win_ocalc(pwin, wfit, hfit, ppstart)
+WNODE *pwin;
+WORD wfit;
+WORD hfit;
+FNODE **ppstart;
 {
 	FNODE		*pf;
 	WORD		start, cnt, w_space;
@@ -334,7 +345,8 @@ VOID win_ocalc(WNODE *pwin, WORD wfit, WORD hfit, FNODE **ppstart)
 *	Calculate a bunch of parameters dealing with a particular
 *	icon.
 */
-VOID win_icalc(FNODE *pfnode)
+VOID win_icalc(pfnode)
+FNODE *pfnode;
 {
 /* 	No such check in DESKTOP v1.2
     if (pfnode->f_attr & F_DESKTOP)
@@ -354,7 +366,12 @@ VOID win_icalc(FNODE *pfnode)
 *	tree to take into account the current view of the full-screen
 *	through a window on the physical display.
 */
-VOID win_bldview(WNODE *pwin, WORD x, WORD y, WORD w, WORD h)
+VOID win_bldview(pwin, x, y, w, h)
+WNODE *pwin;
+WORD x;
+WORD y;
+WORD w;
+WORD h;
 {
 	FNODE		*pstart;
 	WORD		obid, skipcnt;
@@ -438,10 +455,10 @@ VOID win_bldview(WNODE *pwin, WORD x, WORD y, WORD w, WORD h)
 						/*   position		*/
 	wh = pwin->w_id;
 /* BugFix	*/
-// DESKTOP v1.2: Brought this back */
+/* DESKTOP v1.2: Brought this back * / */
 	sl_size = x_mul_div(pwin->w_pncol, 1000, pwin->w_vncol);
 	wind_set(wh, WF_HSLSIZ, sl_size, 0, 0, 0);
-//	wind_get(wh, WF_HSLSIZ, &sl_size, &i, &i, &i);   As below: Why?
+/*	wind_get(wh, WF_HSLSIZ, &sl_size, &i, &i, &i);   As below: Why? */
 	if ( pwin->w_vncol > pwin->w_pncol )
 	  sl_value = x_mul_div(pwin->w_cvcol, 1000,
 				pwin->w_vncol - pwin->w_pncol);
@@ -466,7 +483,10 @@ VOID win_bldview(WNODE *pwin, WORD x, WORD y, WORD w, WORD h)
 *	current row or column
 */
  
-VOID win_blt(WNODE *pw, BOOLEAN vertical, WORD newcv)
+VOID win_blt(pw, vertical, newcv)
+WNODE *pw;
+BOOLEAN vertical;
+WORD newcv;
 {
 	WORD		delcv, pn;
 	WORD		sx, sy, dx, dy, wblt, hblt, revblt, tmp;
@@ -475,7 +495,7 @@ VOID win_blt(WNODE *pw, BOOLEAN vertical, WORD newcv)
 
 	if (newcv < 0) newcv = 0;
 
-	// DESKTOP v1.2 has 2 scrollbars
+	/* DESKTOP v1.2 has 2 scrollbars */
 	if (vertical)
 	{
 		newcv = min(pw->w_vnrow - pw->w_pnrow, newcv);
@@ -557,8 +577,11 @@ VOID win_blt(WNODE *pw, BOOLEAN vertical, WORD newcv)
 *	in the upper left corner based on a new slide amount.
 */
 
-// DESKTOP v1.2 version
-VOID win_slide(WORD wh, WORD sl_value, WORD vertical)
+/* DESKTOP v1.2 version */
+VOID win_slide(wh, sl_value, vertical)
+WORD wh;
+WORD sl_value;
+WORD vertical;
 {
 	WNODE		*pw;
 	WORD		newcv;
@@ -603,7 +626,9 @@ VOID win_slide(WORD wh, WORD sl_value)
 *	Routine to change the current virtual row or column being viewed
 *	in the upper left corner based on a new slide amount.
 */
-VOID win_arrow(WORD wh, WORD arrow_type)
+VOID win_arrow(wh, arrow_type)
+WORD wh;
+WORD arrow_type;
 {
 	WNODE		*pw;
 	WORD		newcv;
@@ -624,7 +649,7 @@ VOID win_arrow(WORD wh, WORD arrow_type)
 	  case WA_DNLINE:
 		newcv = pw->w_cvrow + 1;
 		break;
-	  // More cases for DESKTOP v1.2
+	  /* More cases for DESKTOP v1.2 */
 	  case WA_LFPAGE:
 	    newcv = pw->w_cvcol - pw->w_pncol;
 	    vertical = FALSE; 
@@ -729,7 +754,10 @@ win_shwall()
 /*
 *	Return the next icon that was selected after the current icon.
 */
-WORD win_isel(OBJECT *olist, WORD root, WORD curr)
+WORD win_isel(olist, root, curr)
+OBJECT *olist;
+WORD root;
+WORD curr;
 {
 	if (!curr) curr = olist[root].ob_head;
 	else	   curr = olist[curr].ob_next;
@@ -747,7 +775,8 @@ WORD win_isel(OBJECT *olist, WORD root, WORD curr)
 *	is on the desktop.
 */
 
-LPBYTE win_iname(WORD curr)
+LPBYTE win_iname(curr)
+WORD curr;
 {
 	LPICON		pib;
 	LPBYTE		ptext;
@@ -760,7 +789,8 @@ LPBYTE win_iname(WORD curr)
 /*
 *	Set the name and information lines of a particular window
 */
-VOID win_sname(WNODE *pw)
+VOID win_sname(pw)
+WNODE *pw;
 {
 	BYTE		*psrc;
 	BYTE		*pdst;
@@ -773,12 +803,13 @@ VOID win_sname(WNODE *pw)
 	    *pdst++ = *psrc++;
 	  *pdst = 0;
 	}
-	// Not in DESKTOP v1.2 else strlcpy(pdst, ini_str(STDSKDRV), LEN_ZPATH);
+	/* Not in DESKTOP v1.2 else strlcpy(pdst, ini_str(STDSKDRV), LEN_ZPATH); */
 } /* win_sname */
 
 
 /* Added for DESKTOP v1.2 */
-VOID win_sinfo(WNODE *pwin)
+VOID win_sinfo(pwin)
+WNODE *pwin;
 {
 	PNODE *pn;
 

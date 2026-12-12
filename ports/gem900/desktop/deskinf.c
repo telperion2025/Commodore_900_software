@@ -32,7 +32,9 @@ typedef SFCB far *LPSFCB;
 /************************************************************************/
 /* m y _ i t o a							*/
 /************************************************************************/
-VOID my_itoa(UWORD number, BYTE *pnumstr)
+VOID my_itoa(number, pnumstr)
+UWORD number;
+BYTE *pnumstr;
 {
 	WORD		ii;
 
@@ -54,7 +56,9 @@ VOID my_itoa(UWORD number, BYTE *pnumstr)
 *	put into this form 12:45 pm
 *                   or 12:45 in 24-hr mode
 */
-VOID fmt_time(UWORD time, BYTE *ptime)
+VOID fmt_time(time, ptime)
+UWORD time;
+BYTE *ptime;
 {
 	WORD		pm, val;
 
@@ -76,9 +80,9 @@ VOID fmt_time(UWORD time, BYTE *ptime)
 	}
 	my_itoa( val, &ptime[0]);
 	my_itoa( ((time & 0x07e0) >> 5) & 0x003f, &ptime[2]);
-	// DESKTOP v1.2 doesn't localise these strings, & doesn't do
-	// 24-hour
-//	strlcpy(ptime + 4, (pm? "pm" : "am"), 3);
+	/* DESKTOP v1.2 doesn't localise these strings, & doesn't do */
+	/* 24-hour */
+/*	strlcpy(ptime + 4, (pm? "pm" : "am"), 3); */
 
 	if (G.g_ctimeform) strlcpy(ptime + 4, (pm? gl_pmstr : gl_amstr), 3);
 	else               strlcpy(ptime + 4, "  ", 3);
@@ -94,7 +98,9 @@ VOID fmt_time(UWORD time, BYTE *ptime)
 *	mm = 1 - 12
 *	dd = 1 - 31
 */
-VOID fmt_date(UWORD date, BYTE *pdate)
+VOID fmt_date(date, pdate)
+UWORD date;
+BYTE *pdate;
 {
 	WORD year;
 
@@ -119,10 +125,12 @@ VOID fmt_date(UWORD date, BYTE *pdate)
 	/* v3.2: Display full 4-figure year numbers */
 	my_itoa(year / 100, &pdate[4]);	
 	my_itoa(year % 100, &pdate[6]);	
-	//my_itoa(year % 100, &pdate[4]);
+	/*my_itoa(year % 100, &pdate[4]); */
 } /* fmt_date */
 
-WORD ob_sfcb(LPSFCB psfcb, BYTE *pfmt)
+WORD ob_sfcb(psfcb, pfmt)
+LPSFCB psfcb;
+BYTE *pfmt;
 {
 	SFCB		sf;
 	BYTE		*pdst, *psrc;
@@ -160,7 +168,7 @@ WORD ob_sfcb(LPSFCB psfcb, BYTE *pfmt)
 	  *psrc = 0;
 	else
 	{
-	  // [JCE] wow, big buffer overflow...
+	  /* [JCE] wow, big buffer overflow... */
 	  LONG kay = sf.sfcb_size;
 	  static char *fix[3] = { "K", "M", "G" };
 	  char *s = fix[0];  
@@ -205,8 +213,14 @@ WORD ob_sfcb(LPSFCB psfcb, BYTE *pfmt)
 	return(pdst - pfmt);
 }	
 
-WORD dr_fnode(UWORD last_state, UWORD curr_state, 
-			WORD x, WORD y, WORD w, WORD h, LPSFCB psfcb)
+WORD dr_fnode(last_state, curr_state, x, y, w, h, psfcb)
+UWORD last_state;
+UWORD curr_state;
+WORD x;
+WORD y;
+WORD w;
+WORD h;
+LPSFCB psfcb;
 {
 	WORD		len;
 	char		path[82];
@@ -224,7 +238,8 @@ WORD dr_fnode(UWORD last_state, UWORD curr_state,
 	return(curr_state);
 }
 
-WORD dr_code(LPPARM pparms)
+WORD dr_code(pparms)
+LPPARM pparms;
 {
 	PARMBLK		pb;
 	GRECT		oc;
@@ -243,7 +258,9 @@ WORD dr_code(LPPARM pparms)
 /*
 *	Put up dialog box & call form_do.
 */
-WORD inf_show(LPTREE tree, WORD start)
+WORD inf_show(tree, start)
+LPTREE tree;
+WORD start;
 {
 	WORD		xd, yd, wd, hd;
 
@@ -260,7 +277,9 @@ WORD inf_show(LPTREE tree, WORD start)
 /*
 *	Routine for finishing off a simple ok-only dialog box
 */
-VOID inf_finish(LPTREE tree, WORD dl_ok)
+VOID inf_finish(tree, dl_ok)
+LPTREE tree;
+WORD dl_ok;
 {
 	inf_show(tree, 0);
 	tree[dl_ok].ob_state &= ~SELECTED;
@@ -270,7 +289,12 @@ VOID inf_finish(LPTREE tree, WORD dl_ok)
 *	Routine to get number of files and folders and stuff them in
 *	a dialog box.
 */
-WORD inf_fifo(LPTREE tree, WORD dl_fi, WORD dl_fo, BYTE *ppath, WORD pathlen)
+WORD inf_fifo(tree, dl_fi, dl_fo, ppath, pathlen)
+LPTREE tree;
+WORD dl_fi;
+WORD dl_fo;
+BYTE *ppath;
+WORD pathlen;
 {
 	WORD		junk, more;
 	BYTE		nf_str[20], nd_str[20];
@@ -293,8 +317,13 @@ WORD inf_fifo(LPTREE tree, WORD dl_fi, WORD dl_fo, BYTE *ppath, WORD pathlen)
 	return(TRUE);
 }
 
-VOID inf_dttmsz(LPTREE tree, FNODE *pf, WORD dl_dt, WORD dl_tm, WORD dl_sz, 
-			    LONG *psize)
+VOID inf_dttmsz(tree, pf, dl_dt, dl_tm, dl_sz, psize)
+LPTREE tree;
+FNODE *pf;
+WORD dl_dt;
+WORD dl_tm;
+WORD dl_sz;
+LONG *psize;
 {
 	/* [JCE 26-11-2001] Appease the dread spirits of buffer 
 	 *                 overflow... */
@@ -328,7 +357,9 @@ VOID inf_dttmsz(LPTREE tree, FNODE *pf, WORD dl_dt, WORD dl_tm, WORD dl_sz,
 /************************************************************************/
 /* i n f _ f i l e							*/
 /************************************************************************/
-WORD inf_file(BYTE *ppath, FNODE *pfnode)
+WORD inf_file(ppath, pfnode)
+BYTE *ppath;
+FNODE *pfnode;
 {
 	LPTREE		tree;
 	WORD		attr, more, nmidx;
@@ -349,8 +380,8 @@ WORD inf_file(BYTE *ppath, FNODE *pfnode)
 	inf_dttmsz(tree, pfnode, FIDATE, FITIME, FISIZE, &pfnode->f_size);
 
 	inf_fldset(tree, FIRO,  pfnode->f_attr, F_RDONLY,  SELECTED, NORMAL);
-//	inf_fldset(tree, FIHID, pfnode->f_attr, F_HIDDEN,  SELECTED, NORMAL);
-//	inf_fldset(tree, FISYS, pfnode->f_attr, F_SYSTEM,  SELECTED, NORMAL);
+/*	inf_fldset(tree, FIHID, pfnode->f_attr, F_HIDDEN,  SELECTED, NORMAL); */
+/*	inf_fldset(tree, FISYS, pfnode->f_attr, F_SYSTEM,  SELECTED, NORMAL); */
 	inf_fldset(tree, FIARC, pfnode->f_attr, F_ARCHIVE, SELECTED, NORMAL);
 
 	inf_show(tree, 0);
@@ -401,7 +432,9 @@ WORD inf_file(BYTE *ppath, FNODE *pfnode)
 /************************************************************************/
 /* i n f _ f o l d e r							*/
 /************************************************************************/
-WORD inf_folder(BYTE *ppath, FNODE *pf)
+WORD inf_folder(ppath, pf)
+BYTE *ppath;
+FNODE *pf;
 {
 	LPTREE		tree;
 	WORD		more;
@@ -433,7 +466,8 @@ WORD inf_folder(BYTE *ppath, FNODE *pf)
 /************************************************************************/
 /* i n f _ d i s k							*/
 /************************************************************************/
-WORD inf_disk(BYTE dr_id)
+WORD inf_disk(dr_id)
+BYTE dr_id;
 {
 	LPTREE		tree;
 	LONG		total, avail;
@@ -586,8 +620,12 @@ inf_pref()
 /*
 *	Open application icon
 */
-WORD opn_appl(BYTE *papname, BYTE *papparms, BYTE *pcmd, BYTE *ptail, 
-		WORD taillen)
+WORD opn_appl(papname, papparms, pcmd, ptail, taillen)
+BYTE *papname;
+BYTE *papparms;
+BYTE *pcmd;
+BYTE *ptail;
+WORD taillen;
 {
 	LPTREE		tree;
 	BYTE		poname[13];

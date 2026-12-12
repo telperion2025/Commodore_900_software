@@ -16,7 +16,11 @@
 
 #include "ppddesk.h"
 
-VOID zoom_closed(WORD close, WORD w_id, WORD xicon, WORD yicon)
+VOID zoom_closed(close, w_id, xicon, yicon)
+WORD close;
+WORD w_id;
+WORD xicon;
+WORD yicon;
 {
 	GRECT rc;
 	wind_get(w_id, WF_WXYWH, &rc.g_x, &rc.g_y, &rc.g_w, &rc.g_h);
@@ -28,48 +32,56 @@ VOID zoom_closed(WORD close, WORD w_id, WORD xicon, WORD yicon)
 
 
 
-WORD w_setpath(WNODE *pw, WORD drv, BYTE *path, BYTE *name, BYTE *ext)
+WORD w_setpath(pw, drv, path, name, ext)
+WNODE *pw;
+WORD drv;
+BYTE *path;
+BYTE *name;
+BYTE *ext;
 {
-	WORD icx, icy;	// bp10 bp12
-	GRECT rc;	// bp08 ich xoff yoff
+	WORD icx, icy;	/* bp10 bp12 */
+	GRECT rc;	/* bp08 ich xoff yoff */
 	WORD res = 0;
 
-//	dbg("w_setpath: drv=%d path=%s name=%s ext=%s\n",
-//			drv, path, name, ext);
+/*	dbg("w_setpath: drv=%d path=%s name=%s ext=%s\n", */
+/*			drv, path, name, ext); */
 
 	wind_get(pw->w_id,WF_WXYWH, &rc.g_x, &rc.g_y, &rc.g_w, &rc.g_h);
 	icx = rc.g_x + (rc.g_w / 2) - (G.g_wicon / 2);
 	icy = rc.g_y + (rc.g_h / 2) - (G.g_hicon / 2);
 	zoom_closed(0, pw->w_id, icx, icy);
-	do_fopen(pw, 0, drv, path, name, ext, FALSE, TRUE); // XXX The last
-				// 2 parameters are guessed at	
+	do_fopen(pw, 0, drv, path, name, ext, FALSE, TRUE); /* XXX The last */
+				/* 2 parameters are guessed at */
 	return res;
 }
 
-WORD true_closewnd(WNODE *pw)
+WORD true_closewnd(pw)
+WNODE *pw;
 {
-	GRECT rc;	// ich xoff yoff bp10
+	GRECT rc;	/* ich xoff yoff bp10 */
 	WORD  res = 0;
-	// DESKTOP v1.2 also has 3 unused WORD variables here!
+	/* DESKTOP v1.2 also has 3 unused WORD variables here! */
 
 	wind_get(pw->w_id,WF_WXYWH, &rc.g_x, &rc.g_y, &rc.g_w, &rc.g_h);
 	zoom_closed(1, pw->w_id, G.g_screen[pw->w_obid].ob_x, 
 			G.g_screen[pw->w_obid].ob_y);
 	pn_close(pw->w_path);
 	win_free(pw);
-	do_chkall(FALSE);	// XXX This FALSE was guessed at
+	do_chkall(FALSE);	/* XXX This FALSE was guessed at */
 	return res;
 }
 
 
-WORD fun_close(WNODE *pw, WORD trueclose)
+WORD fun_close(pw, trueclose)
+WNODE *pw;
+WORD trueclose;
 {
 	BYTE *ppath, *pend;
-	BYTE ext[4];	// bp+50h
-	BYTE name[9];	// bp+47h
-	BYTE path[66];	// bp+6
-	WORD drv;	// bp+4
-	WORD rv;	// bp+2
+	BYTE ext[4];	/* bp+50h */
+	BYTE name[9];	/* bp+47h */
+	BYTE path[66];	/* bp+6 */
+	WORD drv;	/* bp+4 */
+	WORD rv;	/* bp+2 */
 
 	if (!pw->w_path) 
 	{
@@ -104,12 +116,16 @@ WNODE *win_ontop()
 	WORD tail    = G.g_screen->ob_tail;
 
 	if (!G.g_screen[tail].ob_width || !G.g_screen[tail].ob_height) return 0; 
-	return &G.g_wlist[tail - 2];	// Windows are obs 2,3,4,5
+	return &G.g_wlist[tail - 2];	/* Windows are obs 2,3,4,5 */
 }
 
 
 /* Align drive icon on a grid */
-VOID snap_disk(WORD x, WORD y, LPWORD px, LPWORD py)
+VOID snap_disk(x, y, px, py)
+WORD x;
+WORD y;
+LPWORD px;
+LPWORD py;
 {
 	WORD xgrid, ygrid, icw, ich, xoff, yoff;
 
@@ -134,9 +150,10 @@ VOID snap_disk(WORD x, WORD y, LPWORD px, LPWORD py)
 
 
 
-WORD fun_file2desk(PNODE *pn_src,	// 0E
-			  ANODE *an_dest,	// 10
-			  WORD dobj)		// 12
+WORD fun_file2desk(pn_src, an_dest, dobj)
+PNODE *pn_src;
+ANODE *an_dest;
+WORD dobj;		/* 12 */
 {
 	LPICON dicon;
 	WORD operation;
@@ -158,15 +175,16 @@ WORD fun_file2desk(PNODE *pn_src,	// 0E
 		}
 	}
 	fun_op(operation, pn_src, G.g_tmppth,
-			0, 0, 0, 0);	// GEM/1 doesn't *have* the last 5 arguments!
+			0, 0, 0, 0);	/* GEM/1 doesn't *have* the last 5 arguments! */
 }
 
 
 
-WORD fun_file2win(PNODE *pn_src, 	// 0a
-			  BYTE  *spec,	 	// 0c
-			  ANODE *an_dest,	// 0e
-			  FNODE *fn_dest)	// 10
+WORD fun_file2win(pn_src, spec, an_dest, fn_dest)
+PNODE *pn_src;
+BYTE  *spec;
+ANODE *an_dest;
+FNODE *fn_dest;	/* 10 */
 {
 	BYTE *p;
 	WORD buflen;
@@ -190,10 +208,12 @@ WORD fun_file2win(PNODE *pn_src, 	// 0a
 		else strlcat(p, "*.*", buflen);
 	}
 	fun_op(OP_COPY, pn_src, G.g_tmppth,
-			0, 0, 0, 0);	// GEM/1 doesn't *have* the last 5 arguments!
+			0, 0, 0, 0);	/* GEM/1 doesn't *have* the last 5 arguments! */
 }
 
-VOID fun_win2desk(WORD wh, WORD obj)
+VOID fun_win2desk(wh, obj)
+WORD wh;
+WORD obj;
 {
 	WNODE *wn_src;
 	ANODE *an_dest;
@@ -207,11 +227,12 @@ VOID fun_win2desk(WORD wh, WORD obj)
 }
 
 
-WORD fun_file2any(WORD sobj,	  // 12
-			  WNODE *wn_dest, // 14
-			  ANODE *an_dest, // 16
-			  FNODE *fn_dest, // 18
-			  WORD dobj)	  // 1A
+WORD fun_file2any(sobj, wn_dest, an_dest, fn_dest, dobj)
+WORD sobj;
+WNODE *wn_dest;
+ANODE *an_dest;
+FNODE *fn_dest;
+WORD dobj;	  /* 1A */
 {
 	WORD okay = 0;
 	FNODE *bp8;
@@ -223,7 +244,7 @@ WORD fun_file2any(WORD sobj,	  // 12
 	if (pn_src)
 	{
 		okay = pn_active(pn_src);
-		if (okay == 0x12) {}	// Meaningless test for DOS error...
+		if (okay == 0x12) {}	/* Meaningless test for DOS error... */
 		if (pn_src->p_flist) 
 		{
 			for (bp8 = pn_src->p_flist; bp8; bp8 = bp8->f_next)
@@ -247,7 +268,9 @@ WORD fun_file2any(WORD sobj,	  // 12
 	return okay;
 }
 
-VOID fun_desk2win(WORD wh, WORD dobj) 
+VOID fun_desk2win(wh, dobj)
+WORD wh;
+WORD dobj; 
 {
 	WNODE *wn_dest;
 	FNODE *fn_dest;
@@ -272,7 +295,8 @@ VOID fun_desk2win(WORD wh, WORD dobj)
 }
 
 
-VOID fun_desk2desk(WORD dobj)
+VOID fun_desk2desk(dobj)
+WORD dobj;
 {
 	WORD sobj,  isapp;
 	FNODE *fn;
@@ -309,11 +333,17 @@ VOID fun_desk2desk(WORD dobj)
 
 
 
-WORD desk1_drag(WORD wh, WORD dest_wh, WORD sobj, WORD dobj, WORD mx, WORD my)
+WORD desk1_drag(wh, dest_wh, sobj, dobj, mx, my)
+WORD wh;
+WORD dest_wh;
+WORD sobj;
+WORD dobj;
+WORD mx;
+WORD my;
 {
 	WORD done = 0;
 
-	if (wh)	// Dragging something from window
+	if (wh)	/* Dragging something from window */
 	{
 		if (dest_wh) fun_drag(wh, dest_wh, dobj, mx, my);
 		else		
@@ -328,13 +358,13 @@ WORD desk1_drag(WORD wh, WORD dest_wh, WORD sobj, WORD dobj, WORD mx, WORD my)
 			}
 		}
 	}
-	else	// Dragging something from desk
+	else	/* Dragging something from desk */
 	{
 		if (dest_wh)
 		{
 			fun_desk2win(dest_wh, dobj);
 		}
-		else	// Dragging from desk to desk
+		else	/* Dragging from desk to desk */
 		{
 			if (sobj != dobj) fun_desk2desk(dobj);
 		}

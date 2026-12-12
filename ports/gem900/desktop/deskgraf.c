@@ -82,7 +82,8 @@ GLOBAL WORD	gl_font;
 *	is 0, then no clip should be set.  Ohterwise, set the 
 *	appropriate clip.
 */
-WORD gsx_sclip(GRECT *pt)
+WORD gsx_sclip(pt)
+GRECT *pt;
 {
 	WORD ptsin[4];
 	
@@ -104,13 +105,16 @@ WORD gsx_sclip(GRECT *pt)
 /*
 *	Routine to get the current clip setting
 */
-VOID gsx_gclip(GRECT *pt)
+VOID gsx_gclip(pt)
+GRECT *pt;
 {
 	r_set(pt, gl_xclip, gl_yclip, gl_wclip, gl_hclip);
 }
 
 
-VOID gsx_xline( WORD ptscount, WORD *ppoints )
+VOID gsx_xline(ptscount, ppoints)
+WORD ptscount;
+WORD *ppoints;
 {
 	static	UWORD	hztltbl[2] = { 0x5555, 0xaaaa };
 	static  UWORD	verttbl[4] = { 0x5555, 0xaaaa, 0xaaaa, 0x5555 };
@@ -140,7 +144,11 @@ VOID gsx_xline( WORD ptscount, WORD *ppoints )
 *	Routine to draw a certain number of points in a polyline
 *	relative to a given x,y offset.
 */
-VOID gsx_pline(WORD offx, WORD offy, WORD cnt, WORD *pts)
+VOID gsx_pline(offx, offy, cnt, pts)
+WORD offx;
+WORD offy;
+WORD cnt;
+WORD *pts;
 {
 	WORD		i, j, lcnt;
 	WORD 		ptsin[80];
@@ -169,7 +177,10 @@ VOID gsx_pline(WORD offx, WORD offy, WORD cnt, WORD *pts)
 /*
 *	Routine to set the text, writing mode, and color attributes.
 */
-VOID gsx_attr(UWORD text, UWORD mode, UWORD color)
+VOID gsx_attr(text, mode, color)
+UWORD text;
+UWORD mode;
+UWORD color;
 {
 	if (mode != gl_mode) vswr_mode(gl_handle, gl_mode = mode);
 	if (text)
@@ -185,7 +196,11 @@ VOID gsx_attr(UWORD text, UWORD mode, UWORD color)
 /*
 *	Routine to fix up the MFDB of a particular raster form
 */
-VOID gsx_fix(MFDB *pfd, LPVOID theaddr, WORD wb, WORD h)
+VOID gsx_fix(pfd, theaddr, wb, h)
+MFDB *pfd;
+LPVOID theaddr;
+WORD wb;
+WORD h;
 {
 	if (theaddr == ORGADDR)
 	{
@@ -208,10 +223,20 @@ VOID gsx_fix(MFDB *pfd, LPVOID theaddr, WORD wb, WORD h)
 /*
 *	Routine to blit, to and from a specific area
 */
-VOID gsx_blt(LPVOID saddr, UWORD sx, UWORD sy, UWORD swb, 
-			 LPVOID daddr, UWORD dx, UWORD dy, UWORD dwb, 
-			 UWORD w, UWORD h, UWORD rule, 
-			 WORD fgcolor, WORD bgcolor)
+VOID gsx_blt(saddr, sx, sy, swb, daddr, dx, dy, dwb, w, h, rule, fgcolor, bgcolor)
+LPVOID saddr;
+UWORD sx;
+UWORD sy;
+UWORD swb;
+LPVOID daddr;
+UWORD dx;
+UWORD dy;
+UWORD dwb;
+UWORD w;
+UWORD h;
+UWORD rule;
+WORD fgcolor;
+WORD bgcolor;
 {
 	WORD ptsin[8];
 	WORD index[2];
@@ -243,8 +268,14 @@ VOID gsx_blt(LPVOID saddr, UWORD sx, UWORD sy, UWORD swb,
 /*
 *	Routine to blit around something on the screen
 */
-VOID bb_screen(WORD scrule, WORD scsx, WORD scsy, 
-				WORD scdx, WORD scdy, WORD scw, WORD sch)
+VOID bb_screen(scrule, scsx, scsy, scdx, scdy, scw, sch)
+WORD scrule;
+WORD scsx;
+WORD scsy;
+WORD scdx;
+WORD scdy;
+WORD scw;
+WORD sch;
 {
 	gsx_blt(0x0L, scsx, scsy, 0, 
 		0x0L, scdx, scdy, 0,
@@ -255,7 +286,12 @@ VOID bb_screen(WORD scrule, WORD scsx, WORD scsy,
 *	Routine to transform a standard form to device specific
 *	form.
 */
-VOID gsx_trans(LPVOID saddr, UWORD swb, LPVOID daddr, UWORD dwb, UWORD h)
+VOID gsx_trans(saddr, swb, daddr, dwb, h)
+LPVOID saddr;
+UWORD swb;
+LPVOID daddr;
+UWORD dwb;
+UWORD h;
 {
 	gsx_fix(&gl_src, saddr, swb, h);
 	gl_src.ff = TRUE;
@@ -306,7 +342,12 @@ VOID gsx_start()
 	r_set(&gl_rmenu, 0, 0, gl_width, gl_hbox);
 }
 
-VOID gsx_tblt(WORD tb_f, WORD x, WORD y, WORD tb_nc, BYTE *txt)
+VOID gsx_tblt(tb_f, x, y, tb_nc, txt)
+WORD tb_f;
+WORD x;
+WORD y;
+WORD tb_nc;
+BYTE *txt;
 {
 	WORD		pts_height;
 
@@ -328,7 +369,14 @@ VOID gsx_tblt(WORD tb_f, WORD x, WORD y, WORD tb_nc, BYTE *txt)
 /*
 *	Routine to do a filled bit blit, (a rectangle).
 */
-VOID bb_fill(WORD mode, WORD fis, WORD patt, WORD hx, WORD hy, WORD hw, WORD hh)
+VOID bb_fill(mode, fis, patt, hx, hy, hw, hh)
+WORD mode;
+WORD fis;
+WORD patt;
+WORD hx;
+WORD hy;
+WORD hw;
+WORD hh;
 {
 	WORD ptsin[4];
 	

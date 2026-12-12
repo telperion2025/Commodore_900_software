@@ -11,7 +11,10 @@
  *   - the button, motion and timer vectors (vex_butv, vex_motv,
  *     vex_timv), called from c9_poll();
  *   - the mouse form (vsc_form), keyboard input (vsm_string) and the
- *     shift state (vq_key_s).
+ *     shift state (vq_key_s);
+ *   - a virtual workstation (v_opnvwk) for the Desktop, linked into the
+ *     same process: each handle keeps its own drawing attributes, and
+ *     they are swapped in when a call names a different handle.
  * c9_poll() reads the Genius-style serial mouse and the console without
  * blocking: Coherent's TIOCQUERY says how many characters are waiting.
  * Time comes from ftime(); one tick is C9_TICKMS milliseconds.
@@ -51,6 +54,87 @@ int c9_keys[NKEYS];
 int c9_kh = 0, c9_kt = 0;
 long c9_last = 0;		/* ms of the last tick delivered */
 int c9_ticks = 0;		/* ticks owed to the timer vector */
+
+/* ------------------------------------------------------- workstations */
+
+#define C9_NWK		3	/* handle 1: the AES's; 2: the Desktop's */
+
+struct c9wk {
+	int mode, lcolor, lstyle, fcolor, finterior, fperim, tcolor;
+	int cx1, cy1, cx2, cy2, valign, ltype, udsty;
+	int fpat[16];
+};
+
+struct c9wk c9_wk[C9_NWK];
+int c9_cur = 1;			/* whose attributes are in the VDI now */
+int c9_wout[45], c9_pout[12];	/* v_opnwk's reply, for v_opnvwk */
+char c9_fname[] = "System";	/* vqt_name */
+
+int c9_wksave(w)
+struct c9wk *w;
+{
+	int i;
+
+	w->mode = v_mode; w->lcolor = v_lcolor; w->lstyle = v_lstyle;
+	w->fcolor = v_fcolor; w->finterior = v_finterior;
+	w->fperim = v_fperim; w->tcolor = v_tcolor;
+	w->cx1 = v_cx1; w->cy1 = v_cy1; w->cx2 = v_cx2; w->cy2 = v_cy2;
+	w->valign = t_valign; w->ltype = v_ltype; w->udsty = v_udsty;
+	for (i = 0; i < 16; i++)
+		w->fpat[i] = v_fpat[i];
+	return 0;
+}
+
+int c9_wkload(w)
+struct c9wk *w;
+{
+	int i;
+
+	v_mode = w->mode; v_lcolor = w->lcolor; v_lstyle = w->lstyle;
+	v_fcolor = w->fcolor; v_finterior = w->finterior;
+	v_fperim = w->fperim; v_tcolor = w->tcolor;
+	v_cx1 = w->cx1; v_cy1 = w->cy1; v_cx2 = w->cx2; v_cy2 = w->cy2;
+	t_valign = w->valign; v_ltype = w->ltype; v_udsty = w->udsty;
+	for (i = 0; i < 16; i++)
+		v_fpat[i] = w->fpat[i];
+	return 0;
+}
+
+/* make handle h's attributes the VDI's */
+int c9_wksel(h)
+int h;
+{
+	if (h < 1 || h >= C9_NWK || h == c9_cur)
+		return 0;
+	c9_wksave(&c9_wk[c9_cur]);
+	c9_wkload(&c9_wk[h]);
+	c9_cur = h;
+	return 0;
+}
+
+/* v_opnvwk: a second set of attributes, with v_opnwk's defaults */
+int c9_opnvwk(contrl, ptsout, intout)
+int *contrl, *ptsout, *intout;
+{
+	int i;
+
+	c9_wksave(&c9_wk[c9_cur]);
+	c9_cur = 2;
+	v_mode = MD_REPLACE;
+	v_lcolor = 1; v_lstyle = 0xFFFF;
+	v_fcolor = 1; v_finterior = FIS_HOLLOW; v_fperim = 1;
+	v_tcolor = 1; t_valign = 0;
+	v_ltype = 1; v_udsty = 0xAAAA;
+	d_clip(0, 0, 0, 0, 0);
+	for (i = 0; i < 45; i++)
+		intout[i] = c9_wout[i];
+	for (i = 0; i < 12; i++)
+		ptsout[i] = c9_pout[i];
+	contrl[6] = 2;
+	contrl[2] = 6;
+	contrl[4] = 45;
+	return 0;
+}
 
 typedef union {
 	char *p;
@@ -400,10 +484,43 @@ int *contrl, *ptsin, *intin, *ptsout, *intout;
 {
 	int i, sm, *s, *d;
 
+	if (contrl[0] != 1 && contrl[0] != 100)
+		c9_wksel(contrl[6]);
 	switch (contrl[0]) {
 	case 1:			/* v_opnwk: open the input too */
 		vdi_dispatch(contrl, ptsin, intin, ptsout, intout);
+		for (i = 0; i < 45; i++)
+			c9_wout[i] = intout[i];
+		for (i = 0; i < 12; i++)
+			c9_pout[i] = ptsout[i];
+		c9_cur = 1;
 		c9_inopen();
+		return 0;
+	case 100:		/* v_opnvwk */
+		return c9_opnvwk(contrl, ptsout, intout);
+	case 101:		/* v_clsvwk */
+		contrl[2] = contrl[4] = 0;
+		return 0;
+	case 38:		/* vqt_attributes */
+		intout[0] = 1;		/* font */
+		intout[1] = v_tcolor;
+		intout[2] = 0;		/* angle */
+		intout[3] = 0;		/* horizontal alignment */
+		intout[4] = t_valign;
+		intout[5] = v_mode;
+		ptsout[0] = 8; ptsout[1] = 13;	/* character w, h */
+		ptsout[2] = 8; ptsout[3] = 16;	/* cell w, h */
+		contrl[2] = 2;
+		contrl[4] = 6;
+		return 0;
+	case 130:		/* vqt_name: the one system font */
+		for (i = 0; i < 33; i++)
+			intout[i] = 0;
+		intout[0] = 1;
+		for (i = 0; c9_fname[i]; i++)
+			intout[1 + i] = c9_fname[i];
+		contrl[2] = 0;
+		contrl[4] = 33;
 		return 0;
 	case 2:			/* v_clswk */
 		c9_inclose();

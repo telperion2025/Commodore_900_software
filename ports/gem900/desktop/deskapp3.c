@@ -44,7 +44,8 @@ VOID app_revit()
 *	Save the current state of all the icons to a file called 
 *	DESKTOP.INF
 */
-WORD app_save(WORD todisk)
+WORD app_save(todisk)
+WORD todisk;
 {
 	WORD		i, fh, ret;
 	UWORD		envr;
@@ -146,7 +147,7 @@ WORD app_save(WORD todisk)
 		*pcurr++ = 'D';
 		break;
 		
-		case AT_ISTRSH:	// DESKTOP v1.2
+		case AT_ISTRSH:	/* DESKTOP v1.2 */
 		*pcurr++ = 'T';
 		break;
 	  }
@@ -177,8 +178,8 @@ WORD app_save(WORD todisk)
 	  *pcurr++ = 0x0d;
 	  *pcurr++ = 0x0a;
 						/* skip standards	*/
-//	  if ( (pa->a_type == AT_ISDISK) && 
-//	       (pa->a_next->a_type != AT_ISDISK) )
+/*	  if ( (pa->a_type == AT_ISDISK) && */
+/*	       (pa->a_next->a_type != AT_ISDISK) ) */
 	  if ( (pa->a_type == AT_ISTRSH))	/* DESKTOP v1.2 */
 	  {
 	    for(i=0; i<6; i++)
@@ -236,9 +237,15 @@ BYTE app_blddesk()
 	ptr = &global[3];
 	G.g_screen[DROOT].ob_spec = LLGET(ptr);
 #else
+#ifdef C900CC
+	/* [C900] the AES stores the long in global[3..4] in its own
+	 * (big-endian) order */
+	G.g_screen[DROOT].ob_spec = *(LPVOID *)&global[3];
+#else
 	G.g_screen[DROOT].ob_spec = (LPVOID)(LW(global[3]) + HW(global[4]));
 #endif
-	// FreeGEM only...
+#endif
+	/* FreeGEM only... */
 	G.g_screen[DROOT].ob_flags = USECOLORCAT;
 	
 	bvdisk = bvhard = 0x0;
@@ -257,7 +264,7 @@ BYTE app_blddesk()
 	    if (pa->a_type == AT_ISDISK)
 	    {
 		  bvect = 1L << 31 + 'A' - pa->a_letter;
-		  //dbg("%c -> %lx\n", pa->a_letter, bvect);
+		  /*dbg("%c -> %lx\n", pa->a_letter, bvect); */
 	      bvdisk |= bvect;
 	      if (pa->a_aicon == IG_HARD) bvhard |= bvect;
 	    }
@@ -281,7 +288,7 @@ BYTE app_blddesk()
 	{
 		appl_xbvset(bvdisk, bvhard);
 	}
-	else appl_bvset(bvdisk >> 16, bvhard >> 16);
+	else appl_bvset((UWORD)(bvdisk >> 16), (UWORD)(bvhard >> 16));	/* [C900] word args */
 	
 	return( get_defdrv(bvdisk, bvhard) );
 } /* app_blddesk */
@@ -290,7 +297,12 @@ BYTE app_blddesk()
 /*
 *	Find the ANODE that is appropriate for this object.
 */
-ANODE *app_afind(WORD isdesk, WORD atype, WORD obid, BYTE *pname, WORD *pisapp)
+ANODE *app_afind(isdesk, atype, obid, pname, pisapp)
+WORD isdesk;
+WORD atype;
+WORD obid;
+BYTE *pname;
+WORD *pisapp;
 {
 	ANODE		*pa;
 
@@ -324,7 +336,9 @@ ANODE *app_afind(WORD isdesk, WORD atype, WORD obid, BYTE *pname, WORD *pisapp)
 /************************************************************************/
 /* g e t _ d e f d r v							*/
 /************************************************************************/
-BYTE get_defdrv(ULONG dr_exist, ULONG dr_hard)
+BYTE get_defdrv(dr_exist, dr_hard)
+ULONG dr_exist;
+ULONG dr_hard;
 {
 /* this routine returns the drive letter of the lowest drive: lowest	*/
 /* lettered hard disk if possible, otherwise lowest lettered floppy	*/

@@ -51,22 +51,22 @@
 
 typedef struct windnode
 {
-	struct windnode	*w_next;	// 00
-	WORD		w_flags;	// 02
-	WORD		w_id;		// 04	/* window handle id #	*/
-	WORD		w_obid;		// 06	/* desktop object id	*/
-	WORD		w_root;		// 08	/* pseudo root ob. in	*/
+	struct windnode	*w_next;	/* 00 */
+	WORD		w_flags;	/* 02 */
+	WORD		w_id;		/* 04	/* window handle id #	* / */
+	WORD		w_obid;		/* 06	/* desktop object id	* / */
+	WORD		w_root;		/* 08	/* pseudo root ob. in	* / */
 						/*   gl_screen for this	*/
 						/*   windows objects	*/
-	WORD		w_cvcol;	// 0A	/* current virt. col	*/
-	WORD		w_cvrow;	// 0C	/* current virt. row	*/
-	WORD		w_pncol;	// 0E	/* physical # of cols	*/
-	WORD		w_pnrow;	// 10	/* physical # of rows	*/
-	WORD		w_vncol;	// 12	/* virtual # of cols 	*/
-	WORD		w_vnrow;	// 14	/* virtual # of rows	*/
-	PNODE		*w_path;	// 16
+	WORD		w_cvcol;	/* 0A	/* current virt. col	* / */
+	WORD		w_cvrow;	/* 0C	/* current virt. row	* / */
+	WORD		w_pncol;	/* 0E	/* physical # of cols	* / */
+	WORD		w_pnrow;	/* 10	/* physical # of rows	* / */
+	WORD		w_vncol;	/* 12	/* virtual # of cols 	* / */
+	WORD		w_vnrow;	/* 14	/* virtual # of rows	* / */
+	PNODE		*w_path;	/* 16 */
 	BYTE		w_name[LEN_ZPATH];
-// DESKTOP v1.2 uses this line...
+/* DESKTOP v1.2 uses this line... */
 	BYTE		w_info[81];	/*	NOT USED v2.1		*/
 } WNODE;
 

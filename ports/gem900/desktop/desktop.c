@@ -67,12 +67,16 @@ GLOBAL WORD	gl_swtblks[3] =
 
 
 
-VOID copy_icon(LPTREE dst_tree, LPTREE tree, WORD dst_icon, WORD icon)
+VOID copy_icon(dst_tree, tree, dst_icon, icon)
+LPTREE dst_tree;
+LPTREE tree;
+WORD dst_icon;
+WORD icon;
 {
 	dst_tree[dst_icon].ob_spec = tree[icon].ob_spec;
 }
 
-#if 0 // No such thing in DESKTOP v1.2
+#if 0 /* No such thing in DESKTOP v1.2 */
 VOID fix_wins()
 {
 /* this routine is supposed to keep track of the windows between	*/
@@ -132,14 +136,15 @@ VOID fix_wins()
 	  } /* else */
 	} /* if */
 } /* fix_wins */
-#endif // 0
+#endif /* 0 */
 
 
 /*
 *	Turn on the hour glass to signify a wait and turn it off when were
 *	done.
 */
-VOID desk_wait(WORD turnon)
+VOID desk_wait(turnon)
+WORD turnon;
 {
 	graf_mouse( (turnon) ? HGLASS : ARROW, 0x0L);
 }
@@ -148,7 +153,8 @@ VOID desk_wait(WORD turnon)
 /*
 *	Routine to update all of the desktop windows
 */
-VOID desk_all(WORD sort)
+VOID desk_all(sort)
+WORD sort;
 {
 	desk_wait(TRUE);
 	if (sort) win_srtall();
@@ -160,7 +166,11 @@ VOID desk_all(WORD sort)
 /*
 *	Given an icon index, go find the ANODE which it represents
 */
-ANODE *i_find(WORD wh, WORD item, FNODE **ppf, WORD *pisapp)
+ANODE *i_find(wh, item, ppf, pisapp)
+WORD wh;
+WORD item;
+FNODE **ppf;
+WORD *pisapp;
 {
 	ANODE 	*pa;
 	BYTE 	*pname;
@@ -170,7 +180,7 @@ ANODE *i_find(WORD wh, WORD item, FNODE **ppf, WORD *pisapp)
 	pa = (ANODE *) NULL;
 	pf = (FNODE *) NULL;
 
-	if (!wh)	// DESKTOP v1.2: On desktop?
+	if (!wh)	/* DESKTOP v1.2: On desktop? */
 	{
 		pname = (BYTE *)(WORD)(win_iname(item));
 		pa = app_afind(TRUE, -1, item, pname, pisapp);
@@ -182,7 +192,7 @@ ANODE *i_find(WORD wh, WORD item, FNODE **ppf, WORD *pisapp)
 		if (pf)
 	 	{
 		  pname = &pf->f_name[0];
-		  // DESKTOP v1.2: Completely different check here
+		  /* DESKTOP v1.2: Completely different check here */
 		  if (pf->f_attr & F_SUBDIR) 
 		  {
 			pa = app_afind(FALSE, 1, -1, pname, pisapp);
@@ -208,7 +218,10 @@ ANODE *i_find(WORD wh, WORD item, FNODE **ppf, WORD *pisapp)
 /*
 *	Enable/Disable the menu items in dlist
 */
-VOID men_list(LPTREE mlist, BYTE *dlist, WORD enable)
+VOID men_list(mlist, dlist, enable)
+LPTREE mlist;
+BYTE *dlist;
+WORD enable;
 {
 	while (*dlist)
 	  menu_ienable(mlist, *dlist++, enable);
@@ -218,7 +231,8 @@ VOID men_list(LPTREE mlist, BYTE *dlist, WORD enable)
 * 	Based on current selected icons, figure out which
 *	menu items should be selected (deselected)
 */
-VOID men_update(LPTREE tree)
+VOID men_update(tree)
+LPTREE tree;
 {
 	WORD		item, nsel, isapp;
 	BYTE		*pvalue;
@@ -227,7 +241,7 @@ VOID men_update(LPTREE tree)
 						/* enable all items	*/
 	for (item = OPENITEM; item <= PREFITEM; item++)
 	  menu_ienable(tree, item, TRUE);
-//  Not in DESKTOP v1.2
+/*  Not in DESKTOP v1.2 */
 	can_iapp = TRUE;
 	can_show = TRUE;
 	can_del = TRUE;
@@ -295,7 +309,8 @@ VOID men_update(LPTREE tree)
 
 } /* men_update */
 
-WORD do_deskmenu(WORD item)
+WORD do_deskmenu(item)
+WORD item;
 {
 	WORD		done, touchob;
 	WORD		i;	/* DESKTOP v1.2 */
@@ -321,7 +336,7 @@ WORD do_deskmenu(WORD item)
 		  else
 		    done = TRUE;
 		}  
-		tree[DEOK].ob_state &= ~SELECTED;//	LWSET(OB_STATE(DEOK), NORMAL);
+		tree[DEOK].ob_state &= ~SELECTED;/*	LWSET(OB_STATE(DEOK), NORMAL); */
 		show_hide(FMD_FINISH, tree);
 		done = FALSE;
 		break;
@@ -330,7 +345,8 @@ WORD do_deskmenu(WORD item)
 }
 
 
-WORD do_filemenu(WORD item)
+WORD do_filemenu(item)
+WORD item;
 {
 	WORD		done;
 	WORD		curr, savwin, junk, first;
@@ -470,17 +486,18 @@ WORD do_filemenu(WORD item)
 } /* do_filemenu */
 
 
-WORD do_viewmenu(WORD item)
+WORD do_viewmenu(item)
+WORD item;
 {
 	WORD		newview, newsort;
-// not in DESKTOP v1.2	LPBYTE		ptext;
+/* not in DESKTOP v1.2	LPBYTE		ptext; */
 
 	newview = G.g_iview;
 	newsort = G.g_isort;
 	switch( item )
 	{
 	  case ICONITEM:
-		newview = V_ICON; //Doesn't toggle in DESKTOP v1.2 (G.g_iview == V_ICON) ? V_TEXT : V_ICON;
+		newview = V_ICON; /*Doesn't toggle in DESKTOP v1.2 (G.g_iview == V_ICON) ? V_TEXT : V_ICON; */
 		break;
 	  case TEXTITEM:
 	    newview = V_TEXT;
@@ -526,7 +543,8 @@ WORD do_viewmenu(WORD item)
 
 
 
-WORD do_optnmenu(WORD item)
+WORD do_optnmenu(item)
+WORD item;
 {
 	ANODE		*pa;
 	WORD		done, rebld, curr, ret;
@@ -577,7 +595,7 @@ WORD do_optnmenu(WORD item)
 		}
 		if (rebld)
 		{
-		 	// DESKTOP v2.x desk_all(FALSE);
+		 	/* DESKTOP v2.x desk_all(FALSE); */
 		 	desk_wait(TRUE);
 			win_bdall();
 		 	win_shwall();
@@ -633,21 +651,22 @@ WORD do_optnmenu(WORD item)
 }
 
 
-WORD hndl_button(WORD clicks, 	// bp+1e
-				 WORD mx, 	  	// bp+20
-				 WORD my, 	  	// bp+22
-				 WORD button, 	// bp+24
-				 WORD keystate)	// bp+26
+WORD hndl_button(clicks, mx, my, button, keystate)
+WORD clicks;
+WORD mx;
+WORD my;
+WORD button;
+WORD keystate;	/* bp+26 */
 {
-	WORD		done;			//bp+02
-	WORD		junk;			//bp+04
-	GRECT		c;				//bp+06
-	WORD		wh;				//bp+0e
-	WORD		root;			//bp+10
-//	WORD		unused;			//bp+12 DESKTOP v1.2 declares but doesn't use this
-	WORD		dobj;			//bp+14
-	WORD		dest_wh;		//bp+16
-	WNODE		*wn;			//bp+18
+	WORD		done;			/*bp+02 */
+	WORD		junk;			/*bp+04 */
+	GRECT		c;				/*bp+06 */
+	WORD		wh;				/*bp+0e */
+	WORD		root;			/*bp+10 */
+/*	WORD		unused;			//bp+12 DESKTOP v1.2 declares but doesn't use this */
+	WORD		dobj;			/*bp+14 */
+	WORD		dest_wh;		/*bp+16 */
+	WNODE		*wn;			/*bp+18 */
 	
 	done = FALSE;
 
@@ -681,8 +700,8 @@ WORD hndl_button(WORD clicks, 	// bp+1e
 	    dest_wh = act_bdown(G.g_cwin, G.a_screen, G.g_croot, &mx, &my, 
 				keystate, &c, &dobj);
 
-// DESKTOP v1.2 can do things when dest_wh == 0
-//	    if ( (dest_wh != NIL) && (dest_wh != 0) )
+/* DESKTOP v1.2 can do things when dest_wh == 0 */
+/*	    if ( (dest_wh != NIL) && (dest_wh != 0) ) */
 		if (dest_wh != NIL)
 	    {
 		  if (dest_wh == 0)
@@ -695,7 +714,7 @@ WORD hndl_button(WORD clicks, 	// bp+1e
 			root = wn->w_root;
 		  }
 		  desk1_drag(wh, dest_wh, root, dobj, mx, my);
-	      // DESKTOP v2.x+ version fun_drag(wh, dest_wh, dobj, mx, my);
+	      /* DESKTOP v2.x+ version fun_drag(wh, dest_wh, dobj, mx, my); */
 	      desk_clear(wh);
 		
 	    } /* if !NIL */
@@ -805,7 +824,9 @@ hndl_kbd(thechar)
 
 
 
-WORD hndl_menu(WORD title, WORD item)
+WORD hndl_menu(title, item)
+WORD title;
+WORD item;
 {
 	WORD		done;
 
@@ -834,7 +855,10 @@ WORD hndl_menu(WORD title, WORD item)
 	return(done);
 }
 
-VOID wind_setl(WORD hw, WORD var, LPVOID data)
+VOID wind_setl(hw, var, data)
+WORD hw;
+WORD var;
+LPVOID data;
 {
 	wind_set(hw, var, FP_OFF(data), FP_SEG(data), 0, 0);
 }
@@ -940,10 +964,10 @@ WORD hndl_msg()
 	  case WM_CLOSED:
 	  case WM_FULLED:
 	  case WM_ARROWED:
-	  case WM_HSLID: // reinstated in DESKTOP v1.2
+	  case WM_HSLID: /* reinstated in DESKTOP v1.2 */
 	  case WM_VSLID:
-	  case WM_SIZED: // reinstated in DESKTOP v1.2
-	  case WM_MOVED: // reinstated in DESKTOP v1.2
+	  case WM_SIZED: /* reinstated in DESKTOP v1.2 */
+	  case WM_MOVED: /* reinstated in DESKTOP v1.2 */
 		desk_clear(G.g_cwin);
 		break;
 	}
@@ -971,15 +995,15 @@ WORD hndl_msg()
 		break;
 	  case WM_TOPPED:
 		wind_set(G.g_rmsg[3], WF_TOP, 0, 0, 0, 0);
-		// DESKTOP v1.2 version
+		/* DESKTOP v1.2 version */
 		wind_get(G.g_rmsg[3], WF_WXYWH, &x, &y, &w, &h);
 		
 		pw = win_find(G.g_rmsg[3]);
-		//if (pw) Check omitted in DESKTOP v1.2
-		//{
+		/*if (pw) Check omitted in DESKTOP v1.2 */
+		/*{ */
 		  win_top(pw);
 		  desk_verify(pw->w_id, FALSE);
-		//}
+		/*} */
 		change = TRUE;
 		G.g_wlastsel = pw->w_id;
 		break;
@@ -992,7 +1016,7 @@ WORD hndl_msg()
 		break;
 #endif
 	  case WM_CLOSED:
-	//	hot_close(G.g_rmsg[3]);	// DESKTOP v1.2 change
+	/*	hot_close(G.g_rmsg[3]);	// DESKTOP v1.2 change */
 		do_filemenu(CLOSITEM);
 		break;
 	  case WM_FULLED:
@@ -1010,14 +1034,14 @@ WORD hndl_msg()
 	  case WM_ARROWED:
 		win_arrow(G.g_rmsg[3], G.g_rmsg[4]);
 		break;
-	  case WM_HSLID:	// Reinstated in DESKTOP v1.2
+	  case WM_HSLID:	/* Reinstated in DESKTOP v1.2 */
 	  	win_slide(G.g_rmsg[3], G.g_rmsg[4], FALSE);
 	  	break;
 	  case WM_VSLID:
 		win_slide(G.g_rmsg[3], G.g_rmsg[4], TRUE);
 		break;
 	  case WM_MOVED:
-	  case WM_SIZED:	// Reinstated in DESKTOP v1.2
+	  case WM_SIZED:	/* Reinstated in DESKTOP v1.2 */
 		x = G.g_rmsg[4];
 		y = G.g_rmsg[5];
 		do_xyfix(&x, &y);
@@ -1054,7 +1078,7 @@ VOID cnx_put()
 	G.g_cnxsave.sitem_save = G.g_csortitem - NAMEITEM;
 	G.g_cnxsave.ccopy_save = G.g_ccopypref;
 	G.g_cnxsave.cdele_save = G.g_cdelepref;
-	G.g_cnxsave.covwr_save = G.g_covwrpref;	// Commented out bits not in DESKTOP v1.2
+	G.g_cnxsave.covwr_save = G.g_covwrpref;	/* Commented out bits not in DESKTOP v1.2 */
 	G.g_cnxsave.cdclk_save = G.g_cdclkpref;
 	G.g_cnxsave.cmclk_save = G.g_cmclkpref;
 	G.g_cnxsave.ctmfm_save = G.g_ctimeform;
@@ -1104,7 +1128,7 @@ VOID cnx_put()
 
 	
 } /* cnx_put */
-#if 0 // Not present in DESKTOP v1.2
+#if 0 /* Not present in DESKTOP v1.2 */
 
 /************************************************************************/
 /* c n x _ o p e n							*/
@@ -1148,10 +1172,10 @@ cnx_open(idx)
 
 
 
-VOID cnx_get(VOID)
+VOID cnx_get()
 {
-	// DESKTOP v1.2: This function is a lot more involved
-	// because CNX_OPEN is no longer a separate function.
+	/* DESKTOP v1.2: This function is a lot more involved */
+	/* because CNX_OPEN is no longer a separate function. */
 	WORD drv;
 	WORD nw;
 	WSAVE *pws;
@@ -1159,8 +1183,8 @@ VOID cnx_get(VOID)
 	BYTE fname[9];
 	BYTE fext[4];
 		
-// DESKTOP v1.2 does not set g_iview here
-//	G.g_iview = (G.g_cnxsave.vitem_save == 0) ? V_ICON : V_TEXT;
+/* DESKTOP v1.2 does not set g_iview here */
+/*	G.g_iview = (G.g_cnxsave.vitem_save == 0) ? V_ICON : V_TEXT; */
 	do_viewmenu(ICONITEM + G.g_cnxsave.vitem_save);
 	do_viewmenu(NAMEITEM + G.g_cnxsave.sitem_save);
 	G.g_ccopypref = G.g_cnxsave.ccopy_save;
@@ -1168,7 +1192,7 @@ VOID cnx_get(VOID)
 /* Bring back the bits that weren't in 1.2 */
 	G.g_covwrpref = G.g_cnxsave.covwr_save;
 	G.g_cdclkpref = G.g_cnxsave.cdclk_save;
-	G.g_cmclkpref = G.g_cnxsave.cmclk_save;	// Commented out bits not in DESKTOP v1.2
+	G.g_cmclkpref = G.g_cnxsave.cmclk_save;	/* Commented out bits not in DESKTOP v1.2 */
 	G.g_ctimeform = G.g_cnxsave.ctmfm_save;
 	G.g_cdateform = G.g_cnxsave.cdtfm_save;
 	G.g_cdclkpref = evnt_dclick(G.g_cdclkpref, TRUE);
@@ -1209,12 +1233,14 @@ VOID cnx_get(VOID)
 
 
 
-WORD GEMAIN(WORD ARGC, BYTE *ARGV[])
+WORD GEMAIN(ARGC, ARGV)
+WORD ARGC;
+BYTE *ARGV[];
 {
 	WORD		ii, done, flags;
 	UWORD		mx, my, button, kstate, kret, bret;
 	WORD		ev_which;
-//	WSAVE		*pws;
+/*	WSAVE		*pws; */
 	LPTREE		tree;
 	LPUWORD		plong[2];
 	WORD		hsave[2];
@@ -1274,9 +1300,9 @@ WORD GEMAIN(WORD ARGC, BYTE *ARGV[])
 	desk_wait(TRUE);
 	wind_update(END_UPDATE);
 						/* initialize resources	*/
-	// DESKTOP v1.2 puts this in its own function
+	/* DESKTOP v1.2 puts this in its own function */
 	rsrc_init();
-	//rsrc_load( ADDR("DESKTOP.RSC") );
+	/*rsrc_load( ADDR("DESKTOP.RSC") ); */
 						/* initialize menus and	*/
 						/*   dialogs		*/
 	for(ii = 0; ii < NUM_ADTREES; ii++)
@@ -1309,8 +1335,8 @@ WORD GEMAIN(WORD ARGC, BYTE *ARGV[])
 
 	if (docopyrt)
 	{
-	  tree = G.a_trees[ADDINFO];		// copyright notice	
-	  plong[0] = &tree[ROOT].ob_height;	// just upper part
+	  tree = G.a_trees[ADDINFO];		/* copyright notice */
+	  plong[0] = &tree[ROOT].ob_height;	/* just upper part */
 	  plong[1] = &tree[INFOINNR].ob_height;	
 	  hsave[0] = plong[0][0];
 	  hsave[1] = plong[1][0];
@@ -1321,8 +1347,8 @@ WORD GEMAIN(WORD ARGC, BYTE *ARGV[])
 	  show_hide(FMD_START, tree);
 	}
 
-// not in DESKTOP v1.2	rsrc_gaddr(R_STRING, STASTEXT, (LPVOID *)&ad_ptext);
-// not in DESKTOP v1.2	rsrc_gaddr(R_STRING, STASICON, (LPVOID *)&ad_picon);
+/* not in DESKTOP v1.2	rsrc_gaddr(R_STRING, STASTEXT, (LPVOID *)&ad_ptext); */
+/* not in DESKTOP v1.2	rsrc_gaddr(R_STRING, STASICON, (LPVOID *)&ad_picon); */
 
 						/* These strings are 	*/
 						/* used by dr_code.  Can't */
@@ -1423,11 +1449,11 @@ WORD GEMAIN(WORD ARGC, BYTE *ARGV[])
 */
 	if (docopyrt)
 	{
-	  plong[0][0] = hsave[0];			// ABOUT height restored
+	  plong[0][0] = hsave[0];			/* ABOUT height restored */
 	  plong[1][0] = hsave[1]; 
 	  tree[AUTHOR1].ob_flags &= ~0x80;
 	  tree[AUTHOR2].ob_flags &= ~0x80;
-	  show_hide(FMD_FINISH, tree);	// copyright notice	
+	  show_hide(FMD_FINISH, tree);	/* copyright notice */
 	}
 /*
 	fix_wins();		// update with latest window x,y,w,h	
@@ -1444,16 +1470,16 @@ WORD GEMAIN(WORD ARGC, BYTE *ARGV[])
 						/*   found in app_start,*/
 						/*   open windows	*/
 	G.g_wlastsel = 0;
-	// not done in DESKTOP v1.2 wind_update(BEG_UPDATE);
+	/* not done in DESKTOP v1.2 wind_update(BEG_UPDATE); */
 	cnx_get();
 	win_shwall();				/* [JCE 18-Aug-2005] */
-	// not done in DESKTOP v1.2 wind_update(END_UPDATE);
+	/* not done in DESKTOP v1.2 wind_update(END_UPDATE); */
 	men_update(G.a_trees[ADMENU]); 
 						/* get ready for main	*/
 						/*   loop		*/
 	flags = MU_BUTTON | MU_MESAG | MU_KEYBD;
 	done = FALSE;
-	// not done in DESKTOP v1.2 ig_close = FALSE;
+	/* not done in DESKTOP v1.2 ig_close = FALSE; */
 						/* turn mouse on	*/
 	desk_wait(FALSE);
 						/* loop handling user	*/

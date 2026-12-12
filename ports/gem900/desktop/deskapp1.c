@@ -40,7 +40,10 @@ void dump_anodes(char *s)
 */
 
 /* strcpy() with length bound */
-VOID strlcpy(char *dest, char *src, int len)
+VOID strlcpy(dest, src, len)
+char *dest;
+char *src;
+int len;
 {
 	if (len < 1) return;
 	if (strlen(src) < len)
@@ -52,7 +55,10 @@ VOID strlcpy(char *dest, char *src, int len)
 	dest[len-1] = 0;	
 }
 
-VOID strlcat(char *dest, char *src, int len)
+VOID strlcat(dest, src, len)
+char *dest;
+char *src;
+int len;
 {
 	strlcpy(dest + strlen(dest), src, len - strlen(dest));
 }
@@ -60,7 +66,8 @@ VOID strlcat(char *dest, char *src, int len)
 /*
 *	Allocate an application object.
 */
-ANODE *app_alloc(WORD tohead)
+ANODE *app_alloc(tohead)
+WORD tohead;
 {
 	ANODE		*pa, *ptmpa;
 
@@ -91,7 +98,8 @@ ANODE *app_alloc(WORD tohead)
 *	Free an application object.
 */
 
-VOID app_free(ANODE *pa)
+VOID app_free(pa)
+ANODE *pa;
 {
 	ANODE		*ptmpa;
 
@@ -115,7 +123,8 @@ VOID app_free(ANODE *pa)
 *	Convert a single hex ASCII digit to a number
 */
 
-WORD hex_dig(BYTE achar)
+WORD hex_dig(achar)
+BYTE achar;
 {
 	if ( (achar >= '0') && (achar <= '9') ) return(achar - '0');	
 	if ( (achar >= 'A') && (achar <= 'F') ) return(achar - 'A' + 10);
@@ -127,7 +136,8 @@ WORD hex_dig(BYTE achar)
 *	Reverse of hex_dig().
 */
 
-BYTE uhex_dig(WORD wd)
+BYTE uhex_dig(wd)
+WORD wd;
 {
 	if ( (wd >= 0   ) && (wd <= 9   ) ) return(wd + '0');	
 	if ( (wd >= 0x0a) && (wd <= 0x0f) ) return(wd + 'A' - 0x0a);
@@ -140,7 +150,9 @@ BYTE uhex_dig(WORD wd)
 *	pcurr pointing one space past the end of the four hex digits
 */
 
-BYTE *scan_2(BYTE *pcurr, WORD *pwd)
+BYTE *scan_2(pcurr, pwd)
+BYTE *pcurr;
+WORD *pwd;
 {
 	UWORD		temp;
 	
@@ -156,7 +168,9 @@ BYTE *scan_2(BYTE *pcurr, WORD *pwd)
 *	Reverse of scan_2().
 */
 
-BYTE *save_2(BYTE *pcurr, UWORD wd)
+BYTE *save_2(pcurr, wd)
+BYTE *pcurr;
+UWORD wd;
 {
 	*pcurr++ = uhex_dig((wd >> 4) & 0x000f);
 	*pcurr++ = uhex_dig(wd & 0x000f);
@@ -225,7 +239,9 @@ BYTE *save_2(BYTE *pcurr, UWORD wd)
 *
 */
 
-BYTE *scan_str(BYTE *pcurr, BYTE **ppstr)
+BYTE *scan_str(pcurr, ppstr)
+BYTE *pcurr;
+BYTE **ppstr;
 {
 	/* Skip over spaces */
 	while(*pcurr == ' ') pcurr++;
@@ -252,7 +268,9 @@ BYTE *scan_str(BYTE *pcurr, BYTE **ppstr)
 *	Reverse of scan_str.
 */
 
-BYTE *save_str(BYTE *pcurr, BYTE *pstr)
+BYTE *save_str(pcurr, pstr)
+BYTE *pcurr;
+BYTE *pstr;
 {
 	while(*pstr)
 	  *pcurr++ = *pstr++;
@@ -315,7 +333,7 @@ VOID app_detect()
           if (sichar != -1)
             statinf[sichar]='A'+ii;               /* Merge real letter    */
     
-//XXX     status( (BYTE FAR *)statinf );          /* Display status       */
+/*XXX     status( (BYTE FAR *)statinf );          /* Display status       * / */
           dtype = dos_dtype( ii );                /* Find drive type      */
 
           if ( dtype != 0x0F )                    /* if drive is present  */
@@ -388,7 +406,9 @@ VOID app_detect()
 *	Parse a single line from the DESKTOP.INF file.
 */
 
-BYTE *app_parse(BYTE *pcurr, ANODE *pa)
+BYTE *app_parse(pcurr, pa)
+BYTE *pcurr;
+ANODE *pa;
 {
 	switch(*pcurr)
 	{
@@ -442,7 +462,8 @@ BYTE *app_parse(BYTE *pcurr, ANODE *pa)
 	return(pcurr);
 }
 
-VOID app_tran(WORD bi_num)
+VOID app_tran(bi_num)
+WORD bi_num;
 {
 	LPBIT		lpbi;
 	BITBLK		lb;
@@ -454,7 +475,10 @@ VOID app_tran(WORD bi_num)
 }
 
 
-WORD app_getfh(WORD openit, BYTE *pname, WORD attr)
+WORD app_getfh(openit, pname, attr)
+WORD openit;
+BYTE *pname;
+WORD attr;
 {
 	WORD		handle, tmpdrv;
 	LPBYTE		lp;

@@ -55,7 +55,9 @@ pro_chcalc(appsize, begaddr, chsize)
 #endif
 
 
-WORD pro_chdir(WORD drv, BYTE *ppath)
+WORD pro_chdir(drv, ppath)
+WORD drv;
+BYTE *ppath;
 {
 	WORD		tmpdrv;
 						/* change to directory	*/
@@ -84,7 +86,10 @@ WORD pro_chdir(WORD drv, BYTE *ppath)
 	return(TRUE);
 } /* pro_chdir */
 
-WORD pro_cmd(BYTE *psubcmd, BYTE *psubtail, WORD exitflag)
+WORD pro_cmd(psubcmd, psubtail, exitflag)
+BYTE *psubcmd;
+BYTE *psubtail;
+WORD exitflag;
 {
 	LPBYTE		lp;
 	WORD		i, ii, drv;
@@ -134,7 +139,11 @@ WORD pro_cmd(BYTE *psubcmd, BYTE *psubtail, WORD exitflag)
 } /* pro_cmd */
 
 
-WORD pro_run(WORD isgraf, WORD isover, WORD wh, WORD curr)
+WORD pro_run(isgraf, isover, wh, curr)
+WORD isgraf;
+WORD isover;
+WORD wh;
+WORD curr;
 {
 	WORD		ret, len, i;
 
@@ -170,7 +179,11 @@ WORD pro_run(WORD isgraf, WORD isover, WORD wh, WORD curr)
 
 
 
-WORD pro_exec(WORD isgraf, WORD isover, LPBYTE pcmd, LPBYTE ptail)
+WORD pro_exec(isgraf, isover, pcmd, ptail)
+WORD isgraf;
+WORD isover;
+LPBYTE pcmd;
+LPBYTE ptail;
 {
 	WORD		ret;
 #if MULTIAPP
@@ -221,7 +234,9 @@ dbg("PTAIL  = %s\r\n", ptail);
 
 
 
-WORD pro_exit(LPBYTE pcmd, LPBYTE ptail)
+WORD pro_exit(pcmd, ptail)
+LPBYTE pcmd;
+LPBYTE ptail;
 {
 	WORD		ret;
 

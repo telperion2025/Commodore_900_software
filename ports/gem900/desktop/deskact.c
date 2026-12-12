@@ -22,7 +22,11 @@
 #define MAX_OBS 60
 #endif
 
-WORD gr_obfind(LPTREE tree, WORD root, WORD mx, WORD my)
+WORD gr_obfind(tree, root, mx, my)
+LPTREE tree;
+WORD root;
+WORD mx;
+WORD my;
 {
 	WORD		sobj;
 
@@ -38,8 +42,16 @@ WORD gr_obfind(LPTREE tree, WORD root, WORD mx, WORD my)
 *	Return TRUE as long as the mouse is down.  Block until the
 *	mouse moves into or out of the specified rectangle.
 */
-WORD gr_isdown(WORD out, WORD x, WORD y, WORD w, WORD h, 
-			   UWORD *pmx, UWORD *pmy, UWORD *pbutton, UWORD *pkstate)
+WORD gr_isdown(out, x, y, w, h, pmx, pmy, pbutton, pkstate)
+WORD out;
+WORD x;
+WORD y;
+WORD w;
+WORD h;
+UWORD *pmx;
+UWORD *pmy;
+UWORD *pbutton;
+UWORD *pkstate;
 {
 
 	WORD		flags;
@@ -56,7 +68,11 @@ WORD gr_isdown(WORD out, WORD x, WORD y, WORD w, WORD h,
 } /* gr_isdown */
 
 
-VOID gr_accobs(LPTREE tree, WORD root, WORD *pnum, WORD *pxypts)
+VOID gr_accobs(tree, root, pnum, pxypts)
+LPTREE tree;
+WORD root;
+WORD *pnum;
+WORD *pxypts;
 {
 	WORD		i;
 	LPTREE		olist;
@@ -80,11 +96,12 @@ VOID gr_accobs(LPTREE tree, WORD root, WORD *pnum, WORD *pxypts)
 }
 
 
-VOID move_drvicon(LPTREE tree, // 1C
-				WORD root, 	 // 20
-				WORD x, 	 // 22
-				WORD y,		 // 24
-				WORD *pts)   // 26
+VOID move_drvicon(tree, root, x, y, pts)
+LPTREE tree;
+WORD root;
+WORD x;
+WORD y;
+WORD *pts;   /* 26 */
 {
 	ANODE *an_disk;
 	WORD objcnt;
@@ -200,7 +217,11 @@ gr_bwait(po, mx, my, numpts, xylnpts, numobs, xyobpts)
 }
 
 /* DESKTOP v1.2: In later desktops this function was inlined */ 
-MLOCAL VOID gr_obalign(WORD numobs, WORD x, WORD y, WORD *xyobpts)
+MLOCAL VOID gr_obalign(numobs, x, y, xyobpts)
+WORD numobs;
+WORD x;
+WORD y;
+WORD *xyobpts;
 {
 	WORD i, j;
 	
@@ -217,9 +238,18 @@ MLOCAL VOID gr_obalign(WORD numobs, WORD x, WORD y, WORD *xyobpts)
 *	This routine was formerly used to drag a list of polylines.
 *   DESKTOP v1.2: Now it does again.
 */
-VOID gr_drgplns(WORD in_mx, WORD in_my, GRECT *pc, WORD numpts, 
-		   WORD *xylnpts, WORD numobs, WORD *xyobpts, 
-		   WORD *pdulx, WORD *pduly, WORD *pdwh, WORD *pdobj)
+VOID gr_drgplns(in_mx, in_my, pc, numpts, xylnpts, numobs, xyobpts, pdulx, pduly, pdwh, pdobj)
+WORD in_mx;
+WORD in_my;
+GRECT *pc;
+WORD numpts;
+WORD *xylnpts;
+WORD numobs;
+WORD *xyobpts;
+WORD *pdulx;
+WORD *pduly;
+WORD *pdwh;
+WORD *pdobj;
 {
 	LPTREE		tree, curr_tree;
 	WNODE		*pw;
@@ -227,15 +257,15 @@ VOID gr_drgplns(WORD in_mx, WORD in_my, GRECT *pc, WORD numpts,
 	WORD		/* overwhite, */l_mx, l_my;
 	WORD		offx, offy;
 	WORD		down, button, keystate, junk;
-//	UWORD		ret[4];
+/*	UWORD		ret[4]; */
 	FNODE		*pf;
-	GRECT		o;	// BP+2Ah
-	GRECT		ln;	// BP+32h
-	ANODE		*pa;// BP+3Ah
+	GRECT		o;	/* BP+2Ah */
+	GRECT		ln;	/* BP+32h */
+	ANODE		*pa;/* BP+3Ah */
 
 	gsx_sclip(&gl_rscreen);
 	/* DESKTOP v1.2 doesn't do this. */
-	// graf_mouse(4, 0x0L);			/* flat hand		*/
+	/* graf_mouse(4, 0x0L);			/* flat hand		* / */
 /* BugFix	*/
 	l_mx = in_mx;
 	l_my = in_my;
@@ -358,8 +388,14 @@ gr_drgplns(WORD in_mx, WORD in_my, GRECT *pc, WORD numpts,
 		   WORD *xylnpts, WORD numobs, WORD *xyobpts, 
 		   WORD *pdulx, WORD *pduly, WORD *pdwh, WORD *pdobj)
 */
-VOID gr_drgplns(WORD in_mx, WORD in_my, GRECT *pc, WORD *pdulx, 
-				WORD *pduly, WORD *pdwh, WORD *pdobj)
+VOID gr_drgplns(in_mx, in_my, pc, pdulx, pduly, pdwh, pdobj)
+WORD in_mx;
+WORD in_my;
+GRECT *pc;
+WORD *pdulx;
+WORD *pduly;
+WORD *pdwh;
+WORD *pdobj;
 {
 	LPTREE		tree, curr_tree;
 	WNODE		*pw;
@@ -476,7 +512,11 @@ VOID gr_drgplns(WORD in_mx, WORD in_my, GRECT *pc, WORD *pdulx,
 	WORD
 bit_on(x, y, praster, bwidth)
 	WORD		x, y;
+#ifdef C900CC
+	LPBYTE		praster;	/* [C900] callers pass ib_pmask */
+#else
 	LONG		praster;
+#endif
 	WORD		bwidth;
 {
 	WORD		windex;
@@ -495,7 +535,14 @@ bit_on(x, y, praster, bwidth)
 *	If the current view is by text strings then use the name
 *	portion of the text string.
 */
-WORD act_chkobj(LPTREE tree, WORD root, WORD obj, WORD mx, WORD my, WORD w, WORD h)
+WORD act_chkobj(tree, root, obj, mx, my, w, h)
+LPTREE tree;
+WORD root;
+WORD obj;
+WORD mx;
+WORD my;
+WORD w;
+WORD h;
 {
 	LPTREE		olist;
 	ICONBLK		*ib;
@@ -542,8 +589,16 @@ WORD act_chkobj(LPTREE tree, WORD root, WORD obj, WORD mx, WORD my, WORD w, WORD
 /*
 *	Change a single objects state.
 */
-WORD act_chg(WORD wh, LPTREE tree, WORD root, WORD obj, GRECT *pc, 
-			UWORD chgvalue, WORD dochg, WORD dodraw, WORD chkdisabled)
+WORD act_chg(wh, tree, root, obj, pc, chgvalue, dochg, dodraw, chkdisabled)
+WORD wh;
+LPTREE tree;
+WORD root;
+WORD obj;
+GRECT *pc;
+UWORD chgvalue;
+WORD dochg;
+WORD dodraw;
+WORD chkdisabled;
 {
 	UWORD		curr_state;
 	UWORD		old_state;
@@ -589,9 +644,16 @@ WORD act_chg(WORD wh, LPTREE tree, WORD root, WORD obj, GRECT *pc,
 *	Change state of all objects partially intersecting the given rectangle
 *	but allow one object to be excluded.
 */
-VOID act_allchg(WORD wh, LPTREE tree, WORD root, WORD ex_obj, 
-			GRECT *pt, GRECT *pc, 
-			WORD chgvalue, WORD dochg, WORD dodraw)
+VOID act_allchg(wh, tree, root, ex_obj, pt, pc, chgvalue, dochg, dodraw)
+WORD wh;
+LPTREE tree;
+WORD root;
+WORD ex_obj;
+GRECT *pt;
+GRECT *pc;
+WORD chgvalue;
+WORD dochg;
+WORD dodraw;
 {
 	WORD		obj, newstate;
 	LPTREE	olist;
@@ -655,8 +717,15 @@ VOID act_allchg(WORD wh, LPTREE tree, WORD root, WORD ex_obj,
 *	Single click action on the specified tree of objects.
 */
 /* BugFix	*/
-VOID act_bsclick(WORD wh, LPTREE tree, WORD root, WORD mx, WORD my, 
-				WORD keystate, GRECT *pc, WORD dclick)
+VOID act_bsclick(wh, tree, root, mx, my, keystate, pc, dclick)
+WORD wh;
+LPTREE tree;
+WORD root;
+WORD mx;
+WORD my;
+WORD keystate;
+GRECT *pc;
+WORD dclick;
 {
 	WORD		obj;
 	WORD		shifted;
@@ -702,14 +771,15 @@ VOID act_bsclick(WORD wh, LPTREE tree, WORD root, WORD mx, WORD my,
 /*
 *	Button stayed down over the specified tree of objects.
 */
-WORD act_bdown(WORD wh, 		//22
-				LPTREE tree, 	//24
-				WORD root, 		//28
-				WORD *in_mx, 	//2a
-				WORD *in_my, 	//2c
-				WORD keystate,  //2e
-				GRECT *pc, 		//30
-				WORD *pdobj)	//32
+WORD act_bdown(wh, tree, root, in_mx, in_my, keystate, pc, pdobj)
+WORD wh;
+LPTREE tree;
+WORD root;
+WORD *in_mx;
+WORD *in_my;
+WORD keystate;
+GRECT *pc;
+WORD *pdobj;	/*32 */
 {
 	WORD		sobj;
 	WORD		numobs, button;
@@ -751,7 +821,7 @@ WORD act_bdown(WORD wh, 		//22
 			pxypts = &G.g_xytext[0];
 	      }
 	      gr_drgplns(l_mx, l_my, &gl_rfull, 
-					numpts, pxypts, numobs, G.g_xyobpts, // DESKTOP v1.2 extra parameters
+					numpts, pxypts, numobs, G.g_xyobpts, /* DESKTOP v1.2 extra parameters */
 	      			&dulx, &duly, &dst_wh, pdobj);
 	      if (dst_wh) 
 	      {
@@ -763,7 +833,7 @@ WORD act_bdown(WORD wh, 		//22
 	      } /* if (dst_wh */
 	      else
 	      {	/* DESKTOP v1.2: Dragging onto the desktop */
-	        if (wh == 0 && (*pdobj == root)) // Dragging from desktop
+	        if (wh == 0 && (*pdobj == root)) /* Dragging from desktop */
 	        {
 	        	move_drvicon(tree, root, dulx, duly, G.g_xyobpts);
 		        dst_wh = NIL;

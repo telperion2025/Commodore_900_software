@@ -128,10 +128,21 @@ app_rdicon()
 
 	for (i = 0; i < NUM_NAMICS; ++i)
 	{
+#ifdef C900CC
+		/* [C900] the table can start at an odd address: the Z8000
+		 * reads words only at even ones, so take it a byte at a time
+		 * (big-endian, as tools/icn2be.py writes it) */
+		LPBYTE pv = G.a_datastart + gl_iconstart + i * 2;
+
+		fixup = (((pv[0] & 0xFF) << 8) | (pv[1] & 0xFF)) - poffset;
+		pv[0] = fixup >> 8;
+		pv[1] = fixup;
+#else
 		LPWORD pv = (LPWORD)(G.a_datastart + gl_iconstart + i * 2);
 
 		fixup = *pv - poffset;
 		*pv   = fixup;
+#endif
 
 		if (G.a_datastart[fixup]) ++gl_numics;
 	}

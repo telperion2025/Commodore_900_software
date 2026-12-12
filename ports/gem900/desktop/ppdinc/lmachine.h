@@ -36,17 +36,17 @@ EXTERN BYTE	*strscn();
 						/* return length of 	*/
 						/*   string pointed at	*/
 						/*   by long pointer	*/
-EXTERN WORD	LSTRLEN(LPBYTE);
+EXTERN WORD	LSTRLEN();
 						/* copy n words from	*/
 						/*   src long ptr to	*/
 						/*   dst long ptr i.e.,	*/
 						/*   LWCOPY(dlp, slp, n)*/
-EXTERN WORD	LWCOPY(LPWORD,LPWORD, WORD);
+EXTERN WORD	LWCOPY();
 						/* copy n words from	*/
 						/*   src long ptr to	*/
 						/*   dst long ptr i.e.,	*/
 						/*   LBCOPY(dlp, slp, n)*/
-EXTERN BYTE	LBCOPY(LPBYTE, LPBYTE, WORD);
+EXTERN BYTE	LBCOPY();
 						/* move bytes into wds*/
 						/*   from src long ptr to*/
 						/*   dst long ptr i.e.,	*/
@@ -54,9 +54,9 @@ EXTERN BYTE	LBCOPY(LPBYTE, LPBYTE, WORD);
 						/*   encountered, then	*/
 						/*   num moved is returned*/
 						/*   LBWMOV(dwlp, sblp)*/
-EXTERN WORD	LBWMOV(LPWORD, LPBYTE);
+EXTERN WORD	LBWMOV();
 
-EXTERN WORD	LSTCPY(LPBYTE, LPBYTE);
+EXTERN WORD	LSTCPY();
 						/* coerce short ptr to	*/
 						/*   low word  of long	*/
 #define LW(x) ( (LONG)((UWORD)(x)) )
@@ -76,11 +76,11 @@ EXTERN WORD	LSTCPY(LPBYTE, LPBYTE);
 						/*   a word value	*/
 #define LHIBT(x) ((BYTE)( (x >> 8) & 0x00ff))
 
-EXTERN LPVOID LLDS(VOID);
+EXTERN LPVOID LLDS();
 
 						/* return long address	*/
 						/*   of the code seg	*/
-EXTERN LPVOID LLCS(VOID);
+EXTERN LPVOID LLCS();
 
 
 /************************************************************************/

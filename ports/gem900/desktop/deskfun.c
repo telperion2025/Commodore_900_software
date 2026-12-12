@@ -22,7 +22,12 @@
 *	Routine to transfer a string that requires integrated variables
 *	that are merged in.  The resultant alert is then displayed;
 */
+#ifdef C900CC
+WORD fun_alert(defbut, stnum)	/* [C900] K&R: the rest follow stnum */
+WORD defbut, stnum;
+#else
 WORD fun_alert(WORD defbut, WORD stnum, ...)
+#endif
 {
 	va_list ap;
 	va_start(ap, stnum);
@@ -38,8 +43,13 @@ WORD fun_alert(WORD defbut, WORD stnum, ...)
 }
 
 
-VOID fun_msg(WORD type, WORD w3, WORD w4, WORD w5, 
-			 WORD w6, WORD w7)
+VOID fun_msg(type, w3, w4, w5, w6, w7)
+WORD type;
+WORD w3;
+WORD w4;
+WORD w5;
+WORD w6;
+WORD w7;
 {
 	/* keep DESKTOP messages internal to DESKTOP -- no AES call	*/
 	G.g_rmsg[0] = type;
@@ -56,7 +66,8 @@ VOID fun_msg(WORD type, WORD w3, WORD w4, WORD w5,
 /*
 *	Rebuild window path and pflist
 */
-VOID fun_rebld(WNODE *pwin)
+VOID fun_rebld(pwin)
+WNODE *pwin;
 {
 	WORD		i, x, y, w, h;
 	BYTE		*ptst;
@@ -75,7 +86,7 @@ VOID fun_rebld(WNODE *pwin)
 	  {
 	    pn_active(pwin->w_path);
 	    desk_verify(pwin->w_id, TRUE);
-// DESKTOP v1.2: Uncommented the "info line" bit.
+/* DESKTOP v1.2: Uncommented the "info line" bit. */
 	    win_sinfo(pwin);
 	    wind_setl(pwin->w_id, WF_INFO, ADDR(&pwin->w_info[0]));
 
@@ -89,7 +100,8 @@ VOID fun_rebld(WNODE *pwin)
 /*
 *	Routine that creates a new directory in the specified window/path
 */
-WORD fun_mkdir(WNODE *pw_node)
+WORD fun_mkdir(pw_node)
+WNODE *pw_node;
 {
 	PNODE		*pp_node;
 	LPTREE		tree;
@@ -145,8 +157,14 @@ WORD fun_mkdir(WNODE *pw_node)
 	return(TRUE);
 } /* fun_mkdir */
 
-WORD fun_op(WORD op, PNODE *pspath, BYTE *pdest, 
-			WORD dulx, WORD duly, WORD from_disk, WORD src_ob)
+WORD fun_op(op, pspath, pdest, dulx, duly, from_disk, src_ob)
+WORD op;
+PNODE *pspath;
+BYTE *pdest;
+WORD dulx;
+WORD duly;
+WORD from_disk;
+WORD src_ob;
 {
 	WORD		fcnt, dcnt;
 	LONG		size;
@@ -179,16 +197,24 @@ WORD fun_op(WORD op, PNODE *pspath, BYTE *pdest,
 *	Routine to call when a list of files has been dragged on
 *	top of a particular destination inside of a window.
 */
-WORD fun_wdst(PNODE *pspath, BYTE *pdspec, WORD datype, FNODE *pdf, 
-			WORD dulx, WORD duly, WORD from_disk, WORD src_ob, WORD *pdo_both)
-//	PNODE		*pspath;		/* source path		*/
-//	BYTE		*pdspec;		/* destination file spec*/
-//	WORD		datype;			/* destination icon	*/
-//	FNODE		*pdf;			/* destination file/fold*/
-//	WORD		dulx, duly;		/* destination x, y	*/
-//	WORD		from_disk;		/* TRUE if src is disk	*/
-//	WORD		src_ob;			/* source object	*/
-//	WORD		*pdo_both;		/* see AT_ISFOLD below  */
+WORD fun_wdst(pspath, pdspec, datype, pdf, dulx, duly, from_disk, src_ob, pdo_both)
+PNODE *pspath;
+BYTE *pdspec;
+WORD datype;
+FNODE *pdf;
+WORD dulx;
+WORD duly;
+WORD from_disk;
+WORD src_ob;
+WORD *pdo_both;
+/*	PNODE		*pspath;		/* source path		* / */
+/*	BYTE		*pdspec;		/* destination file spec* / */
+/*	WORD		datype;			/* destination icon	* / */
+/*	FNODE		*pdf;			/* destination file/fold* / */
+/*	WORD		dulx, duly;		/* destination x, y	* / */
+/*	WORD		from_disk;		/* TRUE if src is disk	* / */
+/*	WORD		src_ob;			/* source object	* / */
+/*	WORD		*pdo_both;		/* see AT_ISFOLD below  * / */
 {
 	WORD		op;
 	BYTE		*pdname, drv_ltr, *ptmp;
@@ -279,7 +305,13 @@ WORD fun_wdst(PNODE *pspath, BYTE *pdspec, WORD datype, FNODE *pdf,
 *	and the destination is either a window or another
 *	disk.
 */
-WORD fun_disk(WORD src_ob, WNODE *pdw, WORD datype, FNODE *pdf, WORD dulx, WORD duly)
+WORD fun_disk(src_ob, pdw, datype, pdf, dulx, duly)
+WORD src_ob;
+WNODE *pdw;
+WORD datype;
+FNODE *pdf;
+WORD dulx;
+WORD duly;
 {
 	WORD		ret, do_both;
 	FNODE		*pf;
@@ -331,7 +363,12 @@ WORD fun_disk(WORD src_ob, WNODE *pdw, WORD datype, FNODE *pdf, WORD dulx, WORD 
 *	window to another window (it might be the same window) and 
 *	dropped on a particular icon or open space.
 */
-VOID fun_drag(WORD src_wh, WORD dst_wh, WORD dst_ob, WORD dulx, WORD duly)
+VOID fun_drag(src_wh, dst_wh, dst_ob, dulx, duly)
+WORD src_wh;
+WORD dst_wh;
+WORD dst_ob;
+WORD dulx;
+WORD duly;
 {
 	WORD		ret, junk, datype, src_ob, do_both;
 	WNODE		*psw, *pdw;
@@ -381,7 +418,8 @@ VOID fun_drag(WORD src_wh, WORD dst_wh, WORD dst_ob, WORD dulx, WORD duly)
 *	Routine to call when several icons have been dragged from a
 *	desktop to the desktop and dropped on a particular icon.
 */
-VOID fun_del(WNODE *pdw)
+VOID fun_del(pdw)
+WNODE *pdw;
 {
 	WORD		src_ob, ret;
 	LPICON		spib;
@@ -428,7 +466,9 @@ VOID fun_del(WNODE *pdw)
 	} /* else */
 } /* fun_del */
 
-WORD cmp_names(BYTE *psrc, BYTE *pdst)
+WORD cmp_names(psrc, pdst)
+BYTE *psrc;
+BYTE *pdst;
 {
 	WORD		ret;
 	BYTE		*lastslsh, *ptmp;

@@ -19,10 +19,12 @@ EXTERN WORD	chdir();
 EXTERN WORD	c9_runaes();
 EXTERN VOID	gem_main();
 EXTERN WORD	c9_demo();
+EXTERN WORD	GEMAIN();		/* the FreeGEM Desktop (desktop/) */
 EXTERN WORD	totpds;
 
 MLOCAL BYTE	c9_psp[256];
 MLOCAL BYTE	c9_env[] = "PATH=C:\\\0\0";
+MLOCAL BYTE	*c9_argv[] = { "DESKTOP.APP", (BYTE *)0 };
 
 /* the programs the shell can run: DOS file name, then entry */
 	WORD
@@ -31,6 +33,8 @@ c9_apps(name, tail)
 	BYTE		*tail;
 {
 	if (strcmp(name, "DESKTOP.APP"))
+	  return( GEMAIN(1, c9_argv) );
+	if (strcmp(name, "DEMO.APP"))
 	  return( c9_demo() );
 	return(-1);
 }

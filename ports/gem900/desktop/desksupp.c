@@ -20,7 +20,8 @@
 /*
 *	Clear out the selections for this particular window
 */
-VOID desk_clear(WORD wh)
+VOID desk_clear(wh)
+WORD wh;
 {
 	WNODE		*pw;
 	GRECT		c;
@@ -42,7 +43,9 @@ VOID desk_clear(WORD wh)
 /*
 *	Verify window display by building a new view.
 */
-VOID desk_verify(WORD wh, WORD changed)
+VOID desk_verify(wh, changed)
+WORD wh;
+WORD changed;
 {
 	WNODE		*pw;
 	WORD		xc, yc, wc, hc;
@@ -61,18 +64,23 @@ VOID desk_verify(WORD wh, WORD changed)
 	  	G.g_croot = pw->w_root;
 		}
 	}
-	else G.g_croot = 1;	// DESKTOP v1.2: The Desktop
+	else G.g_croot = 1;	/* DESKTOP v1.2: The Desktop */
 
 	G.g_cwin = wh;
 	G.g_wlastsel = wh;
 }
 
 
-WORD do_wredraw(WORD w_handle, WORD xc, WORD yc, WORD wc, WORD hc)
+WORD do_wredraw(w_handle, xc, yc, wc, hc)
+WORD w_handle;
+WORD xc;
+WORD yc;
+WORD wc;
+WORD hc;
 {
 	GRECT		clip_r, t;
 	WNODE		*pw;
-	LPTREE		tree = G.a_screen;	// DESKTOP v1.2
+	LPTREE		tree = G.a_screen;	/* DESKTOP v1.2 */
 	WORD		root;
 
 	clip_r.g_x = xc;
@@ -83,10 +91,10 @@ WORD do_wredraw(WORD w_handle, WORD xc, WORD yc, WORD wc, WORD hc)
 	if (w_handle != 0)
 	{
 	  pw = win_find(w_handle);
-	//  tree = G.a_screen; // DESKTOP v1.2 does this above
+	/*  tree = G.a_screen; // DESKTOP v1.2 does this above */
 	  root = pw->w_root;
 	}
-	else root = 1;    // DESKTOP v1.2 draws the desk  return( TRUE );
+	else root = 1;    /* DESKTOP v1.2 draws the desk  return( TRUE ); */
 
 	graf_mouse(M_OFF, 0x0L);
 
@@ -108,7 +116,13 @@ WORD do_wredraw(WORD w_handle, WORD xc, WORD yc, WORD wc, WORD hc)
 *	Picks ob_x, ob_y, ob_width, ob_height fields out of object list.
 */
 
-VOID get_xywh(OBJECT *olist, WORD obj, WORD *px, WORD *py, WORD *pw, WORD *ph)
+VOID get_xywh(olist, obj, px, py, pw, ph)
+OBJECT *olist;
+WORD obj;
+WORD *px;
+WORD *py;
+WORD *pw;
+WORD *ph;
 {
 	*px = olist[obj].ob_x;
 	*py = olist[obj].ob_y;
@@ -120,12 +134,16 @@ VOID get_xywh(OBJECT *olist, WORD obj, WORD *px, WORD *py, WORD *pw, WORD *ph)
 *	Picks ob_spec field out of object list.
 */
 
-LPICON get_spec(OBJECT *olist, WORD obj)
+LPICON get_spec(olist, obj)
+OBJECT *olist;
+WORD obj;
 {
 	return (LPICON)(olist[obj].ob_spec);
 }
 
-VOID do_xyfix(WORD *px, WORD *py)
+VOID do_xyfix(px, py)
+WORD *px;
+WORD *py;
 {
 	WORD		tx, ty, tw, th;
 
@@ -137,16 +155,23 @@ VOID do_xyfix(WORD *px, WORD *py)
 	*py = max(*py, ty);
 }
 
-VOID do_wopen(WORD new_win, WORD wh, WORD curr, WORD x, WORD y, WORD w, WORD h)
+VOID do_wopen(new_win, wh, curr, x, y, w, h)
+WORD new_win;
+WORD wh;
+WORD curr;
+WORD x;
+WORD y;
+WORD w;
+WORD h;
 {
 	GRECT		d,c;
 
 	do_xyfix(&x, &y);
-	// DESKTOP v1.2: Zooming box effect
+	/* DESKTOP v1.2: Zooming box effect */
 	get_xywh(G.g_screen, curr,      &d.g_x, &d.g_y, &d.g_w, &d.g_h);
 	get_xywh(G.g_screen, G.g_croot, &c.g_x, &c.g_y, &c.g_w, &c.g_h);
 
-	// DESKTOP v1.2: Zooming box effect
+	/* DESKTOP v1.2: Zooming box effect */
 	d.g_x += c.g_x;
 	d.g_y += c.g_y;
 				
@@ -163,7 +188,8 @@ VOID do_wopen(WORD new_win, WORD wh, WORD curr, WORD x, WORD y, WORD w, WORD h)
 
 
 /* DESKTOP v1.2 version... */
-VOID do_wfull(WORD wh)
+VOID do_wfull(wh)
+WORD wh;
 {
 	GRECT		curr, prev, full;
 
@@ -236,21 +262,28 @@ VOID do_wfull(WORD wh)
 *	Open a directory, it may be the root or a subdirectory.
 */
 
-WORD do_diropen(WNODE *pw, WORD new_win, WORD curr_icon, WORD drv, 
-				BYTE *ppath, BYTE *pname, BYTE *pext, GRECT *pt,
-				WORD redraw)
+WORD do_diropen(pw, new_win, curr_icon, drv, ppath, pname, pext, pt, redraw)
+WNODE *pw;
+WORD new_win;
+WORD curr_icon;
+WORD drv;
+BYTE *ppath;
+BYTE *pname;
+BYTE *pext;
+GRECT *pt;
+WORD redraw;
 {
 	WORD		ret;
 	PNODE		*tmp;
 
-//	dbg("do_diropen: ppath=%s pname=%s pext=%s\n", ppath, pname, pext);	
+/*	dbg("do_diropen: ppath=%s pname=%s pext=%s\n", ppath, pname, pext); */
 						/* convert to hourglass	*/
 	graf_mouse(HGLASS, 0x0L);
 						/* open a path node	*/
 	tmp = pn_open(drv, ppath, pname, pext, F_SUBDIR);
 	if ( tmp == NULL)
 	{
- 	  //dbg("do_diropen: pn_open failed; returning.\n");
+ 	  /*dbg("do_diropen: pn_open failed; returning.\n"); */
 	  graf_mouse(ARROW, 0x0L);
 	  return(FALSE);
 	}
@@ -269,9 +302,9 @@ WORD do_diropen(WNODE *pw, WORD new_win, WORD curr_icon, WORD drv,
 						/* set new name and info*/
 						/*   lines for window	*/
 	win_sname(pw);
-	win_sinfo(pw);		// DESKTOP v1.2 reinstated 
+	win_sinfo(pw);		/* DESKTOP v1.2 reinstated */
 	wind_setl(pw->w_id, WF_NAME, ADDR(&pw->w_name[0]));
-	wind_setl(pw->w_id, WF_INFO, ADDR(&pw->w_info[0])); // DESKTOP v1.2
+	wind_setl(pw->w_id, WF_INFO, ADDR(&pw->w_info[0])); /* DESKTOP v1.2 */
 	
 						/* do actual wind_open	*/
 	if (curr_icon)
@@ -298,8 +331,13 @@ WORD do_diropen(WNODE *pw, WORD new_win, WORD curr_icon, WORD drv,
 *	Open an application
 */
 
-WORD do_aopen(ANODE *pa, WORD isapp, WORD curr, WORD drv, 
-			  BYTE *ppath, BYTE *pname)
+WORD do_aopen(pa, isapp, curr, drv, ppath, pname)
+ANODE *pa;
+WORD isapp;
+WORD curr;
+WORD drv;
+BYTE *ppath;
+BYTE *pname;
 {
 	WORD		ret, done;
 	WORD		isgraf, isover, isparm, uninstalled;
@@ -414,7 +452,8 @@ WORD do_aopen(ANODE *pa, WORD isapp, WORD curr, WORD drv,
 *	Open a disk
 */
 
-WORD do_dopen(WORD curr)
+WORD do_dopen(curr)
+WORD curr;
 {
 	WORD		drv;
 	WNODE		*pw;
@@ -447,21 +486,28 @@ WORD do_dopen(WORD curr)
 *	Open a folder
 */
 /* Extra parameters not in DESKTOP v1.2 */
-VOID do_fopen(WNODE *pw, WORD curr, WORD drv, 
-	      BYTE *ppath, BYTE *pname, BYTE *pext, WORD chkall, WORD redraw)
+VOID do_fopen(pw, curr, drv, ppath, pname, pext, chkall, redraw)
+WNODE *pw;
+WORD curr;
+WORD drv;
+BYTE *ppath;
+BYTE *pname;
+BYTE *pext;
+WORD chkall;
+WORD redraw;
 {
 	GRECT		t;
 	WORD		ok;
 	BYTE		*pp, *pnew;
 
-//	dbg("do_fopen: drv=%d ppath=%s pname=%s pext=%s\n", drv, ppath, pname, pext);	
+/*	dbg("do_fopen: drv=%d ppath=%s pname=%s pext=%s\n", drv, ppath, pname, pext); */
 	ok = TRUE;
 	pnew = ppath;
 	wind_get(pw->w_id, WF_WXYWH, &t.g_x, &t.g_y, &t.g_w, &t.g_h);
 	pro_chdir(drv, "");
 	if (DOS_ERR)
 	{
-	  //dbg("do_fopen: pro_chdir() failed!\n", drv);
+	  /*dbg("do_fopen: pro_chdir() failed!\n", drv); */
 	  true_closewnd(pw);
 	/* Elaborate checks not present in DESKTOP v1.2; bring them back
 	 * for FreeGEM */
@@ -470,7 +516,7 @@ VOID do_fopen(WNODE *pw, WORD curr, WORD drv,
 	    if (!chkall)
 	    {
 	      fun_alert(1, STDEEPPA);
-	      //dbg("do_fopen: STDEEPPA 2\n");
+	      /*dbg("do_fopen: STDEEPPA 2\n"); */
 	    }
 	    else
 	    {
@@ -486,7 +532,7 @@ VOID do_fopen(WNODE *pw, WORD curr, WORD drv,
 	  pro_chdir(drv, ppath);
 	  if (DOS_ERR)
 	  {
-	    //dbg("do_fopen: DOS error %d!\n", DOS_AX);
+	    /*dbg("do_fopen: DOS error %d!\n", DOS_AX); */
 	    if ( DOS_AX == E_PATHNOTFND )
 	    {				/* DOS path is too long?	*/
 	      if (chkall)
@@ -527,12 +573,12 @@ VOID do_fopen(WNODE *pw, WORD curr, WORD drv,
 	  if ( !ok )
 	  {
 	    fun_alert(1, STDEEPPA);
-	    //dbg("do_fopen: Current path: %s\n", ppath);
+	    /*dbg("do_fopen: Current path: %s\n", ppath); */
 	    					/* back up one level	*/
 	    pp = ppath + strlen(ppath);
 	    while(pp[0] != '\\' && pp[0] != '/') pp--;
 	    pp[0] = 0;
-	    //dbg("do_fopen: Truncated path: %s\n", ppath);
+	    /*dbg("do_fopen: Truncated path: %s\n", ppath); */
 	    do_diropen(pw, FALSE, curr, drv, pnew, pname, pext, &t, redraw);
 	  }
 	}
@@ -543,7 +589,8 @@ VOID do_fopen(WNODE *pw, WORD curr, WORD drv,
 *	Open an icon
 */
 
-WORD do_open(WORD curr)
+WORD do_open(curr)
+WORD curr;
 {
 	WORD		done;
 	ANODE		*pa;
@@ -580,20 +627,20 @@ WORD do_open(WORD curr)
 		    strlcat(path, "\\", sizeof(path));
 		  /* No check in DESKTOP v1.2, but that's no reason to
 		   * omit it from the FreeGEM version */
-//		  dbg("do_open: path=%s pf->f_name=%s\n", path, pf->f_name);
+/*		  dbg("do_open: path=%s pf->f_name=%s\n", path, pf->f_name); */
 		  if ( (strlen(&path[0]) + LEN_ZFNAME) >= (LEN_ZPATH-3) )
 		  {
 		    fun_alert(1, STDEEPPA);
-//		    dbg("STDEEPPA 1\n");
+/*		    dbg("STDEEPPA 1\n"); */
 		  }
 		  else
 		  {
 		    strlcat(path, pf->f_name, sizeof(path));
 		    pw->w_cvrow = 0;		/* reset slider		*/
-//		    dbg("do_open: new path=%s\n", path);
+/*		    dbg("do_open: new path=%s\n", path); */
 		    do_fopen(pw, curr, drv, &path[0], &name[0],
 		    	     &ext[0], FALSE, TRUE);
-//		    dbg("do_open: do_fopen() returned\n");
+/*		    dbg("do_open: do_fopen() returned\n"); */
 		  }
 		}
 		break;
@@ -607,7 +654,7 @@ WORD do_open(WORD curr)
 		do_fopen(pw, curr, drv, &path[0], &name[0], &ext[0], FALSE, TRUE);*/
 		do_dopen(curr);
 		break;
-		// DESKTOP v1.2: Trash
+		/* DESKTOP v1.2: Trash */
 		case AT_ISTRSH:
 		form_alert(1, ini_str(STNOOPEN));
 		break;
@@ -623,7 +670,8 @@ WORD do_open(WORD curr)
 *	Get information on an icon.
 */
 
-WORD do_info(WORD curr)
+WORD do_info(curr)
+WORD curr;
 {
 	WORD		ret, junk;
 	ANODE		*pa;
@@ -655,11 +703,11 @@ WORD do_info(WORD curr)
 		  inf_folder(&pw->w_path->p_spec[0], pf);
 		break;
 	    case AT_ISDISK:
-		// DESKTOP v2.x+ version inf_disk( pf->f_junk );
+		/* DESKTOP v2.x+ version inf_disk( pf->f_junk ); */
 		junk = (get_spec(G.g_screen, curr)->ib_char) & 0xFF;
 		inf_disk(junk);
 		break;
-		// Trashcan in DESKTOP v1.2
+		/* Trashcan in DESKTOP v1.2 */
 		case AT_ISTRSH:
 		tree = G.a_trees[ADTRINFO];
 		inf_show(tree, 0);
@@ -824,7 +872,10 @@ do_chkall(redraw)
 } /* do_chkall */
 
 
-WORD alert_s(WORD defbut, WORD alert_num, BYTE *s)
+WORD alert_s(defbut, alert_num, s)
+WORD defbut;
+WORD alert_num;
+BYTE *s;
 {
 	char tmp[256];
 	WORD ret;
@@ -838,7 +889,10 @@ WORD alert_s(WORD defbut, WORD alert_num, BYTE *s)
 }
 
 
-WORD menu_item_to_alert_s( WORD def_but, WORD alert_num, WORD item )
+WORD menu_item_to_alert_s(def_but, alert_num, item)
+WORD def_but;
+WORD alert_num;
+WORD item;
 {
 OBJECT far	*ptrItem;
 char *		ptr ;
@@ -849,11 +903,11 @@ char *		ptr ;
 
     /* remove leading spaces, strip out underbars and ellipses */
     ptr = G.g_1text + strspn( G.g_1text, " " ) ;
-    memmove( (void *)G.g_1text, (void *)ptr, strlen( G.g_1text ) ) ;
+    memmove( (char *)G.g_1text, (char *)ptr, strlen( G.g_1text ) ) ;
     
     ptr = strchr( G.g_1text, '_' ) ;
     if ( ptr )
-	memmove( (void *)ptr, (void *)(ptr+1), strlen( G.g_1text ) ) ;
+	memmove( (char *)ptr, (char *)(ptr+1), strlen( G.g_1text ) ) ;
 	
     ptr = strchr( G.g_1text, '.' ) ;
     if ( ptr )

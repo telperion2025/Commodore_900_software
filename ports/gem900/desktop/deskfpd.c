@@ -62,8 +62,12 @@ VOID fpd_start()
 *	Build a filespec out of drive letter, a pointer to a path, a pointer
 *	to a filename, and a pointer to an extension.
 */
-WORD fpd_bldspec(WORD drive, BYTE *ppath, BYTE *pname, 
-				 BYTE *pext, BYTE *pspec)
+WORD fpd_bldspec(drive, ppath, pname, pext, pspec)
+WORD drive;
+BYTE *ppath;
+BYTE *pname;
+BYTE *pext;
+BYTE *pspec;
 {
 /* BUGFIX 2.1	*/
 	if ( (strlen(ppath) + LEN_ZFNAME) >= (LEN_ZPATH-3) )
@@ -99,8 +103,12 @@ WORD fpd_bldspec(WORD drive, BYTE *ppath, BYTE *pname,
 *	Parse a filespec into its drive, path, name, and extension
 *	parts.
 */
-VOID fpd_parse(BYTE *pspec, WORD *pdrv, BYTE *ppath, BYTE *pname, 
-			   BYTE *pext)
+VOID fpd_parse(pspec, pdrv, ppath, pname, pext)
+BYTE *pspec;
+WORD *pdrv;
+BYTE *ppath;
+BYTE *pname;
+BYTE *pext;
 {
 	BYTE		*pstart, *p1st, *plast, *pperiod;
 
@@ -163,7 +171,9 @@ VOID fpd_parse(BYTE *pspec, WORD *pdrv, BYTE *ppath, BYTE *pname,
 *	Find the file node that matches a particular object id.
 */
 
-FNODE *fpd_ofind(FNODE *pf, WORD obj)
+FNODE *fpd_ofind(pf, obj)
+FNODE *pf;
+WORD obj;
 {
 	while(pf)
 	{
@@ -179,7 +189,9 @@ FNODE *fpd_ofind(FNODE *pf, WORD obj)
 *	Find the list item that is after start and points to stop item.
 */
 
-BYTE *fpd_elist(FNODE *pfpd, FNODE *pstop)
+BYTE *fpd_elist(pfpd, pstop)
+FNODE *pfpd;
+FNODE *pstop;
 {
 	while( pfpd->f_next != pstop )
 	  pfpd = pfpd->f_next;
@@ -191,7 +203,8 @@ BYTE *fpd_elist(FNODE *pfpd, FNODE *pstop)
 *	Free a single file node
 */
 
-VOID fn_free(FNODE *thefile)
+VOID fn_free(thefile)
+FNODE *thefile;
 {
 	FNODE *fn;
 
@@ -199,8 +212,8 @@ VOID fn_free(FNODE *thefile)
 	{
 		if (thefile == fn)
 		{
-			//dbg("fn_free(%x): Trying to free a free FNODE\n",
-			//		thefile);
+			/*dbg("fn_free(%x): Trying to free a free FNODE\n", */
+			/*		thefile); */
 			form_alert(1, "[3][Internal error!|"
 			"Trying to free a free FNODE][ Cancel ]");
 			return;
@@ -208,14 +221,15 @@ VOID fn_free(FNODE *thefile)
 	}	
 	thefile->f_next = G.g_favail;
 	G.g_favail = thefile;
-	//dbg("fn_free(%x)\n: Success", thefile);
+	/*dbg("fn_free(%x)\n: Success", thefile); */
 }
 
 
 /*
 *	Free a list of file nodes.
 */
-VOID fl_free(FNODE *pflist)
+VOID fl_free(pflist)
+FNODE *pflist;
 {
 	FNODE		*thelast;
 
@@ -223,7 +237,7 @@ VOID fl_free(FNODE *pflist)
 	{
 		if (pflist == thelast)
 		{
-			//dbg("fl_free(%x)\n: Freeing a free FNODE", pflist);
+			/*dbg("fl_free(%x)\n: Freeing a free FNODE", pflist); */
 			form_alert(1, "[3][Internal error!|"
 			"Trying to free a free FNODE][ Cancel ]");
 			return;
@@ -234,7 +248,7 @@ VOID fl_free(FNODE *pflist)
 	  thelast = (FNODE *) fpd_elist(pflist, NULL);
 	  thelast->f_next = G.g_favail;
 	  G.g_favail = pflist;
-	  //dbg("fl_free(%x): Success\n", pflist);
+	  /*dbg("fl_free(%x): Success\n", pflist); */
 	}
 }
 
@@ -278,17 +292,18 @@ PNODE *pn_alloc()
 						/* init. and return	*/
 	  thepath->p_flags = 0x0;
 	  thepath->p_flist = (FNODE *) NULL;
-	  //dbg("pn_alloc(): Allocated node %x\n", thepath);
+	  /*dbg("pn_alloc(): Allocated node %x\n", thepath); */
 	  return(thepath);
 	}
-	//dbg("pn_alloc(): No nodes, returning NULL\n");
+	/*dbg("pn_alloc(): No nodes, returning NULL\n"); */
 	return(NULL);
 }
 
 /*
 *	Free a path node.
 */
-VOID pn_free(PNODE *thepath)
+VOID pn_free(thepath)
+PNODE *thepath;
 {
 	PNODE		*pp;
 
@@ -298,7 +313,7 @@ VOID pn_free(PNODE *thepath)
 	{
 		if (pp == thepath)
 		{
-			//dbg("pn_free(%x): Freeing a free PNODE\n", thepath);
+			/*dbg("pn_free(%x): Freeing a free PNODE\n", thepath); */
 			form_alert(1, "[3][Internal error!|"
 			"Trying to free a free PNODE][ Cancel ]");
 			return;
@@ -321,40 +336,46 @@ VOID pn_free(PNODE *thepath)
 						/*   list		*/
 	thepath->p_next = G.g_pavail;
 	G.g_pavail = thepath;
-	//dbg("pn_free(%x): Success\n", thepath);
+	/*dbg("pn_free(%x): Success\n", thepath); */
 }
 
 /*
 *	Close a particular path.
 */
-VOID pn_close(PNODE *thepath)
+VOID pn_close(thepath)
+PNODE *thepath;
 {
-	//dbg("pn_close(%x)\n", thepath);
+	/*dbg("pn_close(%x)\n", thepath); */
 	pn_free(thepath);
 }
 
 /*
 *	Open a particular path.  
 */
-PNODE *pn_open(WORD drive, BYTE *path, BYTE *name, BYTE *ext, WORD attr)
+PNODE *pn_open(drive, path, name, ext, attr)
+WORD drive;
+BYTE *path;
+BYTE *name;
+BYTE *ext;
+WORD attr;
 {
 	PNODE		*thepath;
 
-	//dbg("pn_open(%d,%s,%s,%s,%d)\n", drive, path, name, ext, attr);
+	/*dbg("pn_open(%d,%s,%s,%s,%d)\n", drive, path, name, ext, attr); */
 	thepath = pn_alloc();
 	if (thepath)
 	{
 /* BUGFIX 2.1	*/	
-	  //dbg("pn_open calling fpd_bldspec()\n");
+	  /*dbg("pn_open calling fpd_bldspec()\n"); */
 	  if ( fpd_bldspec(drive, path, name, ext, &thepath->p_spec[0]) )
 	  {
- 	    //dbg("pn_open succeeds: Returning %x\n", thepath);
+ 	    /*dbg("pn_open succeeds: Returning %x\n", thepath); */
 	    thepath->p_attr = attr;
 	    return(thepath);
 	  }
 	  else 
 	  {
- 	    //dbg("pn_open fails: freeing %x\n", thepath);
+ 	    /*dbg("pn_open fails: freeing %x\n", thepath); */
 	    pn_close(thepath);
 	    return(NULL);
 	  }
@@ -368,7 +389,10 @@ PNODE *pn_open(WORD drive, BYTE *path, BYTE *name, BYTE *ext, WORD attr)
 *	determined by which
 */
 
-WORD pn_fcomp(FNODE *pf1, FNODE *pf2, WORD which)
+WORD pn_fcomp(pf1, pf2, which)
+FNODE *pf1;
+FNODE *pf2;
+WORD which;
 {
 	WORD		chk;
 	BYTE		*ps1, *ps2;
@@ -419,7 +443,9 @@ WORD pn_fcomp(FNODE *pf1, FNODE *pf2, WORD which)
 *	the G.g_isort parameter.  Return (-1) if pf1 < pf2, (0) if
 *	pf1 == pf2, and (1) if pf1 > pf2.
 */
-WORD pn_comp(FNODE *pf1, FNODE *pf2)
+WORD pn_comp(pf1, pf2)
+FNODE *pf1;
+FNODE *pf2;
 {
 	/* [JCE] If they're *both* fakes, then compare names */
 	if (pf1->f_attr & pf2->f_attr & F_FAKE)
@@ -451,7 +477,9 @@ MLOCAL int pn_qcomp(const void *pf1, const void *pf2)
 *
 *
 */
-FNODE *pn_sort(WORD lstcnt, FNODE *pflist)
+FNODE *pn_sort(lstcnt, pflist)
+WORD lstcnt;
+FNODE *pflist;
 {
 	FNODE		*pf, *pftemp;
 	FNODE		*newlist;
@@ -657,7 +685,8 @@ WORD pn_active(PNODE *thepath)
 */
 
 
-WORD pn_active(PNODE *thepath)
+WORD pn_active(thepath)
+PNODE *thepath;
 {
 	FNODE *thefile, *prevfile;
 	WORD ret;
@@ -685,11 +714,11 @@ WORD pn_active(PNODE *thepath)
 	  }
 	  else
 	  {
-	    if ( G.g_wdta[30] != '.' )	// skip "." and ".." entries
+	    if ( G.g_wdta[30] != '.' )	/* skip "." and ".." entries */
 	    {
-						// if it is a real file	//
-						//   or directory then	//
-						//   save it		//
+						/* if it is a real file	// */
+						/*   or directory then	// */
+						/*   save it		// */
 	      memcpy(&thefile->f_junk, &G.g_wdta[20], 23);
 	      thefile->f_attr &= ~(F_DESKTOP | F_FAKE);
 	      

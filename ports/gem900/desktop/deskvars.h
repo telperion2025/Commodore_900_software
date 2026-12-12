@@ -10,8 +10,10 @@
 
 EXT USERFUNC drawaddr;
 EXT ICONBLK gl_icons[NUM_WOBS];
+#ifndef C900CC
 extern union	REGS DR;
 #define DOS_AX DR.x.ax
+#endif
 EXT WORD	gl_hchar;
 EXT WORD	gl_wchar;
 EXT WORD	gl_hschar;
@@ -72,11 +74,11 @@ EXT WORD	ig_close;
 EXT WORD	gl_apid;
 
 
-// not in DESKTOP v1.2 EXT LPBYTE	ad_ptext;
-// not in DESKTOP v1.2 EXT LPBYTE	ad_picon;
-// not in DESKTOP v1.2 EXT GRECT	gl_savewin[NUM_WNODES];	/* preserve window x,y,w,h	*/
-// not in DESKTOP v1.2 EXT GRECT	gl_normwin;		/* normal (small) window size	*/
-// not in DESKTOP v1.2 EXT WORD	gl_open1st;		/* index of window to open 1st	*/
+/* not in DESKTOP v1.2 EXT LPBYTE	ad_ptext; */
+/* not in DESKTOP v1.2 EXT LPBYTE	ad_picon; */
+/* not in DESKTOP v1.2 EXT GRECT	gl_savewin[NUM_WNODES];	/* preserve window x,y,w,h	* / */
+/* not in DESKTOP v1.2 EXT GRECT	gl_normwin;		/* normal (small) window size	* / */
+/* not in DESKTOP v1.2 EXT WORD	gl_open1st;		/* index of window to open 1st	* / */
 EXT BYTE	gl_defdrv;		/* letter of lowest drive	*/
 /* Bring back some bits not in DESKTOP v1.2 */
 EXT WORD	can_iapp;		/* TRUE if INSAPP enabled	*/
@@ -96,6 +98,8 @@ EXT BYTE	gl_buffer[SIZE_BUFF];
 EXT WORD	in_type;		/* True if displaying file contents */
 
 extern WORD global[G_SIZE];
+#ifndef C900CC
 extern WORD DOS_ERR;
+#endif
 
 EXT X_BUF_V2 gl_xbuf;
