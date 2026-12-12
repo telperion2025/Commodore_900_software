@@ -280,6 +280,8 @@ again:
 
 		case PROGRAM: /* input comes from the program */
 			curmove = pickmove(color);
+			if (!interactive)	/* -b: tell the other side */
+				printf("%s\n", g_stoc(curmove));
 			break;
 		}
 		if (interactive) {

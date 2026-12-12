@@ -37,5 +37,12 @@ int
 cgetc(i)
 	int i;
 {
-	return (getchar());
+	int c;
+
+	/* Coherent port: the callers keep the result in a char, which is
+	 * unsigned here, and wait for a newline - at end of input they
+	 * would spin for ever. Leave the game the way scanf() EOF does. */
+	if ((c = getchar()) == EOF)
+		exit(1);
+	return (c);
 }

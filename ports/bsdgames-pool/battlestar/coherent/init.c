@@ -51,6 +51,14 @@ initialize(startup)
 	puts("Admiral D.W. Riggle\n");
 	srandomdev();
 	getutmp(uname);
+	/* Coherent port: the night rooms share the day rooms' names (the
+	 * 64K data segment cannot hold two copies), see nightfile.c */
+	{
+		int i;
+
+		for (i = 0; i <= NUMOFROOMS; i++)
+			nightfile[i].name = dayfile[i].name;
+	}
 	if (startup)
 		location = dayfile;
 	wiz = wizard(uname);

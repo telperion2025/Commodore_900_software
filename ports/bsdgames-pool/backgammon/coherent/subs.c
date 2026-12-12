@@ -427,8 +427,9 @@ fixtty(mode)
 		newpos();
 	buflush();
 	tty.sg_flags = mode;
-	if (ioctl(0, TIOCSETN, (char *) &tty) < 0)
-		errexit("fixtty");
+	/* stdin may be a file (the smoke run): no tty to set. errexit()
+	 * here would loop, as getout() calls fixtty() again */
+	(void) ioctl(0, TIOCSETN, (char *) &tty);
 }
 
 void

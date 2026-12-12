@@ -1110,25 +1110,27 @@ void
 initplayer(playerp)
 	struct player *playerp;
 {
-	playerp->p_experience =
-	    playerp->p_level =
-	    playerp->p_strength =
-	    playerp->p_sword =
-	    playerp->p_might =
-	    playerp->p_energy =
-	    playerp->p_maxenergy =
-	    playerp->p_shield =
-	    playerp->p_quickness =
-	    playerp->p_quksilver =
-	    playerp->p_speed =
-	    playerp->p_magiclvl =
-	    playerp->p_mana =
-	    playerp->p_brains =
-	    playerp->p_poison =
-	    playerp->p_gems =
-	    playerp->p_sin =
-	    playerp->p_1scratch =
-	    playerp->p_2scratch = 0.0;
+	/* Coherent port: one chained assignment of 20 doubles ran cc1
+	 * out of tree nodes */
+	playerp->p_experience = 0.0;
+	playerp->p_level = 0.0;
+	playerp->p_strength = 0.0;
+	playerp->p_sword = 0.0;
+	playerp->p_might = 0.0;
+	playerp->p_energy = 0.0;
+	playerp->p_maxenergy = 0.0;
+	playerp->p_shield = 0.0;
+	playerp->p_quickness = 0.0;
+	playerp->p_quksilver = 0.0;
+	playerp->p_speed = 0.0;
+	playerp->p_magiclvl = 0.0;
+	playerp->p_mana = 0.0;
+	playerp->p_brains = 0.0;
+	playerp->p_poison = 0.0;
+	playerp->p_gems = 0.0;
+	playerp->p_sin = 0.0;
+	playerp->p_1scratch = 0.0;
+	playerp->p_2scratch = 0.0;
 
 	playerp->p_gold = ROLL(50.0, 75.0) + 0.1;	/* give some gold */
 

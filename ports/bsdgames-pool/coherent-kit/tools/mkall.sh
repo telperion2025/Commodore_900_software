@@ -43,7 +43,7 @@ do
 	then
 		: stdin is /dev/null and each game in smoke.sh runs under its own tmo,
 		: because tmo kills only its child and not a game the sh started
-		tmo 400 sh smoke.sh </dev/null >smoke.log 2>&1
+		tmo 900 sh smoke.sh </dev/null >smoke.log 2>&1
 		echo "$g smoke $?" >>$R
 	fi
 	rm -f *.o

@@ -55,6 +55,7 @@ lo_main()
 	struct passwd *pass;
 	struct logs log;
 	struct ship *ship;
+	double equiv;
 
 	if ((fp = fopen(_PATH_LOGFILE, "r")) == NULL) {
 		perror(_PATH_LOGFILE);
@@ -78,9 +79,12 @@ lo_main()
 		else
 			sprintf(sbuf, "%20.20s", log.l_name);
 		ship = &scene[log.l_gamenum].ship[log.l_shipnum];
+		/* Coherent port: the float sum apart, cc1 ran out of tree nodes */
+		equiv = log.l_netpoints;
+		equiv /= ship->specs->pts;
 		printf("%-10s %21s of the %15s %3d points, %5.2f equiv\n",
 			title[n++], sbuf, ship->shipname, log.l_netpoints,
-			(float) log.l_netpoints / ship->specs->pts);
+			equiv);
 	}
 	printf("\n%d people have played.\n", ppl);
 	return 0;

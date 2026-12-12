@@ -177,20 +177,26 @@ frame_overlap(a, b, ip)
 	struct combostr *a, *b;
 	int *ip;
 {
-	int i, j, sa, sb, da, db, c, mask;
+	int i, j, sa, sb, da, db, sg, c, mask;
 	int cnt[4];
 
 	for (c = 0; c < 4; c++)
 		cnt[c] = 0;
 	da = dd[a->c_dir];
 	db = dd[b->c_dir];
+	sg = 1;
+	if (db < 0) {
+		sg = -1;
+		db = -db;
+	}
 	for (i = 0, sa = a->c_vertex; i < 6; i++, sa += da) {
 		if (board[sa].s_occ != EMPTY)
 			continue;
-		for (j = 0, sb = b->c_vertex; j < 6; j++, sb += db)
-			if (sb == sa)
-				break;
-		if (j == 6)
+		/* is sa one of B's six spots? B's spots are vertex + j * db,
+		 * j = 0..5, all in a row of the board array, so any spot
+		 * at such an offset is one of them */
+		sb = (sa - b->c_vertex) * sg;
+		if (sb < 0 || sb % db != 0 || (j = sb / db) > 5)
 			continue;
 		*ip = sa;
 		for (c = 0; c < 4; c++) {

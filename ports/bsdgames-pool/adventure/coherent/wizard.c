@@ -77,16 +77,17 @@ poof()
 int
 Start()
 {
-	int d, t, delay;
+	int d, t;
+	long delay;	/* minutes: overflows a 16-bit int after 22 days */
 
 	datime(&d, &t);
-	delay = (d - saved) * 1440 + (t - savet); /* good for about a month */
+	delay = (long) (d - saved) * 1440L + (t - savet);
 
 	if (delay >= latncy) {
 		saved = -1;
 		return (FALSE);
 	}
-	printf("This adventure was suspended a mere %d minute%s ago.",
+	printf("This adventure was suspended a mere %ld minute%s ago.",
 	    delay, delay == 1 ? "" : "s");
 	if (delay <= latncy / 3) {
 		mspeak(2);

@@ -369,7 +369,8 @@ struct Etc_struct Etc;
 /******************  COMPILE OPTIONS  ***********************/
 
 /* Trace info */
-#define xTRACE		1
+/* Coherent port: xTRACE is off - its printfs put the text over 64K */
+/* #define xTRACE		1 */
 int	Trace;
 
 #define TOOLARGE	(1e50)	/* FIXME, make this DBL_MAX/2 for portability */
