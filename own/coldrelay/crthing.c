@@ -300,7 +300,7 @@ int i;
 void
 thdraw()
 {
-	int i, j, k, n, s, nl, th, sx, half, adj, fl, ix;
+	int i, j, k, n, s, nl, th, sx, half, adj, fl, ix, r;
 	int lst[MAXTH];
 	long lz[MAXTH], tz, tx;
 
@@ -312,7 +312,7 @@ thdraw()
 		for (th = shead[s]; th >= 0; th = thnx[th]) {
 			tz = (smul(thx[th] - px, (int)vcs) +
 			    smul(thy[th] - py, (int)vsn)) >> 14;
-			if (tz < NEARZ)
+			if (tz <= NEARZ)
 				continue;
 			for (j = nl; j > 0 && lz[j - 1] < tz; j--) {
 				lz[j] = lz[j - 1];
@@ -328,22 +328,24 @@ thdraw()
 			tx = (smul(thx[th] - px, (int)vsn) -
 			    smul(thy[th] - py, (int)vcs)) >> 14;
 			k = thk[th];
-			/* off this visit's columns: nothing to draw */
-			sx = hw + (int)ldv(smul((int)tx, (int)foc), tz);
-			half = (int)ldv(smul(kwid[k], (int)foc), tz << 1);
+			/* one divide: r is foc / tz in 4.12 */
+			r = (int)ldv((long)foc << 12, tz);
+			sx = hw + (int)(smul((int)tx, r) >> 12);
+			half = (int)(smul(kwid[k], r) >> 13);
 			if (half < 1)
 				half = 1;
+			/* off this visit's columns: nothing to draw */
 			if (sx + half <= snxa[i] || sx - half > snxb[i])
 				continue;
 			fl = sfloor[s];
-			ix = (int)ldv((long)foc << 5, tz);
+			ix = r >> 7;
 			if (ix > 255)
 				ix = 255;
 			adj = slight[s] - 13 - fogtab[ix];
 			n = thpic(th);
 			sprdraw(n, sx - half, sx + half,
-			    hh - (int)ldv(smul(fl + khgt[k] - pz, (int)foc), tz),
-			    hh - (int)ldv(smul(fl - pz, (int)foc), tz),
+			    hh - (int)(smul(fl + khgt[k] - pz, r) >> 12),
+			    hh - (int)(smul(fl - pz, r) >> 12),
 			    adj, snxa[i], snxb[i], snt[i], snb[i],
 			    ISFOE(k) && thst[th] != S_DEAD ? th : -1);
 		}
