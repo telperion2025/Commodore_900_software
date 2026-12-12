@@ -130,7 +130,14 @@ def cavefix(name, text):
         if 'cave_type cave[66][198];' not in text:
             raise SystemExit('variable.c: cave definition not found')
         text = text.replace('cave_type cave[66][198];', 'cave_type *cave[66];')
+    text = CAVET.sub('typedef struct cave_type\n{\n  unsigned int cptr : 8;\n  unsigned int tptr : 8;\n'
+                     '  unsigned int fval : 8;\n', text)
     return text.replace('sizeof (cave)', '((unsigned)(66 * 198 * sizeof(cave_type)))')
+
+# cc puts the cave flag bit fields in an int unit at odd offset 3, and a
+# store to one rewrites the word at offset 2, zeroing fval. Umoria's own
+# AMIGA layout keeps every field in word-aligned int units, same 4 bytes.
+CAVET = re.compile(r'typedef struct cave_type\s*\{\s*int8u cptr;\s*int8u tptr;\s*int8u fval;\s*')
 
 def lgetfix(text):
     return 'long lget();\n' + LONGF.sub(r'lget(&\1\2)', text)
@@ -260,7 +267,7 @@ def main():
     print(f'libref: {len(names)} libc names')
 
 BFT = r"""/* DEBUG (temporary): does a store to a bit field clobber fval? */
-typedef struct ct { unsigned char a, b, f; unsigned int lr : 1, fm : 1, pl : 1, tl : 1; } ct;
+typedef struct ct { unsigned int a : 8, b : 8, f : 8; unsigned int lr : 1, fm : 1, pl : 1, tl : 1; } ct;
 ct c[8];
 dumpc(s) char *s; { int i; unsigned char *q = (unsigned char *)c;
   printf("%s:", s); for (i = 0; i < 16; i++) printf(" %02x", q[i]); printf("\n");
