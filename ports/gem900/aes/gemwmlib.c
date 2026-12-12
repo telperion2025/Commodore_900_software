@@ -1666,6 +1666,9 @@ c9_wdbg(wh, row, a, b, c, d)
 	gsx_sclip(&gl_rscreen);
 	gsx_moff();
 	c9_dn = 0;
+	if (row == 0)		/* draw the frame again, over whatever came since */
+	  w_cpwalk(wh, 0, MAX_DEPTH, TRUE);
+	gsx_sclip(&gl_rscreen);
 	w_bldactive(wh);
 	c9_dh((LONG)wh, 2);
 	c9_dh((LONG)D.w_win[wh].w_kind, 4);
