@@ -81,7 +81,7 @@ BYTE *fmt_str;
 	rc.g_y = 16; gr_gtext(0, IBM, raw_str, &rc);
 	rc.g_y = 32; gr_gtext(0, IBM, tmpl_str, &rc);
 	rc.g_y = 48; gr_gtext(0, IBM, fmt_str, &rc);
-/* [C900] Pacific C inline 8086 assembly removed (debug only) */
+	[C900] Pacific C inline 8086 assembly removed (debug only)
 */	
 	if (*raw_str == '@')
 	  *raw_str = NULL;
@@ -131,7 +131,7 @@ BYTE *fmt_str;
 	rc.g_y = 32; gr_gtext(0, IBM, tmpl_str, &rc);
 	rc.g_y = 48; gr_gtext(0, IBM, fmt_str, &rc);
 	gsx_sclip(&rc2);
-/* [C900] Pacific C inline 8086 assembly removed (debug only) */
+	[C900] Pacific C inline 8086 assembly removed (debug only)
 	*/
 } /* ob_format */
 
