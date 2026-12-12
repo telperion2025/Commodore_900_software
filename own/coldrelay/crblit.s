@@ -19,7 +19,7 @@
 /	4113-byte tables, crplat.c) is the dithered output byte for row r.
 /	Two pairs per pass, one word store per output row. Most passes
 /	repeat the last one's pairs (a floor row, a wall's flat shade), so
-/	the eight table reads happen only when the pairs change.
+/	each pair's four table reads happen only when that pair changes.
 /	  rr2 source, rr12 output, r11 count, r4 pair being built,
 /	  r8/r4 this pass's pairs, r10/r5 the last pass's, r0 r1 r6 r7 out
 	.globl	dline_
@@ -63,6 +63,7 @@ DF1:
 DLC:
 	clr	r10
 	com	r10
+	ld	r5, r10
 L1:
 	ldb	rh4, (rr2)
 	ldb	rl4, rr2(80)
@@ -70,20 +71,20 @@ L1:
 	ldb	rh4, rr2(160)
 	ldb	rl4, rr2(240)
 	add	r3, $320
-	cp	r4, r5
-	jr	ne, L2
 	cp	r8, r10
-	jr	eq, L3
-L2:
-	ld	r5, r4
+	jr	eq, L2
 	ld	r10, r8
 	ldb	rh0, comb_(r8)
-	ldb	rl0, comb_(r4)
 	ldb	rh1, comb_+4113(r8)
-	ldb	rl1, comb_+4113(r4)
 	ldb	rh6, comb_+8226(r8)
-	ldb	rl6, comb_+8226(r4)
 	ldb	rh7, comb_+12339(r8)
+L2:
+	cp	r4, r5
+	jr	eq, L3
+	ld	r5, r4
+	ldb	rl0, comb_(r4)
+	ldb	rl1, comb_+4113(r4)
+	ldb	rl6, comb_+8226(r4)
 	ldb	rl7, comb_+12339(r4)
 L3:
 	ld	(rr12), r0
