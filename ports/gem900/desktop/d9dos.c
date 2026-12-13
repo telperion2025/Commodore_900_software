@@ -32,6 +32,7 @@ EXTERN		open(), creat(), close(), read(), write(), unlink(), link();
 EXTERN		chdir(), stat(), mknod(), chmod();
 EXTERN LONG	lseek();
 
+EXTERN WORD	c9_dosop;		/* the AES's fault report: the last call here */
 GLOBAL WORD	d9_ax;			/* DOS_AX: the error code */
 GLOBAL WORD	d9_err;			/* DOS_ERR: TRUE after an error */
 
@@ -258,6 +259,7 @@ d9_snext()
 	BYTE		name[16];
 	WORD		i;
 
+	c9_dosop = 0x200;
 	if (!d9_dta)
 	  d9_dta = d9_dtadef;
 	if ((d9_dta[0] & 0xFF) != D9MARK || d9_dta[1] < 0 || d9_dta[1] >= D9NSRCH)
@@ -298,6 +300,7 @@ d9_sfirst(pspec, attr)
 	BYTE		path[D9PATH];
 	WORD		i, slash;
 
+	c9_dosop = 0x100;
 	d9_path(pspec, path);
 	if (!d9_dta)
 	  d9_dta = d9_dtadef;
@@ -589,6 +592,7 @@ d9_space(drv, ptotal, pavail)
 	WORD		fd, i, found;
 	LONG		fsize, tfree;
 
+	c9_dosop = 0x400;
 	*ptotal = 0L;
 	*pavail = 0L;
 	/* the drive's root, then the block device that holds it */

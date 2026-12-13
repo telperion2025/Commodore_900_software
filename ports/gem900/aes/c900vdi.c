@@ -485,10 +485,19 @@ int c9_trn = -1;
 int c9_tr[64][7];
 #endif
 
+/* the last eight VDI calls, for the fault report (c900main.c) */
+int c9_vring[8][3];
+int c9_vnext = 0;
+
 int c9_vdi(contrl, ptsin, intin, ptsout, intout)
 int *contrl, *ptsin, *intin, *ptsout, *intout;
 {
 	int i, sm, *s, *d;
+
+	c9_vring[c9_vnext][0] = contrl[0] | (contrl[6] << 12);
+	c9_vring[c9_vnext][1] = ptsin[0];
+	c9_vring[c9_vnext][2] = ptsin[1];
+	c9_vnext = (c9_vnext + 1) & 7;
 
 #ifdef C9DBG
 	if (c9_trn >= 0 && c9_trn < 64) {

@@ -32,7 +32,7 @@ EXTERN VOID 	amutex();			/* in FLAG.C		*/
 EXTERN UWORD	button, xrat, yrat;
 
 	VOID
-signal(e)
+as_signal(e)
 	EVB		*e;
 {
 	REG PD		*p, *p1, *q1;
@@ -76,7 +76,7 @@ azombie(e, ret)
 	e->e_pred = (EVB *)(((BYTE *) &zlr) - elinkoff);
 	zlr = e;
 	e->e_flag = COMPLETE;
-	signal(e);
+	as_signal(e);
 }
 
 

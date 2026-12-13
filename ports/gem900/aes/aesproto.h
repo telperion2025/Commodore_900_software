@@ -28,7 +28,7 @@ EXTERN VOID dsptch();
 
 /* GEMASYNC.C */
 
-EXTERN VOID signal();
+EXTERN VOID as_signal();
 EXTERN VOID azombie();
 EXTERN VOID evinsert();
 EXTERN VOID takeoff();

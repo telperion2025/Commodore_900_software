@@ -7,11 +7,12 @@
  */
 int creat(), write(), unlink(), link(), chdir(), stat(), free();
 int ioctl(), ftime(), setjmp(), longjmp(), getpid(), sync();
-int chmod(), mknod();
+int chmod(), mknod(), signal();
 
 int (*libreff[])() = {
 	creat, write, unlink, link, chdir, stat, free,
 	ioctl, ftime, setjmp, longjmp, getpid, sync,
 	chmod, mknod,			/* the Desktop's (desktop/d9dos.c) */
+	signal,				/* the AES's fault report (aes/c900main.c) */
 	0
 };

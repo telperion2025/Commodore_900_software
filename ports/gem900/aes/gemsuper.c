@@ -27,6 +27,9 @@
 */
 
 #include "aes.h"
+#ifdef C900CC
+EXTERN WORD	c9_aesop;
+#endif
 
 #define CONTROL  pcrys_blk[0]
 #define GGLOBAL  pcrys_blk[1]
@@ -278,6 +281,9 @@ crysbind(opcode, pglobal, int_in, int_out, addr_in, addr_out)
 	REG WORD	ret;
 
 	ret = TRUE;
+#ifdef C900CC
+	c9_aesop = opcode;	/* [C900] for the fault report */
+#endif
 
 	if (opcode < FORM_DO) return crysbind1(opcode,pglobal,int_in,int_out,addr_in
 #if MULTIAPP
