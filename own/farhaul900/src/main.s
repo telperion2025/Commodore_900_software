@@ -890,8 +890,8 @@ s_fug:	.ascii	"Fugitive "
 	.byte	0
 m_dead:	.ascii	"Your ship has been destroyed."
 	.byte	0
-m_again:	.ascii	"Press a key to start again with a new sh"
-	.ascii	"ip."
+m_again:	.ascii	"Press a key.  Your last saved commander"
+	.ascii	" flies again."
 	.byte	0
 s_title:
 	.ascii	"FARHAUL   "

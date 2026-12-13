@@ -392,17 +392,20 @@ hu5:
 	ld	energy, r2
 	ret
 
-/ recharge: energy, then shields, a point every other frame
+/ recharge: energy, then shields
 recharge:
 	ld	r0, rct
 	inc	r0, $1
 	ld	rct, r0
+/ a point every 4th frame, every other frame with the energy unit
 	ld	r1, eqflags
 	and	r1, $4
-	jr	nz, rc0
-	bit	r0, $0
-	ret	nz
+	ld	r1, $3
+	jr	z, rc0
+	ld	r1, $1
 rc0:
+	and	r0, r1
+	ret	nz
 	ld	r0, energy
 	cp	r0, $255
 	jr	uge, rc1
@@ -459,10 +462,10 @@ ap2:
 	jr	ge, ap5
 	testb	objs+O_TM(r9)
 	jr	nz, ap5
-	ldb	objs+O_TM(r9), $12
+	ldb	objs+O_TM(r9), $8
 	setb	objs+O_FL(r9), $3
 / the hit lands on the shield facing the attacker
-	ld	r0, $12
+	ld	r0, $16
 	clr	r1
 	ld	r2, objs+O_Z(r9)
 	test	r2
