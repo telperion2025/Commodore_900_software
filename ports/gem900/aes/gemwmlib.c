@@ -1576,7 +1576,14 @@ REG GRECT *pt;
 						/* only an open if prev	*/
 						/*  size was zero.	*/
 	      w_getsize(WS_PREV, gl_wtop, &pprev);
+#if C900CC
+	      /* [C900] a window reopened after a close has a zero
+	       * previous size, so the old top kept its active frame:
+	       * the new top being this window is an open too */
+	      if ( (w_handle == gl_wtop) || !rc_equal( &pprev, &gl_rzero) )
+#else
 	      if ( !rc_equal( &pprev, &gl_rzero) )
+#endif
 	      {
 	        w_clipdraw(oldtop, 0, MAX_DEPTH, 2);	/* */
 			if ( D.w_win[oldtop].w_cotop != NIL)
