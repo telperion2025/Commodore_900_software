@@ -54,20 +54,20 @@ c_aes(op, nin, nout, nain)
 }
 
 	MLOCAL WORD
-appl_init()
+c9d_appl_init()
 {
 	c_addrin[0] = (BYTE *)0;
 	return( c_aes(10, 0, 1, 0) );
 }
 
 	MLOCAL WORD
-appl_exit()
+c9d_appl_exit()
 {
 	return( c_aes(19, 0, 1, 0) );
 }
 
 	MLOCAL WORD
-evnt_mesag(buf)
+c9d_evnt_mesag(buf)
 	WORD		*buf;
 {
 	c_addrin[0] = (BYTE *)buf;
@@ -75,7 +75,7 @@ evnt_mesag(buf)
 }
 
 	MLOCAL WORD
-menu_bar(tree, show)
+c9d_menu_bar(tree, show)
 	OBJECT		*tree;
 	WORD		show;
 {
@@ -85,7 +85,7 @@ menu_bar(tree, show)
 }
 
 	MLOCAL WORD
-menu_tnormal(tree, title, normal)
+c9d_menu_tnormal(tree, title, normal)
 	OBJECT		*tree;
 	WORD		title, normal;
 {
@@ -96,7 +96,7 @@ menu_tnormal(tree, title, normal)
 }
 
 	MLOCAL WORD
-form_alert(button, str)
+c9d_form_alert(button, str)
 	WORD		button;
 	BYTE		*str;
 {
@@ -106,7 +106,7 @@ form_alert(button, str)
 }
 
 	MLOCAL WORD
-graf_mouse(form)
+c9d_graf_mouse(form)
 	WORD		form;
 {
 	c_intin[0] = form;
@@ -115,7 +115,7 @@ graf_mouse(form)
 }
 
 	MLOCAL WORD
-rsrc_obfix(tree, obj)
+c9d_rsrc_obfix(tree, obj)
 	OBJECT		*tree;
 	WORD		obj;
 {
@@ -186,7 +186,7 @@ mkmenu()
 	ob(15, 5, 16, 16, G_BOX, NONE, NORMAL, 0x00FF1100L, 8, 0, 8, 1);
 	ob(16, 15, -1, -1, G_STRING, LASTOB, NORMAL, ptol(s_quit), 0, 0, 8, 1);
 	for (i = 0; i < NOBJ; i++)
-	  rsrc_obfix(menu, i);
+	  c9d_rsrc_obfix(menu, i);
 }
 
 	WORD
@@ -195,23 +195,23 @@ c9_demo()
 	WORD		msg[8];
 	WORD		done;
 
-	appl_init();
-	graf_mouse(0);			/* ARROW */
+	c9d_appl_init();
+	c9d_graf_mouse(0);			/* ARROW */
 	mkmenu();
-	menu_bar(menu, 1);
-	form_alert(1, a_hello);
+	c9d_menu_bar(menu, 1);
+	c9d_form_alert(1, a_hello);
 	for (done = FALSE; !done; )
 	{
-	  evnt_mesag(msg);
+	  c9d_evnt_mesag(msg);
 	  if (msg[0] != 10)		/* MN_SELECTED */
 	    continue;
 	  if (msg[4] == I_QUIT)
 	    done = TRUE;
 	  else if (msg[4] == I_ABOUT)
-	    form_alert(1, a_about);
-	  menu_tnormal(menu, msg[3], 1);
+	    c9d_form_alert(1, a_about);
+	  c9d_menu_tnormal(menu, msg[3], 1);
 	}
-	menu_bar(menu, 0);
-	appl_exit();
+	c9d_menu_bar(menu, 0);
+	c9d_appl_exit();
 	return(0);
 }

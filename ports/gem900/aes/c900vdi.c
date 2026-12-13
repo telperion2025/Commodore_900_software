@@ -543,6 +543,8 @@ int *contrl, *ptsin, *intin, *ptsout, *intout;
 		return 0;
 	case 2:			/* v_clswk */
 		c9_inclose();
+		cur_off();
+		d_clrwk();		/* leave a clean screen for the shell */
 		break;
 	case 5:			/* escapes: enter/exit graphics mode */
 		contrl[2] = contrl[4] = 0;

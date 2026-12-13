@@ -216,6 +216,7 @@ d9_chdir(pdrvpath)
 	WORD
 d9_gdrv()
 {
+	d9_ok();		/* [C900] DOS clears the carry: DOS_ERR is FALSE */
 	return(d9_drv);
 }
 
@@ -224,6 +225,7 @@ d9_gdrv()
 d9_sdrv(newdrv)
 	WORD		newdrv;
 {
+	d9_ok();		/* pro_chdir tests DOS_ERR right after this */
 	if (newdrv == 2 || newdrv == 3)
 	  d9_drv = newdrv;
 	return(4);
@@ -233,6 +235,7 @@ d9_sdrv(newdrv)
 d9_sdta(ldta)
 	LPVOID		ldta;
 {
+	d9_ok();
 	d9_dta = (BYTE *)ldta;
 	return(0);
 }
@@ -616,6 +619,7 @@ d9_alloc(nbytes)
 	LONG
 d9_avail()
 {
+	d9_ok();
 	return(32000L);
 }
 
