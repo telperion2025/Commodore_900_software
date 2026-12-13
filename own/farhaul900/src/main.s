@@ -240,13 +240,21 @@ msg:
 
 / pace: hold the frame rate to 30 a second and count frames a second
 pace:
+/ the clock ticks every 10 ms, so keep a running target (+33 ms a
+/ frame) rather than waiting 33 ms from now, which would cap at 25 fps
 pc1:
 	call	msec_
 	ld	r0, r1
 	sub	r0, tlast
 	cp	r0, $33
 	jr	ult, pc1
-	ld	tlast, r1
+	ld	r2, tlast
+	add	r2, $33
+	cp	r0, $100
+	jr	ult, pc2
+	ld	r2, r1
+pc2:
+	ld	tlast, r2
 	ld	r0, r1
 	sub	r0, tsec
 	cp	r0, $1000

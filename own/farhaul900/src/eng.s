@@ -268,9 +268,28 @@ da1:
 	clr	tmpn
 	cpb	objs+O_TYPE(r9), $0xFF
 	jr	z, da2
+/ beyond 2500 units an object is redrawn every other frame (alternate
+/ slots on alternate frames); what is skipped stays on the screen
+	ld	r0, r9
+	srl	r0, $6
+	add	r0, frame
+	bit	r0, $0
+	jr	z, da1b
+	ld	r0, objs+O_NL(r9)
+	test	r0
+	jr	z, da1b
+	testb	objs+O_EX(r9)
+	jr	nz, da1b
+	ldl	rr2, objs+O_Z(r9)
+	cpl	rr2, $2500
+	jr	lt, da1b
+	clrb	objs+O_DW(r9)
+	jr	da2a
+da1b:
 	calr	build
 da2:
 	calr	erase
+da2a:
 	add	r9, $OSZ
 	cp	r9, $NOBJ*OSZ
 	jr	ult, da1

@@ -176,6 +176,28 @@ gn3:
 / [clx0_,clx1_] x [cly0_,cly1_], which must lie inside one segment half.
 	.globl	gline
 gline:
+/ both ends inside the window (the usual case): straight to drawing
+	ld	r4, r0
+	sub	r4, clx0_
+	cp	r4, clw
+	jr	ugt, gls
+	ld	r4, r2
+	sub	r4, clx0_
+	cp	r4, clw
+	jr	ugt, gls
+	ld	r4, r1
+	sub	r4, cly0_
+	cp	r4, clh
+	jr	ugt, gls
+	ld	r4, r3
+	sub	r4, cly0_
+	cp	r4, clh
+	jr	ugt, gls
+	push	(rr14), r8
+	push	(rr14), r9
+	push	(rr14), r10
+	jp	glacc
+gls:
 	push	(rr14), r8
 	push	(rr14), r9
 	push	(rr14), r10
@@ -290,34 +312,36 @@ gla2:
 	neg	r4
 	neg	r5
 glx1:
+/ (r0,r1) the left end, r4 = dx >= 0, r5 = dy, r7 = |dy|
 	ld	r8, $128
 	test	r5
 	jr	pl, glx2
 	ld	r8, $-128
 glx2:
-	ld	r9, r4
-	inc	r9, $1
-	push	(rr14), r9
-	ld	r9, r4
-	sla	r9, $1
-	ld	r10, r7
-	sla	r10, $1
-	push	(rr14), r4
-	ld	r4, r1
-	ld	r1, r0
-	ld	r0, r4
-	calr	rowaddr
-	ld	r4, r1
-	and	r4, $7
-	ldb	rh0, bitmask(r4)
-	clrb	rl0
-	pop	r4, (rr14)
+	ld	r6, r4
+	add	r6, r6
+	ld	r5, r7
+	add	r5, r5
+	ld	r7, r4
+	inc	r7, $1
 	neg	r4
-	ld	r5, r10
-	ld	r6, r9
-	pop	r7, (rr14)
 	ld	r9, r5
 	sll	r9, $3
+	ld	r3, r1
+	add	r3, r3
+	ld	r3, rowtab(r3)
+	ld	r10, r0
+	sra	r10, $3
+	add	r3, r10
+	ld	r2, $0x3A00
+	cp	r1, $512
+	jr	ult, glx3
+	ld	r2, $0x3B00
+glx3:
+	ld	r10, r0
+	and	r10, $7
+	ldb	rh0, bitmask(r10)
+	clrb	rl0
 	cpb	rh0, $0x80
 	jr	z, xf
 / rr2 address, rh0 bit, rl0 accumulated bits, r4 error, r5 2ady,
@@ -382,37 +406,41 @@ glym:
 	neg	r4
 	neg	r5
 gly1:
-	ld	r9, r5
-	inc	r9, $1
-	push	(rr14), r9
-	push	(rr14), r4
-	ld	r9, r5
-	sla	r9, $1
-	ld	r10, r6
-	sla	r10, $1
-	push	(rr14), r5
-	ld	r4, r1
-	ld	r1, r0
-	ld	r0, r4
-	calr	rowaddr
-	ld	r4, r1
-	and	r4, $7
-	ldb	rh0, bitmask(r4)
-	pop	r4, (rr14)
+/ (r0,r1) the top end, r4 = dx, r5 = dy >= 0, r6 = |dx|
+	ld	r10, r4
+	ld	r7, r5
+	inc	r7, $1
+	ld	r4, r5
 	neg	r4
-	ld	r5, r10
+	add	r6, r6
+	ld	r9, r5
+	add	r9, r9
+	ld	r5, r6
 	ld	r6, r9
+	ld	r3, r1
+	add	r3, r3
+	ld	r3, rowtab(r3)
+	ld	r9, r0
+	sra	r9, $3
+	add	r3, r9
+	ld	r2, $0x3A00
+	cp	r1, $512
+	jr	ult, gly2
+	ld	r2, $0x3B00
+gly2:
+	ld	r9, r0
+	and	r9, $7
+	ldb	rh0, bitmask(r9)
+	ldb	rl0, rh0
+	comb	rl0
 	ld	r8, $128
-	pop	r1, (rr14)
-	pop	r7, (rr14)
-	test	r1
+	test	r10
 	jr	mi, yll
 / rr2 address, rh0 bit, r4 error, r5 2adx, r6 2dy, r7 count
 ylr:
 	ldb	rl1, (rr2)
-	orb	rl1, rh0
 py1:
-	xorb	rl1, rh0
+	orb	rl1, rh0
 	ldb	(rr2), rl1
 	add	r3, r8
 	add	r4, r5
@@ -421,6 +449,7 @@ py1:
 	jr	glout
 ylrx:
 	sub	r4, r6
+	rrb	rl0, $1
 	rrb	rh0, $1
 	jr	nc, ylr1
 	inc	r3, $1
@@ -429,9 +458,8 @@ ylr1:
 	jr	glout
 yll:
 	ldb	rl1, (rr2)
-	orb	rl1, rh0
 py2:
-	xorb	rl1, rh0
+	orb	rl1, rh0
 	ldb	(rr2), rl1
 	add	r3, r8
 	add	r4, r5
@@ -440,6 +468,7 @@ py2:
 	jr	glout
 yllx:
 	sub	r4, r6
+	rlb	rl0, $1
 	rlb	rh0, $1
 	jr	nc, yll1
 	dec	r3, $1
@@ -479,21 +508,24 @@ py3:
 gmode:
 	test	r0
 	jr	nz, gm1
+/ y-major lines: orb rl1,rh0 to draw, andb rl1,rl0 (rl0 = ~rh0) to clear
 	ld	r1, $0xA099
-	ld	r2, $0xA099
+	ld	r2, $0x8409
 	ld	r3, $0x0C26
+	ld	r4, $0xA099
 	jr	gm2
 gm1:
 	ld	r1, $0x8889
-	ld	r2, $0x8809
+	ld	r2, $0x8689
 	ld	r3, $0x0C28
+	ld	r4, $0x8809
 gm2:
 	ld	px1, r1
 	ld	px2, r1
 	ld	px3, r1
 	ld	py1, r2
 	ld	py2, r2
-	ld	py3, r2
+	ld	py3, r4
 	ld	px4, r3
 	ret
 
@@ -548,6 +580,8 @@ gview:
 	ld	clx1_, $1023
 	clr	cly0_
 	ld	cly1_, $511
+	ld	clw, $1023
+	ld	clh, $511
 	ret
 	.globl	gwin
 gwin:
@@ -556,6 +590,10 @@ gwin:
 	ld	cly0_, r1
 	ld	clx1_, r2
 	ld	cly1_, r3
+	sub	r2, r0
+	ld	clw, r2
+	sub	r3, r1
+	ld	clh, r3
 	ret
 
 / C entry points for testing: gline_(x0, y0, x1, y1) etc.
@@ -582,6 +620,8 @@ clx0_:	.word	0
 clx1_:	.word	1023
 cly0_:	.word	0
 cly1_:	.word	511
+clw:	.word	1023
+clh:	.word	511
 txtinv_: .byte	0
 numbuf:	.blkb	8
 	.even
