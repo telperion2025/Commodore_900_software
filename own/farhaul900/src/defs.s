@@ -44,6 +44,7 @@ O_DW	= 60		/ byte: lines changed this frame, draw them
 F_PLANET = 1		/ draw as a circle (planet, sun)
 F_SUN	= 2
 F_HOST	= 4		/ hostile to the player
+F_FIRE	= 8		/ firing its laser this frame
 
 / models (tools/mkships.py order)
 T_KESTREL = 0
@@ -60,6 +61,15 @@ T_POD	= 10
 T_KITE	= 11
 T_PLANET = 32
 T_SUN	= 33
+T_HUD	= 34		/ the crosshair and the player's laser beams
+
+/ behaviours (O_AI)
+AI_NONE	= 0
+AI_TRADER = 1
+AI_PIRATE = 2
+AI_POLICE = 3
+AI_MISSILE = 4
+AI_CAN	= 5
 
 NEAR	= 8		/ near clipping plane
 FAR	= 15000		/ wireframe range; dots beyond

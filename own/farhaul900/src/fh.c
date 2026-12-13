@@ -106,6 +106,10 @@ char **argv;
 		scene = atoi(argv[3]);
 	if (argc > 1 && argv[1][0] == '-' && argv[1][1] == 'd')
 		scene = 9;	/* start lined up with a station: docking test */
+	if (argc > 1 && argv[1][0] == '-' && argv[1][1] == 'c')
+		scene = 8;	/* start with a pirate ahead: combat test */
+	if (argc > 1 && argv[1][0] == '-' && argv[1][1] == 't')
+		scene = 7;	/* start with a trader ahead: target practice */
 	if (!bench && keyinit() < 0) {
 		printf("farhaul: cannot make the key file in /tmp\n");
 		exit(1);

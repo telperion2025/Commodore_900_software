@@ -6,7 +6,11 @@
 	.globl	objinit, objnew, moveall, drawall, dustinit, dustdraw, rnd
 	.globl	objs, pspeed, proll, ppitch, frame
 	.globl	tinit, mkmarket, docked, dockchk, hypchk, sysname
+	.globl	tnum, tch
 	.globl	tclr, tstr, tpad, tout, tfuel, fuel, stslot, cursys
+	.globl	gmode
+	.globl	combat, ainit, arefit, hudnew, scanner, spawnat, msg
+	.globl	fsh, ash, energy, nmiss, legal, dead, firek, missk
 
 MAXSPD	= 40
 MAXROLL	= 2400
@@ -30,6 +34,7 @@ game_:
 	call	gcls
 	call	objinit
 	call	dustinit
+	call	hudnew
 	calr	demo
 	calr	dashinit
 	jr	gl0
@@ -37,13 +42,46 @@ game_:
 / the station's screens and flight
 play:
 	call	tinit
+	call	ainit
 	ld	r0, scene
+	cp	r0, $7
+	jr	z, pl8
+	cp	r0, $8
+	jr	nz, pl9
+pl8:
+/ farhaul -c: start in flight with a pirate ahead (combat test)
+	call	gcls
+	call	objinit
+	call	dustinit
+	call	hudnew
+	calr	arrivesc
+	ldb	rl0, $T_MULE
+	ldb	rl1, $AI_NONE
+	ld	r2, scene
+	cp	r2, $7
+	jr	z, pl8a
+	ldb	rl0, $T_CORSAIR
+	ldb	rl1, $AI_PIRATE
+pl8a:
+	call	spawnat
+	test	r9
+	jp	mi, gl0
+	ldl	rr2, $0
+	ldl	objs+O_X(r9), rr2
+	ldl	objs+O_Y(r9), rr2
+	ldl	rr2, $2500
+	ldl	objs+O_Z(r9), rr2
+	clr	pspeed
+	calr	dashinit
+	jp	gl0
+pl9:
 	cp	r0, $9
 	jr	nz, pdock
 / farhaul -d: start in flight lined up with a still station (docking test)
 	call	gcls
 	call	objinit
 	call	dustinit
+	call	hudnew
 	calr	arrivesc
 	ld	r9, stslot
 	ldl	rr2, $0
@@ -56,13 +94,15 @@ play:
 	calr	dashinit
 	jr	gl0
 pdock:
+	call	arefit
 	call	mkmarket
 	call	docked
 	test	r0
-	jr	nz, gl9
+	jp	nz, gl9
 	call	gcls
 	call	objinit
 	call	dustinit
+	call	hudnew
 	calr	launchsc
 	calr	dashinit
 	ldl	rr4, $m_launch
@@ -80,7 +120,15 @@ gl1:
 	jr	nz, gl9
 	ld	r0, hypf
 	test	r0
-	jr	nz, ghyp
+	jp	nz, ghyp
+	ld	r0, bench
+	test	r0
+	jr	nz, glm
+	call	combat
+	ld	r0, dead
+	test	r0
+	jp	nz, gdead
+glm:
 	call	moveall
 	ld	r0, bench
 	test	r0
@@ -97,6 +145,7 @@ gl1:
 gl1a:
 	call	drawall
 	call	dustdraw
+	call	scanner
 	calr	dash
 	ld	r0, frame
 	inc	r0, $1
@@ -116,7 +165,24 @@ gl9:
 	ret
 gdock:
 	clr	pspeed
-	jr	pdock
+	jp	pdock
+/ gdead: the end of this commander
+gdead:
+	call	gcls
+	ldl	rr4, $m_dead
+	ld	r0, $240
+	ld	r1, $40
+	call	gtext
+	ldl	rr4, $m_again
+	ld	r0, $272
+	ld	r1, $40
+	call	gtext
+gd1:
+	call	key_
+	cp	r1, $-1
+	jr	z, gd1
+	clr	pspeed
+	jp	play
 ghyp:
 	clr	hypf
 	call	hypchk
@@ -133,11 +199,12 @@ gh1:
 	call	gcls
 	call	objinit
 	call	dustinit
+	call	hudnew
 	calr	arrivesc
 	calr	dashinit
 	ldl	rr4, $m_arrive
 	calr	msg
-	jr	gl0
+	jp	gl0
 
 / bounce: push the station half as far away again
 bounce:
@@ -167,7 +234,7 @@ msg:
 	call	tstr
 	ld	r2, $60
 	call	tpad
-	ld	r0, $656
+	ld	r0, $712
 	ld	r1, $2
 	jp	tout
 
@@ -209,7 +276,7 @@ in0:
 in1:
 	call	key_
 	cp	r1, $-1
-	jr	z, in8
+	jp	z, in8
 	cpb	rl1, $44
 	jr	z, inrl
 	cpb	rl1, $60
@@ -226,6 +293,16 @@ in1:
 	jr	z, infa
 	cpb	rl1, $47
 	jr	z, insl
+	cpb	rl1, $97
+	jr	nz, in1a
+	ld	firek, $1
+	jr	in1
+in1a:
+	cpb	rl1, $109
+	jr	nz, in1b
+	ld	missk, $1
+	jr	in1
+in1b:
 	cpb	rl1, $104
 	jr	nz, in1q
 	ld	hypf, $1
@@ -258,7 +335,7 @@ inpd:
 	sub	r0, $600
 	ld	rpitch, r0
 	ld	gotp, $1
-	jr	in1
+	jp	in1
 infa:
 	ld	r0, pspeed
 	add	r0, $2
@@ -267,7 +344,7 @@ infa:
 	ld	r0, $MAXSPD
 inf1:
 	ld	pspeed, r0
-	jr	in1
+	jp	in1
 insl:
 	ld	r0, pspeed
 	sub	r0, $2
@@ -433,6 +510,14 @@ launchsc:
 	clr	r10
 	calr	place
 	ld	stslot, r9
+	ldb	rl0, $T_LANCER
+	ldl	rr4, $900
+	ldl	rr6, $200
+	ldl	rr2, $2500
+	clr	r8
+	clr	r10
+	calr	place
+	ldb	objs+O_AI(r9), $AI_POLICE
 	ldb	rl0, $T_PLANET
 	ldl	rr4, $-20000
 	ldl	rr6, $8000
@@ -473,6 +558,15 @@ arrivesc:
 	ld	r10, $100
 	calr	place
 	ld	objs+O_SPD(r9), $3
+	ldb	objs+O_AI(r9), $AI_TRADER
+	ldb	rl0, $T_LANCER
+	ldl	rr4, $2600
+	ldl	rr6, $-500
+	ldl	rr2, $15000
+	clr	r8
+	clr	r10
+	calr	place
+	ldb	objs+O_AI(r9), $AI_POLICE
 	ld	pspeed, $12
 	ret
 
@@ -525,53 +619,182 @@ dashinit:
 	ld	r1, $24
 	call	tout
 dsi1:
-	ld	r0, $560
-	ld	r1, $2
 	ldl	rr4, $s_speed
-	call	gtext
+	ld	r0, $552
+	calr	dlabel
+	ldl	rr4, $s_fore
+	ld	r0, $572
+	calr	dlabel
+	ldl	rr4, $s_aft
 	ld	r0, $592
-	ld	r1, $2
-	ldl	rr4, $s_fps
-	call	gtext
-	ld	r0, $624
-	ld	r1, $2
+	calr	dlabel
+	ldl	rr4, $s_energy
+	ld	r0, $612
+	calr	dlabel
+	ldl	rr4, $s_stat
+	ld	r0, $636
+	calr	dlabel
 	ldl	rr4, $s_keys
-	call	gtext
-	ld	lspd, $-1
+	ld	r0, $668
+	calr	dlabel
+	ldl	rr4, $s_keys2
+	ld	r0, $684
+	calr	dlabel
+/ the scanner's frame, and the player at its centre
+	clr	r0
+	ld	r1, $512
+	ld	r2, $1023
+	ld	r3, $799
+	call	gwin
+	clr	r0
+	call	gmode
+	ld	r0, $640
+	ld	r1, $528
+	ld	r2, $1015
+	ld	r3, r1
+	call	gline
+	ld	r0, $1015
+	ld	r1, $528
+	ld	r2, r0
+	ld	r3, $783
+	call	gline
+	ld	r0, $1015
+	ld	r1, $783
+	ld	r2, $640
+	ld	r3, r1
+	call	gline
+	ld	r0, $640
+	ld	r1, $783
+	ld	r2, r0
+	ld	r3, $528
+	call	gline
+	ld	r0, $824
+	ld	r1, $660
+	ld	r2, $828
+	ld	r3, $652
+	call	gline
+	ld	r0, $828
+	ld	r1, $652
+	ld	r2, $832
+	ld	r3, $660
+	call	gline
+	call	gview
+	ld	r0, $-1
+	ld	lspd, r0
+	ld	lfsh, r0
+	ld	lash, r0
+	ld	lenr, r0
+	ld	lmis, r0
+	ld	lleg, r0
+	ld	lfps, r0
 	ret
 
-dash:
-/ speed bar: 4 pixels a unit, at byte column 10
-	ld	r0, pspeed
-	cp	r0, lspd
-	jr	z, da1
-	ld	lspd, r0
-	ld	r0, $564
+dlabel:
+	ld	r1, $2
+	jp	gtext
+
+/ bar: r0 = row, r2 = 0..255 drawn as a bar of r2/8 bytes at column 10
+bar:
+	push	(rr14), r2
+	push	(rr14), r0
 	ld	r1, $10
-	ld	r2, $20
+	ld	r2, $32
 	ld	r3, $8
 	ldb	rl4, $0
 	call	gfill
-	ld	r2, pspeed
-	srl	r2, $1
+	pop	r0, (rr14)
+	pop	r2, (rr14)
+	srl	r2, $3
 	test	r2
-	jr	z, da1
-	ld	r0, $564
+	ret	z
 	ld	r1, $10
 	ld	r3, $8
 	ldb	rl4, $0xFF
-	call	gfill
+	jp	gfill
+
+dash:
+	ld	r2, pspeed
+	cp	r2, lspd
+	jr	z, da1
+	ld	lspd, r2
+	sll	r2, $2
+	ld	r0, $556
+	calr	bar
 da1:
+	ld	r2, fsh
+	cp	r2, lfsh
+	jr	z, da2
+	ld	lfsh, r2
+	ld	r0, $576
+	calr	bar
+da2:
+	ld	r2, ash
+	cp	r2, lash
+	jr	z, da3
+	ld	lash, r2
+	ld	r0, $596
+	calr	bar
+da3:
+	ld	r2, energy
+	cp	r2, lenr
+	jr	z, da4
+	ld	lenr, r2
+	ld	r0, $616
+	calr	bar
+da4:
+	ld	r2, nmiss
+	cp	r2, lmis
+	jr	z, da5
+	ld	lmis, r2
+	ld	r0, $636
+	ld	r1, $12
+	ld	r3, $1
+	call	gnum
+da5:
+	ld	r2, legal
+	cp	r2, lleg
+	jr	z, da6
+	ld	lleg, r2
+	ldl	rr4, $s_clean
+	cp	r2, $32
+	jr	lt, da5a
+	ldl	rr4, $s_off
+	cp	r2, $96
+	jr	lt, da5a
+	ldl	rr4, $s_fug
+da5a:
+	ld	r0, $636
+	ld	r1, $26
+	call	gtext
+da6:
 	ld	r2, fps
 	cp	r2, lfps
 	ret	z
 	ld	lfps, r2
-	ld	r0, $592
-	ld	r1, $10
+	ld	r0, $636
+	ld	r1, $49
 	ld	r3, $3
-	call	gnum
-	ret
+	jp	gnum
 
+s_fore:	.ascii	"FORE"
+	.byte	0
+s_aft:	.ascii	"AFT"
+	.byte	0
+s_energy:	.ascii	"ENERGY"
+	.byte	0
+s_stat:	.ascii	"MISSILES     LEGAL                  FPS"
+	.byte	0
+s_clean:	.ascii	"Clean    "
+	.byte	0
+s_off:	.ascii	"Offender "
+	.byte	0
+s_fug:	.ascii	"Fugitive "
+	.byte	0
+m_dead:	.ascii	"Your ship has been destroyed."
+	.byte	0
+m_again:	.ascii	"Press a key to start again with a new sh"
+	.ascii	"ip."
+	.byte	0
 s_title:
 	.ascii	"FARHAUL   "
 	.byte	0
@@ -583,7 +806,10 @@ s_fps:
 	.byte	0
 s_keys:
 	.ascii	"< > roll   S X pitch   SPACE faster   / "
-	.ascii	"slower   H jump   Q quit"
+	.ascii	"slower"
+	.byte	0
+s_keys2:
+	.ascii	"A fire   M missile   H jump   Q quit"
 	.byte	0
 
 s_fuel:	.ascii	"FUEL "
@@ -614,6 +840,11 @@ fsec:	.word	0
 fps:	.word	0
 lfps:	.word	-1
 lspd:	.word	-1
+lfsh:	.word	-1
+lash:	.word	-1
+lenr:	.word	-1
+lmis:	.word	-1
+lleg:	.word	-1
 rroll:	.word	0
 rpitch:	.word	0
 gotr:	.word	0

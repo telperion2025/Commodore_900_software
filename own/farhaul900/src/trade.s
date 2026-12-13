@@ -9,6 +9,7 @@
 	.globl	tclr, tstr, tch, tnum, tpad, tout, tfuel
 	.globl	key_, gcls, gview, gline, gmode, gtext, gplot, rnd, objs
 	.globl	cursys, selsys, fuel, credits, stslot, pspeed
+	.globl	sysg, held, cargo
 
 NSYS	= 64
 NGOODS	= 12

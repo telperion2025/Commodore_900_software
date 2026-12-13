@@ -10,6 +10,7 @@
 	.globl	objinit, objnew, objfree, moveall, drawall, dustinit, dustdraw
 	.globl	gline, gplot, gmode, gbox, models, proj
 	.globl	objs, pspeed, proll, ppitch, frame
+	.globl	lfire, projsafe
 
 / ------------------------------------------------------------------
 / objinit: empty every slot
@@ -43,7 +44,7 @@ on3:
 	ldb	objs+O_TYPE(r9), rl0
 	clrb	objs+O_FL(r9)
 	ld	r2, r9
-	ld	r1, $OSZ/2-1
+	ld	r1, $31		/ OSZ/2 - 1 (as has no operator precedence)
 	clr	objs+2(r2)
 	inc	r2, $2
 	dec	r1, $1
@@ -82,6 +83,8 @@ moveall:
 	clr	r9
 ma1:
 	cpb	objs+O_TYPE(r9), $0xFF
+	jp	z, ma9
+	cpb	objs+O_TYPE(r9), $T_HUD
 	jp	z, ma9
 / own motion: pos += nose * speed
 	ld	r6, objs+O_SPD(r9)
@@ -513,6 +516,9 @@ emit:
 	ld	tmpn, r4
 	ret
 
+sp8:
+	.word	8, 0, 6, 6, 0, 8, -6, 6, -8, 0, -6, -6, 0, -8, 6, -6
+
 / proj: r0 = x, r1 = y, r2 = z (z >= NEAR, |x|,|y| <= 16z)
 / -> r0, r1 = screen x, y.  Clobbers r4, r5.
 proj:
@@ -541,6 +547,10 @@ fit16:
 / build: put slot r9's lines in tmpl
 build:
 	ldb	rl0, objs+O_TYPE(r9)
+	cpb	rl0, $T_HUD
+	jp	z, bhud
+	testb	objs+O_EX(r9)
+	jp	nz, bexpl
 	cpb	rl0, $T_PLANET
 	jp	uge, bplanet
 	ldb	rh0, $0
@@ -718,6 +728,124 @@ be2:
 	calr	clipedge
 be9:
 	djnz	r12, be1
+/ firing: a beam from the ship to the bottom of the view
+	bitb	objs+O_FL(r9), $3
+	ret	z
+	ld	r0, px
+	ld	r1, py
+	ld	r2, pz
+	calr	projsafe
+	ret	nz
+	ld	r2, $512
+	ld	r3, $511
+	jp	emit
+
+/ bhud: the crosshair, and the player's beams while lfire is set
+bhud:
+	ld	r0, $488
+	ld	r1, $256
+	ld	r2, $504
+	ld	r3, r1
+	calr	emit
+	ld	r0, $520
+	ld	r1, $256
+	ld	r2, $536
+	ld	r3, r1
+	calr	emit
+	ld	r0, $512
+	ld	r1, $240
+	ld	r2, r0
+	ld	r3, $250
+	calr	emit
+	ld	r0, $512
+	ld	r1, $262
+	ld	r2, r0
+	ld	r3, $272
+	calr	emit
+	ld	r0, lfire
+	test	r0
+	ret	z
+	ld	r0, $352
+	ld	r1, $511
+	ld	r2, $508
+	ld	r3, $260
+	calr	emit
+	ld	r0, $672
+	ld	r1, $511
+	ld	r2, $516
+	ld	r3, $260
+	jp	emit
+
+/ bexpl: an exploding object - eight spokes flying out from its centre
+bexpl:
+	ldl	rr2, objs+O_X(r9)
+	calr	fit16
+	ret	uge
+	ld	px, r3
+	ldl	rr2, objs+O_Y(r9)
+	calr	fit16
+	ret	uge
+	ld	py, r3
+	ldl	rr2, objs+O_Z(r9)
+	calr	fit16
+	ret	uge
+	cp	r3, $NEAR*4
+	ret	lt
+	ld	pz, r3
+	ld	r0, px
+	ld	r1, py
+	ld	r2, r3
+	calr	projsafe
+	ret	nz
+	ld	ecx, r0
+	ld	ecy, r1
+/ r = projected radius (at most 300); spokes run from r*ex/16 out by r/3
+	ld	r1, objs+O_R(r9)
+	exts	rr0
+	slal	rr0, $9
+	div	rr0, pz
+	cp	r1, $300
+	jr	le, bx1
+	ld	r1, $300
+bx1:
+	add	r1, $4
+	ld	r4, r1
+	ldb	rl3, objs+O_EX(r9)
+	ldb	rh3, $0
+	mult	rr2, r1
+	srl	r3, $4
+	ld	r10, r3
+	srl	r4, $2
+	add	r4, r3
+	ld	r11, r4
+	clr	r12
+bx2:
+	ld	r5, sp8(r12)
+	ld	r7, sp8+2(r12)
+	ld	r4, r5
+	mult	rr4, r10
+	sra	r5, $3
+	ld	r0, ecx
+	add	r0, r5
+	ld	r6, r7
+	mult	rr6, r10
+	sra	r7, $3
+	ld	r1, ecy
+	sub	r1, r7
+	ld	r5, sp8(r12)
+	mult	rr4, r11
+	sra	r5, $3
+	ld	r2, ecx
+	add	r2, r5
+	ld	r7, sp8+2(r12)
+	mult	rr6, r11
+	sra	r7, $3
+	ld	r3, ecy
+	sub	r3, r7
+	calr	emit
+	add	r12, $4
+	cp	r12, $32
+	jr	ult, bx2
 	ret
 
 / vert: make sure vertex r8 is transformed (and projected if it can be)
@@ -1264,6 +1392,9 @@ proll:	.word	0
 ppitch:	.word	0
 frame:	.word	0
 tmpn:	.word	0
+lfire:	.word	0
+ecx:	.word	0
+ecy:	.word	0
 nerase:	.word	0
 ebox:	.blkw	4*NOBJ
 px:	.word	0
