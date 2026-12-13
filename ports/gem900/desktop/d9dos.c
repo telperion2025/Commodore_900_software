@@ -38,11 +38,22 @@ GLOBAL WORD	d9_err;			/* DOS_ERR: TRUE after an error */
 MLOCAL BYTE	*d9_dta;
 MLOCAL WORD	d9_drv = 2;		/* C: */
 
-/* search state for dos_snext */
-MLOCAL WORD	d9_sfd = -1;
-MLOCAL BYTE	d9_sdir[D9PATH];
-MLOCAL BYTE	d9_spat[16];
+/* search state for dos_snext. DOS keeps it in the DTA's first 21
+ * bytes, so a search inside a search (the Desktop's folder counts walk
+ * the tree that way, a DTA to a level) leaves the outer one alone; here
+ * the DTA holds a mark and a slot number, the slot the rest */
+#define D9NSRCH		8
+#define D9MARK		0x39
+MLOCAL WORD	d9_sfdv[D9NSRCH] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+MLOCAL BYTE	d9_sdirv[D9NSRCH][D9PATH];
+MLOCAL BYTE	d9_spatv[D9NSRCH][16];
+MLOCAL WORD	d9_sattrv[D9NSRCH];
+MLOCAL WORD	d9_sfd = -1;		/* the current slot's, while one runs */
+MLOCAL BYTE	*d9_sdir;
+MLOCAL BYTE	*d9_spat;
 MLOCAL WORD	d9_sattr;
+MLOCAL WORD	d9_slot = -1;
+MLOCAL BYTE	d9_dtadef[44];		/* until the Desktop sets its own */
 
 /* ------------------------------------------------------------ paths */
 
@@ -185,7 +196,7 @@ d9_fill(name)
 	if (!d9_dta)
 	  return(TRUE);
 	d = d9_dta;
-	memset(d, 0, 43);
+	memset(&d[21], 0, 22);	/* 0..20 hold the search state */
 	d[21] = isdir ? F_SUBDIR : 0;
 	if (!isdir && !(st.st_mode & 0200))
 	  d[21] |= F_RDONLY;
@@ -247,6 +258,15 @@ d9_snext()
 	BYTE		name[16];
 	WORD		i;
 
+	if (!d9_dta)
+	  d9_dta = d9_dtadef;
+	if ((d9_dta[0] & 0xFF) != D9MARK || d9_dta[1] < 0 || d9_dta[1] >= D9NSRCH)
+	  return(d9_err1(E_NOFILES));
+	d9_slot = d9_dta[1];
+	d9_sfd = d9_sfdv[d9_slot];
+	d9_sdir = d9_sdirv[d9_slot];
+	d9_spat = d9_spatv[d9_slot];
+	d9_sattr = d9_sattrv[d9_slot];
 	if (d9_sfd < 0)
 	  return(d9_err1(E_NOFILES));
 	while (read(d9_sfd, ent, 16) == 16)
@@ -265,7 +285,8 @@ d9_snext()
 	  return(d9_ok());
 	}
 	close(d9_sfd);
-	d9_sfd = -1;
+	d9_sfd = d9_sfdv[d9_slot] = -1;
+	d9_dta[0] = 0;
 	return(d9_err1(E_NOFILES));
 }
 
@@ -278,6 +299,25 @@ d9_sfirst(pspec, attr)
 	WORD		i, slash;
 
 	d9_path(pspec, path);
+	if (!d9_dta)
+	  d9_dta = d9_dtadef;
+	/* this DTA's slot if it has one, else a free one, else slot 0 */
+	if ((d9_dta[0] & 0xFF) == D9MARK && d9_dta[1] >= 0 && d9_dta[1] < D9NSRCH)
+	  d9_slot = d9_dta[1];
+	else
+	{
+	  for (d9_slot = 0; d9_slot < D9NSRCH && d9_sfdv[d9_slot] >= 0; d9_slot++)
+	    ;
+	  if (d9_slot >= D9NSRCH)
+	    d9_slot = 0;
+	}
+	if (d9_sfdv[d9_slot] >= 0)
+	  close(d9_sfdv[d9_slot]);
+	d9_sfdv[d9_slot] = -1;
+	d9_dta[0] = D9MARK;
+	d9_dta[1] = d9_slot;
+	d9_sdir = d9_sdirv[d9_slot];
+	d9_spat = d9_spatv[d9_slot];
 	slash = -1;
 	for (i = 0; path[i]; i++)
 	  if (path[i] == '/')
@@ -296,12 +336,13 @@ d9_sfirst(pspec, attr)
 	  strncpy(d9_spat, &path[slash + 1], 15);
 	}
 	d9_spat[15] = 0;
-	d9_sattr = attr;
-	if (d9_sfd >= 0)
-	  close(d9_sfd);
-	d9_sfd = open(d9_sdir, 0);
-	if (d9_sfd < 0)
+	d9_sattrv[d9_slot] = attr;
+	d9_sfdv[d9_slot] = open(d9_sdir, 0);
+	if (d9_sfdv[d9_slot] < 0)
+	{
+	  d9_dta[0] = 0;
 	  return(d9_err1(E_PATHNOTFND));
+	}
 	if (!d9_snext())
 	{
 	  d9_ax = E_FILENOTFND;
