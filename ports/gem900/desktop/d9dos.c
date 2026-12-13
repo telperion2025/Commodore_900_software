@@ -525,14 +525,70 @@ d9_setdt(handle, time, date)
 	return(d9_ok());
 }
 
-/* Coherent gives no free-space count to a program: report none known */
+/* dos_space: Coherent has no call for it, so read the superblock */
+/* a PDP-11 order long on the disk: high word first, each word low byte first */
+	MLOCAL LONG
+d9_canl(p)
+	BYTE		*p;
+{
+	return( ((LONG)(p[1] & 0xFF) << 24) | ((LONG)(p[0] & 0xFF) << 16) |
+		((LONG)(p[3] & 0xFF) << 8) | (LONG)(p[2] & 0xFF) );
+}
+
 	WORD
 d9_space(drv, ptotal, pavail)
 	WORD		drv;
 	LONG		*ptotal, *pavail;
 {
+	struct stat	st;
+	BYTE		ent[16], dev[24], sb[512];
+	WORD		fd, i, found;
+	LONG		fsize, tfree;
+
 	*ptotal = 0L;
 	*pavail = 0L;
+	/* the drive's root, then the block device that holds it */
+	if (drv == 0)
+	  drv = d9_drv + 1;
+	if (stat(drv == 4 ? "/" : d9_root, &st) < 0)
+	  return(d9_ok());
+	i = st.st_dev;
+	fd = open("/dev", 0);
+	if (fd < 0)
+	  return(d9_ok());
+	found = FALSE;
+	while (!found && read(fd, ent, 16) == 16)
+	{
+	  if (ent[0] == 0 && ent[1] == 0)
+	    continue;
+	  strcpy(dev, "/dev/");
+	  strncpy(&dev[5], &ent[2], 14);
+	  dev[19] = 0;
+	  if (stat(dev, &st) == 0 && (st.st_mode & S_IFMT) == S_IFBLK &&
+	      st.st_rdev == i)
+	    found = TRUE;
+	}
+	close(fd);
+	if (!found)
+	  return(d9_ok());
+	/* its superblock, block 1: on the disk the words are little-endian
+	 * and a long is high word first (PDP-11 order); s_fsize is at 2,
+	 * s_tfree at 474 (s_free[64], s_inode[100], four flags, s_time) */
+	fd = open(dev, 0);
+	if (fd < 0)
+	  return(d9_ok());
+	if (lseek(fd, 512L, 0) != 512L || read(fd, sb, 512) != 512)
+	{
+	  close(fd);
+	  return(d9_ok());
+	}
+	close(fd);
+	fsize = d9_canl(&sb[2]);
+	tfree = d9_canl(&sb[474]);
+	if (fsize <= 0L || tfree < 0L || tfree > fsize)
+	  return(d9_ok());
+	*ptotal = fsize * 512L;
+	*pavail = tfree * 512L;
 	return(d9_ok());
 }
 

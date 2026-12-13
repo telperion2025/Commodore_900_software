@@ -33,7 +33,7 @@ EXTERN LONG 	ad_sysmenu;
 #endif
 
 WORD		w_bldactive();
-#ifdef C900CC
+#ifdef C9DBG
 VOID		c9_wdbg();
 #endif
 
@@ -1602,7 +1602,7 @@ REG GRECT *pt;
 }
 
 
-#ifdef C900CC
+#ifdef C9DBG
 /* [C900] C9DBG: an on-screen readout of a window's frame objects, drawn
  * on the bottom rows of the screen, for the CI screenshots. */
 EXTERN VOID	gsx_gclip();

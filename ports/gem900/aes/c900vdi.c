@@ -479,15 +479,18 @@ int (**pv)();
 	return 0;
 }
 
+#ifdef C9DBG
 /* C9DBG: a trace of VDI calls, on while c9_trn >= 0 */
 int c9_trn = -1;
 int c9_tr[64][7];
+#endif
 
 int c9_vdi(contrl, ptsin, intin, ptsout, intout)
 int *contrl, *ptsin, *intin, *ptsout, *intout;
 {
 	int i, sm, *s, *d;
 
+#ifdef C9DBG
 	if (c9_trn >= 0 && c9_trn < 64) {
 		c9_tr[c9_trn][0] = contrl[0] | (contrl[6] << 12);
 		c9_tr[c9_trn][1] = contrl[0] == 8 ? contrl[3] : intin[0];
@@ -498,6 +501,7 @@ int *contrl, *ptsin, *intin, *ptsout, *intout;
 		c9_tr[c9_trn][6] = contrl[0] == 109 ? ptsin[5] : contrl[1];
 		c9_trn++;
 	}
+#endif
 
 	if (contrl[0] != 1 && contrl[0] != 100)
 		c9_wksel(contrl[6]);
