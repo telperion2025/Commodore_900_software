@@ -360,6 +360,10 @@ fb4:
 	add	r5, $6
 	mult	rr4, r4
 	srl	r5, $2
+	test	r4
+	jr	z, fb4a
+	ld	r5, $-1
+fb4a:
 	cp	r5, objs+O_LC(r9)
 	jr	uge, fb5
 	call	gbox
@@ -428,8 +432,12 @@ ep6:
 ep7:
 	sub	r3, r1
 	cp	r2, r3
-	jr	ge, ep8
+	jr	ge, ep7a
 	ld	r2, r3
+ep7a:
+	cp	r2, $1024
+	jr	ule, ep8
+	ld	r2, $1024
 ep8:
 	add	r2, $8
 	add	r8, r2
@@ -801,11 +809,13 @@ vt1:
 / clipedge: clip the edge ea-eb against the near plane and the guard
 / band in 3D, then project and emit it.
 clipedge:
+	pushl	(rr14), rr6
 	pushl	(rr14), rr10
 	push	(rr14), r13
 	calr	clipe
 	pop	r13, (rr14)
 	popl	rr10, (rr14)
+	popl	rr6, (rr14)
 	ret
 clipe:
 	ld	r2, ea

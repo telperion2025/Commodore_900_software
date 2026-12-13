@@ -5,6 +5,8 @@
 	.globl	ginit, gcls, gview, gwin, gline, gtext, gnum, gfill, gclrows
 	.globl	objinit, objnew, moveall, drawall, dustinit, dustdraw, rnd
 	.globl	objs, pspeed, proll, ppitch, frame
+	.globl	tinit, mkmarket, docked, dockchk, hypchk, sysname
+	.globl	tclr, tstr, tpad, tout, tfuel, fuel, stslot, cursys
 
 MAXSPD	= 40
 MAXROLL	= 2400
@@ -20,21 +22,79 @@ game_:
 	ld	bench, r0
 	ld	scene, r1
 	call	ginit
-	call	gcls
 	call	gview
+	ld	stslot, $-1
+	ld	r0, bench
+	test	r0
+	jr	z, play
+	call	gcls
 	call	objinit
 	call	dustinit
 	calr	demo
 	calr	dashinit
+	jr	gl0
+/ play: start docked; launching, docking and jumping move between
+/ the station's screens and flight
+play:
+	call	tinit
+	ld	r0, scene
+	cp	r0, $9
+	jr	nz, pdock
+/ farhaul -d: start in flight lined up with a still station (docking test)
+	call	gcls
+	call	objinit
+	call	dustinit
+	calr	arrivesc
+	ld	r9, stslot
+	ldl	rr2, $0
+	ldl	objs+O_X(r9), rr2
+	ldl	objs+O_Y(r9), rr2
+	ldl	rr2, $700
+	ldl	objs+O_Z(r9), rr2
+	clr	objs+O_RR(r9)
+	ld	pspeed, $6
+	calr	dashinit
+	jr	gl0
+pdock:
+	call	mkmarket
+	call	docked
+	test	r0
+	jr	nz, gl9
+	call	gcls
+	call	objinit
+	call	dustinit
+	calr	launchsc
+	calr	dashinit
+	ldl	rr4, $m_launch
+	calr	msg
+gl0:
 	call	msec_
 	ld	tlast, r1
 	ld	tsec, r1
+	clr	rroll
+	clr	rpitch
 gl1:
 	calr	input
 	ld	r0, quit
 	test	r0
 	jr	nz, gl9
+	ld	r0, hypf
+	test	r0
+	jr	nz, ghyp
 	call	moveall
+	ld	r0, bench
+	test	r0
+	jr	nz, gl1a
+	call	dockchk
+	cp	r0, $1
+	jr	z, gdock
+	cp	r0, $2
+	jr	nz, gl1a
+	clr	pspeed
+	ldl	rr4, $m_hit
+	calr	msg
+	calr	bounce
+gl1a:
 	call	drawall
 	call	dustdraw
 	calr	dash
@@ -54,6 +114,62 @@ gl9:
 	ldm	r8, (rr14), $6
 	inc	r15, $12
 	ret
+gdock:
+	clr	pspeed
+	jr	pdock
+ghyp:
+	clr	hypf
+	call	hypchk
+	test	r0
+	jr	z, gh1
+	ldl	rr4, $m_here
+	cp	r0, $1
+	jr	z, gh0
+	ldl	rr4, $m_range
+gh0:
+	calr	msg
+	jr	gl1a
+gh1:
+	call	gcls
+	call	objinit
+	call	dustinit
+	calr	arrivesc
+	calr	dashinit
+	ldl	rr4, $m_arrive
+	calr	msg
+	jr	gl0
+
+/ bounce: push the station half as far away again
+bounce:
+	ld	r9, stslot
+	ldl	rr2, objs+O_X(r9)
+	ldl	rr4, rr2
+	sral	rr4, $1
+	addl	rr2, rr4
+	ldl	objs+O_X(r9), rr2
+	ldl	rr2, objs+O_Y(r9)
+	ldl	rr4, rr2
+	sral	rr4, $1
+	addl	rr2, rr4
+	ldl	objs+O_Y(r9), rr2
+	ldl	rr2, objs+O_Z(r9)
+	ldl	rr4, rr2
+	sral	rr4, $1
+	addl	rr2, rr4
+	ldl	objs+O_Z(r9), rr2
+	ret
+
+/ msg: show the string rr4 on the dashboard's message line
+msg:
+	pushl	(rr14), rr4
+	call	tclr
+	popl	rr4, (rr14)
+	call	tstr
+	ld	r2, $60
+	call	tpad
+	ld	r0, $656
+	ld	r1, $2
+	jp	tout
 
 / pace: hold the frame rate to 30 a second and count frames a second
 pace:
@@ -110,6 +226,11 @@ in1:
 	jr	z, infa
 	cpb	rl1, $47
 	jr	z, insl
+	cpb	rl1, $104
+	jr	nz, in1q
+	ld	hypf, $1
+	jr	in1
+in1q:
 	cpb	rl1, $113
 	jr	nz, in1
 	ld	quit, $1
@@ -200,6 +321,18 @@ sh3:
 / demo: a station, some ships and a planet to fly around
 demo:
 	ld	r0, scene
+	cp	r0, $2
+	jr	nz, demo0
+/ scene 2: close to the station, slot ahead
+	calr	arrivesc
+	ld	r9, stslot
+	ldl	rr2, $0
+	ldl	objs+O_X(r9), rr2
+	ldl	objs+O_Y(r9), rr2
+	ldl	rr2, $450
+	ldl	objs+O_Z(r9), rr2
+	ret
+demo0:
 	test	r0
 	jp	nz, demo1
 	ldb	rl0, $T_HUB
@@ -290,6 +423,59 @@ demo1:
 	ld	objs+O_R(r9), $24000
 	ret
 
+/ launchsc: just out of the slot, the station behind, the planet ahead
+launchsc:
+	ldb	rl0, $T_HUB
+	ldl	rr4, $0
+	ldl	rr6, $0
+	ldl	rr2, $-330
+	ld	r8, $300
+	clr	r10
+	calr	place
+	ld	stslot, r9
+	ldb	rl0, $T_PLANET
+	ldl	rr4, $-20000
+	ldl	rr6, $8000
+	ldl	rr2, $90000
+	clr	r8
+	clr	r10
+	calr	place
+	ld	objs+O_R(r9), $24000
+	ld	pspeed, $8
+	ret
+
+/ arrivesc: out of the jump with the planet ahead and the station
+/ between, its slot towards us
+arrivesc:
+	ldb	rl0, $T_PLANET
+	ldl	rr4, $0
+	ldl	rr6, $0
+	ldl	rr2, $60000
+	clr	r8
+	clr	r10
+	calr	place
+	ld	objs+O_R(r9), $24000
+	ldb	rl0, $T_HUB
+	ldl	rr4, $2000
+	ldl	rr6, $-800
+	ldl	rr2, $16000
+	ld	r8, $300
+	clr	r10
+	calr	place
+	ld	stslot, r9
+	ld	objs+O_NZ(r9), $-16384
+	ld	objs+O_SX(r9), $-16384
+	ldb	rl0, $T_MULE
+	ldl	rr4, $-1500
+	ldl	rr6, $600
+	ldl	rr2, $9000
+	clr	r8
+	ld	r10, $100
+	calr	place
+	ld	objs+O_SPD(r9), $3
+	ld	pspeed, $12
+	ret
+
 / place: new object rl0 at (rr4, rr6, rr2), roll rate r8, pitch r10
 place:
 	pushl	(rr14), rr2
@@ -321,6 +507,24 @@ dashinit:
 	ld	r1, $2
 	ldl	rr4, $s_title
 	call	gtext
+	ld	r0, bench
+	test	r0
+	jr	nz, dsi1
+	call	tclr
+	ld	r9, cursys
+	call	sysname
+	ld	r2, $20
+	call	tpad
+	ldl	rr4, $s_fuel
+	call	tstr
+	ld	r2, fuel
+	call	tfuel
+	ldl	rr4, $s_ly
+	call	tstr
+	ld	r0, $528
+	ld	r1, $24
+	call	tout
+dsi1:
 	ld	r0, $560
 	ld	r1, $2
 	ldl	rr4, $s_speed
@@ -369,7 +573,7 @@ da1:
 	ret
 
 s_title:
-	.ascii	"FARHAUL  -  flight test"
+	.ascii	"FARHAUL   "
 	.byte	0
 s_speed:
 	.ascii	"SPEED"
@@ -378,7 +582,25 @@ s_fps:
 	.ascii	"FPS"
 	.byte	0
 s_keys:
-	.ascii	"< > roll   S X pitch   SPACE faster   / slower   Q quit"
+	.ascii	"< > roll   S X pitch   SPACE faster   / "
+	.ascii	"slower   H jump   Q quit"
+	.byte	0
+
+s_fuel:	.ascii	"FUEL "
+	.byte	0
+s_ly:	.ascii	" ly"
+	.byte	0
+m_launch:	.ascii	"Launched.  Turn round and line up with t"
+	.ascii	"he slot to dock."
+	.byte	0
+m_hit:	.ascii	"Hit the station!"
+	.byte	0
+m_here:	.ascii	"Choose another system on the chart first"
+	.ascii	"."
+	.byte	0
+m_range:	.ascii	"Out of range."
+	.byte	0
+m_arrive:	.ascii	"Jump complete.  The station is ahead."
 	.byte	0
 
 	.prvd
@@ -396,3 +618,4 @@ rroll:	.word	0
 rpitch:	.word	0
 gotr:	.word	0
 gotp:	.word	0
+hypf:	.word	0

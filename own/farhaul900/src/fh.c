@@ -104,6 +104,8 @@ char **argv;
 		bench = atoi(argv[2]);
 	if (bench && argc > 3)
 		scene = atoi(argv[3]);
+	if (argc > 1 && argv[1][0] == '-' && argv[1][1] == 'd')
+		scene = 9;	/* start lined up with a station: docking test */
 	if (!bench && keyinit() < 0) {
 		printf("farhaul: cannot make the key file in /tmp\n");
 		exit(1);
