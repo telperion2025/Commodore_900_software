@@ -9,7 +9,8 @@
 	.globl	tclr, tstr, tch, tnum, tpad, tout, tfuel
 	.globl	key_, gcls, gview, gline, gmode, gtext, gplot, rnd, objs
 	.globl	cursys, selsys, fuel, credits, stslot, pspeed
-	.globl	sysg, held, cargo
+	.globl	sysg, held, cargo, holdcap, eqflags, galjump, cload
+	.globl	legal, kills, nmiss, fsave_, fload_
 
 NSYS	= 64
 NGOODS	= 12
@@ -136,6 +137,10 @@ tinit:
 	ldl	credits, rr0
 	ld	fuel, $MAXFUEL
 	clr	cargo
+	ld	holdcap, $20
+	clr	eqflags
+	clr	note
+	clr	note+2
 	ld	r1, $NGOODS
 	clr	r2
 ti1:
@@ -331,6 +336,13 @@ dk0a:
 	jr	ult, dk0
 dk1:
 	call	gcls
+	ldl	rr4, note
+	test	r5
+	jr	z, dk1n
+	ld	r0, $680
+	ld	r1, $4
+	call	gtext
+dk1n:
 	ld	r0, page
 	test	r0
 	jr	nz, dk2
@@ -342,22 +354,25 @@ dk2:
 	calr	pmarket
 	jr	dk4
 dk3:
+	cp	r0, $2
+	jr	nz, dk3a
 	calr	pchart
+	jr	dk4
+dk3a:
+	calr	pequip
+	jr	dk4
+dk3b:
 dk4:
 	calr	waitkey
-	cpb	rl1, $49
-	jr	nz, dk5
-	clr	page
-	jr	dk1
-dk5:
-	cpb	rl1, $50
-	jr	nz, dk6
-	ld	page, $1
-	jr	dk1
-dk6:
-	cpb	rl1, $51
-	jr	nz, dk7
-	ld	page, $2
+	clr	note
+	clr	note+2
+	ldb	rh1, $0
+	ld	r0, r1
+	sub	r0, $49
+	cp	r0, $3
+	jr	ugt, dk7
+	ld	page, r0
+	clr	gsel
 	jr	dk1
 dk7:
 	cpb	rl1, $108
@@ -377,17 +392,27 @@ dk10:
 	test	r0
 	jr	nz, dk11
 	cpb	rl1, $102
-	jr	nz, dk4
+	jr	nz, dk10a
 	calr	refuel
-	jr	dk1
+	jp	dk1
+dk10a:
+	cpb	rl1, $115
+	jp	nz, dk4
+	calr	csave
+	jp	dk1
 dk11:
 	cp	r0, $1
 	jr	nz, dk12
 	calr	mkey
-	jr	dk1
+	jp	dk1
 dk12:
+	cp	r0, $2
+	jr	nz, dk13
 	calr	ckey
-	jr	dk1
+	jp	dk1
+dk13:
+	calr	ekey
+	jp	dk1
 
 / waitkey: -> rl1 = the next key
 waitkey:
@@ -433,17 +458,436 @@ pstatus:
 	calr	tclr
 	ldl	rr4, $s_cargo
 	calr	tstr
+	calr	tcargo
+	ld	r0, $176
+	ld	r1, $4
+	calr	tout
+/ rank, missiles, equipment
+	calr	tclr
+	ldl	rr4, $s_rank
+	calr	tstr
+	ld	r0, kills
+	clr	r2
+	ld	r3, $5
+rk1:
+	cp	r0, rkmin(r2)
+	jr	ult, rk2
+	add	r2, $2
+	djnz	r3, rk1
+rk2:
+	sll	r2, $2
+	ldl	rr4, $ranks
+	add	r5, r2
+	calr	tstr
+	ldl	rr4, $s_kills
+	calr	tstr
+	ld	r2, kills
+	calr	tnum
+	ldb	rl0, $41
+	calr	tch
+	ld	r0, $208
+	ld	r1, $4
+	calr	tout
+	calr	tclr
+	ldl	rr4, $s_miss
+	calr	tstr
+	ld	r2, nmiss
+	calr	tnum
+	ld	r0, $224
+	ld	r1, $4
+	calr	tout
+	calr	tclr
+	ldl	rr4, $s_equip
+	calr	tstr
+	ld	r9, $1
+	clr	r10
+ps1:
+	ld	r0, eqflags
+	ld	r2, r9
+	add	r2, r2
+	and	r0, bitm-2(r2)
+	jr	z, ps2
+	ld	r7, r9
+	sll	r7, $4
+	ldl	rr4, $eqnames
+	add	r5, r7
+	calr	tstr
+	ldb	rl0, $32
+	calr	tch
+	calr	tch
+	inc	r10, $1
+ps2:
+	inc	r9, $1
+	cp	r9, $6
+	jr	ult, ps1
+	test	r10
+	jr	nz, ps3
+	ldl	rr4, $s_none
+	calr	tstr
+ps3:
+	ld	r0, $240
+	ld	r1, $4
+	calr	tout
+	ldl	rr4, $s_khelp
+	ld	r0, $288
+	ld	r1, $4
+	jp	gtext
+
+/ tcargo: append "n of cap t"
+tcargo:
 	ld	r2, cargo
 	calr	tnum
 	ldl	rr4, $s_of
 	calr	tstr
+	ld	r2, holdcap
+	calr	tnum
+	ldl	rr4, $s_t
+	jp	tstr
+
+/ ------------------------------------------------------------------
+/ equipment page: what this station sells, by its tech level
+pequip:
+	calr	tclr
+	ldl	rr4, $s_eqat
+	calr	tstr
+	ld	r9, cursys
+	calr	sysname
+	ldl	rr4, $s_tl
+	calr	tstr
+	ld	r9, cursys
+	ldb	rl2, syst(r9)
+	ldb	rh2, $0
+	calr	tnum
+	ldb	rl0, $41
+	calr	tch
+	ld	r0, $16
+	ld	r1, $4
+	calr	tout
+	clr	r9
+	ld	r10, $56
+pe1:
+	calr	tclr
+	ldb	rl0, $32
+	cp	r9, gsel
+	jr	nz, pe2
+	ldb	rl0, $62
+pe2:
+	calr	tch
+	ldb	rl0, $32
+	calr	tch
+	ld	r7, r9
+	sll	r7, $4
+	ldl	rr4, $eqnames
+	add	r5, r7
+	calr	tstr
+	ld	r2, $22
+	calr	tpad
+	ld	r3, r9
+	sll	r3, $2
+	ld	r2, eqtab(r3)
+	calr	tnum
+	ldl	rr4, $s_cr
+	calr	tstr
+	ld	r2, $34
+	calr	tpad
+/ fitted?  sold here?
+	test	r9
+	jr	nz, pe3
+	ldl	rr4, $s_have
+	calr	tstr
+	ld	r2, nmiss
+	calr	tnum
+	jr	pe5
+pe3:
+	ld	r0, eqflags
+	ld	r2, r9
+	add	r2, r2
+	and	r0, bitm-2(r2)
+	jr	z, pe4
+	ldl	rr4, $s_fitted
+	calr	tstr
+	jr	pe5
+pe4:
+	ld	r3, r9
+	sll	r3, $2
+	ld	r0, eqtab+2(r3)
+	ld	r2, cursys
+	ldb	rl1, syst(r2)
+	ldb	rh1, $0
+	cp	r1, r0
+	jr	uge, pe5
+	ldl	rr4, $s_needs
+	calr	tstr
+	ld	r3, r9
+	sll	r3, $2
+	ld	r2, eqtab+2(r3)
+	calr	tnum
+pe5:
+	ld	r0, r10
+	ld	r1, $4
+	calr	tout
+	add	r10, $16
+	inc	r9, $1
+	cp	r9, $NEQ
+	jp	ult, pe1
+	calr	tclr
+	ldl	rr4, $s_cred
+	calr	tstr
+	ldl	rr2, credits
+	calr	tlnum
+	ldl	rr4, $s_cr
+	calr	tstr
 	ld	r0, $176
 	ld	r1, $4
 	calr	tout
-	ldl	rr4, $s_khelp
-	ld	r0, $240
+	ldl	rr4, $s_ehelp
+	ld	r0, $224
 	ld	r1, $4
 	jp	gtext
+
+/ ekey: equipment keys in rl1 (s/x choose, b buy)
+ekey:
+	ld	r9, gsel
+	cpb	rl1, $115
+	jr	nz, ek1
+	test	r9
+	ret	z
+	dec	gsel, $1
+	ret
+ek1:
+	cpb	rl1, $120
+	jr	nz, ek2
+	cp	r9, $NEQ-1
+	ret	uge
+	inc	gsel, $1
+	ret
+ek2:
+	cpb	rl1, $98
+	ret	nz
+	ld	r3, r9
+	sll	r3, $2
+	ld	r0, eqtab+2(r3)
+	ld	r2, cursys
+	ldb	rl1, syst(r2)
+	ldb	rh1, $0
+	cp	r1, r0
+	jr	uge, ek3
+	ldl	rr4, $n_tech
+	jr	eknote
+ek3:
+	test	r9
+	jr	nz, ek4
+	ld	r0, nmiss
+	cp	r0, $4
+	jr	ult, ek5
+	ldl	rr4, $n_rack
+	jr	eknote
+ek4:
+	ld	r0, eqflags
+	ld	r2, r9
+	add	r2, r2
+	and	r0, bitm-2(r2)
+	jr	z, ek5
+	ldl	rr4, $n_have
+	jr	eknote
+ek5:
+	ld	r7, eqtab(r3)
+	clr	r6
+	ldl	rr4, credits
+	cpl	rr4, rr6
+	jr	uge, ek6
+	ldl	rr4, $n_cash
+	jr	eknote
+ek6:
+	subl	rr4, rr6
+	ldl	credits, rr4
+	test	r9
+	jr	nz, ek7
+	inc	nmiss, $1
+	jr	ek9
+ek7:
+	ld	r2, r9
+	add	r2, r2
+	ld	r0, eqflags
+	or	r0, bitm-2(r2)
+	ld	eqflags, r0
+	cp	r9, $1
+	jr	nz, ek9
+	ld	holdcap, $35
+ek9:
+	ldl	rr4, $n_fit
+eknote:
+	ldl	note, rr4
+	ret
+
+/ ------------------------------------------------------------------
+/ the save file: the commander packed into savebuf
+SAVLEN	= 38
+
+gather:
+	ld	savebuf, $0xFA01
+	ldl	rr2, credits
+	ldl	savebuf+2, rr2
+	ld	r0, chartno
+	ld	savebuf+6, r0
+	ld	r0, cursys
+	ld	savebuf+8, r0
+	ld	r0, selsys
+	ld	savebuf+10, r0
+	ld	r0, fuel
+	ld	savebuf+12, r0
+	ld	r0, cargo
+	ld	savebuf+14, r0
+	ld	r0, holdcap
+	ld	savebuf+16, r0
+	ld	r0, eqflags
+	ld	savebuf+18, r0
+	ld	r0, legal
+	ld	savebuf+20, r0
+	ld	r0, kills
+	ld	savebuf+22, r0
+	ld	r0, nmiss
+	ld	savebuf+24, r0
+	clr	r2
+	ld	r3, $NGOODS
+ga1:
+	ldb	rl0, held(r2)
+	ldb	savebuf+26(r2), rl0
+	inc	r2, $1
+	djnz	r3, ga1
+	ret
+
+scatter:
+	ldl	rr2, savebuf+2
+	ldl	credits, rr2
+	ld	r0, savebuf+6
+	and	r0, $3
+	ld	chartno, r0
+	ld	r0, savebuf+8
+	and	r0, $NSYS-1
+	ld	cursys, r0
+	ld	r0, savebuf+10
+	and	r0, $NSYS-1
+	ld	selsys, r0
+	ld	r0, savebuf+12
+	ld	fuel, r0
+	ld	r0, savebuf+14
+	ld	cargo, r0
+	ld	r0, savebuf+16
+	ld	holdcap, r0
+	ld	r0, savebuf+18
+	ld	eqflags, r0
+	ld	r0, savebuf+20
+	ld	legal, r0
+	ld	r0, savebuf+22
+	ld	kills, r0
+	ld	r0, savebuf+24
+	ld	nmiss, r0
+	clr	r2
+	ld	r3, $NGOODS
+sc1:
+	ldb	rl0, savebuf+26(r2)
+	ldb	held(r2), rl0
+	inc	r2, $1
+	djnz	r3, sc1
+	jp	genchart
+
+/ csave: write the commander to farhaul.sav (through fh.c)
+csave:
+	calr	gather
+	pushl	(rr14), rr8
+	ld	r0, $SAVLEN
+	push	(rr14), r0
+	ldl	rr2, $savebuf
+	pushl	(rr14), rr2
+	call	fsave_
+	inc	r15, $6
+	popl	rr8, (rr14)
+	ldl	rr4, $n_saved
+	test	r1
+	jr	z, cs1
+	ldl	rr4, $n_nosave
+cs1:
+	ldl	note, rr4
+	ret
+
+/ cload: read farhaul.sav if there is one.  r0 = 0 when loaded.
+cload:
+	pushl	(rr14), rr8
+	ld	r0, $SAVLEN
+	push	(rr14), r0
+	ldl	rr2, $savebuf
+	pushl	(rr14), rr2
+	call	fload_
+	inc	r15, $6
+	popl	rr8, (rr14)
+	ld	r0, $1
+	test	r1
+	ret	nz
+	cp	savebuf, $0xFA01
+	ret	nz
+	calr	scatter
+	ldl	rr4, $n_loaded
+	ldl	note, rr4
+	clr	r0
+	ret
+
+/ galjump: use the galactic drive: the next chart, arriving at the
+/ system nearest the same place.  r0 = 0 when jumped.
+galjump:
+	ld	r0, eqflags
+	and	r0, $16
+	jr	nz, gj1
+	ld	r0, $1
+	ret
+gj1:
+	ld	r0, eqflags
+	and	r0, $0xFFEF
+	ld	eqflags, r0
+	ld	r9, cursys
+	ldb	rl0, sysx(r9)
+	ldb	rh0, $0
+	ld	gjx, r0
+	ldb	rl0, sysy(r9)
+	ld	gjy, r0
+	ld	r0, chartno
+	inc	r0, $1
+	and	r0, $3
+	ld	chartno, r0
+	pushl	(rr14), rr8
+	pushl	(rr14), rr10
+	call	genchart
+/ nearest system to (gjx, gjy)
+	ld	r11, $-1
+	clr	r9
+gj2:
+	ldb	rl0, sysx(r9)
+	ldb	rh0, $0
+	sub	r0, gjx
+	jr	pl, gj3
+	neg	r0
+gj3:
+	ldb	rl1, sysy(r9)
+	ldb	rh1, $0
+	sub	r1, gjy
+	jr	pl, gj4
+	neg	r1
+gj4:
+	add	r0, r1
+	cp	r0, r11
+	jr	uge, gj5
+	ld	r11, r0
+	ld	cursys, r9
+gj5:
+	inc	r9, $1
+	cp	r9, $NSYS
+	jr	ult, gj2
+	ld	r0, cursys
+	ld	selsys, r0
+	popl	rr10, (rr14)
+	popl	rr8, (rr14)
+	clr	r0
+	ret
 
 / sysinfo: economy, government and tech of system r9 at row r10
 sysinfo:
@@ -574,10 +1018,7 @@ pm2:
 	calr	tpad
 	ldl	rr4, $s_cargo
 	calr	tstr
-	ld	r2, cargo
-	calr	tnum
-	ldl	rr4, $s_of
-	calr	tstr
+	calr	tcargo
 	ld	r0, $288
 	ld	r1, $4
 	calr	tout
@@ -616,7 +1057,7 @@ mk5:
 	testb	stock(r9)
 	ret	z
 	ld	r0, cargo
-	cp	r0, $HOLD
+	cp	r0, holdcap
 	ret	uge
 	subl	rr4, rr2
 	ldl	credits, rr4
@@ -1087,7 +1528,7 @@ s_ly:	.ascii	" ly"
 	.byte	0
 s_cargo:	.ascii	"Cargo    "
 	.byte	0
-s_of:	.ascii	" of 20 t"
+s_of:	.ascii	" of "
 	.byte	0
 s_sel:	.ascii	"Selected  "
 	.byte	0
@@ -1096,8 +1537,81 @@ s_dist:	.ascii	"Distance  "
 s_mhead:	.ascii	"  Goods             Price     Stock     "
 	.ascii	"Held"
 	.byte	0
-s_khelp:	.ascii	"1 status   2 market   3 chart   F refuel"
-	.ascii	"   L launch   Q quit"
+s_t:	.ascii	" t"
+	.byte	0
+s_rank:	.ascii	"Rank     "
+	.byte	0
+s_kills:	.ascii	"  (kills "
+	.byte	0
+s_miss:	.ascii	"Missiles "
+	.byte	0
+s_equip:	.ascii	"Fitted   "
+	.byte	0
+s_none:	.ascii	"nothing extra"
+	.byte	0
+s_eqat:	.ascii	"Equipment at "
+	.byte	0
+s_tl:	.ascii	"  (tech level "
+	.byte	0
+s_have:	.ascii	"have "
+	.byte	0
+s_fitted:	.ascii	"fitted"
+	.byte	0
+s_needs:	.ascii	"needs tech "
+	.byte	0
+s_ehelp:	.ascii	"S X choose   B buy     1 status"
+	.ascii	"   4 equip   L launch"
+	.byte	0
+n_tech:	.ascii	"Not sold at this tech level."
+	.byte	0
+n_rack:	.ascii	"The missile rack is full."
+	.byte	0
+n_have:	.ascii	"Already fitted."
+	.byte	0
+n_cash:	.ascii	"Not enough credits."
+	.byte	0
+n_fit:	.ascii	"Fitted."
+	.byte	0
+n_saved:	.ascii	"Commander saved to farhaul.sav."
+	.byte	0
+n_nosave:	.ascii	"Could not write farhaul.sav."
+	.byte	0
+n_loaded:	.ascii	"Saved commander loaded."
+	.byte	0
+/ ranks, 8 bytes each, and the kills each needs
+ranks:	.ascii	"Rookie"
+	.byte	0, 0
+	.ascii	"Pilot"
+	.byte	0, 0, 0
+	.ascii	"Hunter"
+	.byte	0, 0
+	.ascii	"Veteran"
+	.byte	0
+	.ascii	"Ace"
+	.byte	0, 0, 0, 0, 0
+	.ascii	"Legend"
+	.byte	0, 0
+	.even
+rkmin:	.word	4, 16, 48, 128, 512
+/ equipment: price, tech level; names 16 bytes each
+NEQ	= 6
+eqtab:	.word	30, 1, 400, 2, 1000, 5, 1500, 6, 600, 4, 5000, 7
+bitm:	.word	1, 2, 4, 8, 16
+eqnames:
+	.ascii	"Missile"
+	.blkb	9
+	.ascii	"Large cargo bay"
+	.blkb	1
+	.ascii	"Beam laser"
+	.blkb	6
+	.ascii	"Energy unit"
+	.blkb	5
+	.ascii	"ECM system"
+	.blkb	6
+	.ascii	"Galactic drive"
+	.blkb	2
+s_khelp:	.ascii	"1 status   2 market   3 chart   4 equip"
+	.ascii	"   F refuel   S save   L launch   Q quit"
 	.byte	0
 s_mhelp:	.ascii	"S X choose   B buy   N sell     1 status"
 	.ascii	"   2 market   3 chart   L launch"
@@ -1142,3 +1656,9 @@ sysg:	.blkb	NSYS
 syst:	.blkb	NSYS
 sysn:	.blkb	NSYS*4
 tbuf:	.blkb	128
+holdcap:	.word	20
+eqflags:	.word	0
+note:	.long	0
+gjx:	.word	0
+gjy:	.word	0
+savebuf:	.blkw	SAVLEN/2

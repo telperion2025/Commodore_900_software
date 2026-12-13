@@ -11,6 +11,7 @@
 	.globl	fsh, ash, energy, nmiss, legal, dead, firek, missk, kills
 	.globl	objs, objnew, objfree, rnd, lfire, gline, gmode, gwin, gview
 	.globl	credits, cursys, sysg, held, cargo, msg, pspeed
+	.globl	eqflags, holdcap, ecmk
 
 NSCAN	= 24		/ scanner lines kept for erasing
 
@@ -20,12 +21,13 @@ ainit:
 	clr	legal
 	clr	dead
 	clr	kills
+	ld	nmiss, $3
 arefit:
 	ld	fsh, $255
 	ld	ash, $255
 	ld	energy, $255
-	ld	nmiss, $3
 	clr	firek
+	clr	ecmk
 	clr	missk
 	clr	lcool
 	clr	lfire
@@ -72,6 +74,12 @@ cb2:
 	clr	missk
 	calr	pmissile
 cb3:
+	ld	r0, ecmk
+	test	r0
+	jr	z, cb3a
+	clr	ecmk
+	calr	ecm
+cb3a:
 	clr	r9
 cb4:
 	ldb	rl0, objs+O_TYPE(r9)
@@ -136,6 +144,11 @@ plaser:
 	ret	mi
 	ld	r9, r10
 	ld	r0, objs+O_EN(r9)
+	ld	r1, eqflags
+	and	r1, $2
+	jr	z, plb
+	sub	r0, $40
+plb:
 	sub	r0, $60
 	ld	objs+O_EN(r9), r0
 	ldb	objs+O_AG(r9), $1
@@ -384,8 +397,12 @@ recharge:
 	ld	r0, rct
 	inc	r0, $1
 	ld	rct, r0
+	ld	r1, eqflags
+	and	r1, $4
+	jr	nz, rc0
 	bit	r0, $0
 	ret	nz
+rc0:
 	ld	r0, energy
 	cp	r0, $255
 	jr	uge, rc1
@@ -567,7 +584,7 @@ aican:
 	cp	r5, $100
 	ret	uge
 	ld	r0, cargo
-	cp	r0, $20
+	cp	r0, holdcap
 	jr	uge, ac1
 	inc	cargo, $1
 	ldb	rl1, objs+O_CG(r9)
@@ -952,6 +969,48 @@ m_bounty:	.ascii	"Pirate destroyed.  Bounty paid."
 	.byte	0
 m_notgt:	.ascii	"No target in the sights."
 	.byte	0
+	.even
+/ ecm: blow up every missile aimed at the player (O_CG = 0)
+ecm:
+	ld	r0, eqflags
+	and	r0, $8
+	jr	nz, ec1
+	ldl	rr4, $m_noecm
+	jp	msg
+ec1:
+	ld	r0, energy
+	cp	r0, $40
+	jr	uge, ec2
+	ldl	rr4, $m_lowen
+	jp	msg
+ec2:
+	sub	r0, $32
+	ld	energy, r0
+	pushl	(rr14), rr8
+	clr	r9
+ec3:
+	cpb	objs+O_TYPE(r9), $0xFF
+	jr	z, ec4
+	ldb	rl0, objs+O_AI(r9)
+	cpb	rl0, $AI_MISSILE
+	jr	nz, ec4
+	testb	objs+O_CG(r9)
+	jr	nz, ec4
+	calr	explode
+ec4:
+	add	r9, $OSZ
+	cp	r9, $NOBJ*OSZ
+	jr	ult, ec3
+	popl	rr8, (rr14)
+	ldl	rr4, $m_ecm
+	jp	msg
+
+m_noecm:	.ascii	"No ECM system fitted."
+	.byte	0
+m_lowen:	.ascii	"Not enough energy for ECM."
+	.byte	0
+m_ecm:	.ascii	"ECM fired."
+	.byte	0
 m_away:	.ascii	"Missile away."
 	.byte	0
 m_inbound:	.ascii	"Incoming missile!"
@@ -970,6 +1029,7 @@ dead:	.word	0
 kills:	.word	0
 firek:	.word	0
 missk:	.word	0
+ecmk:	.word	0
 lcool:	.word	0
 spt:	.word	0
 rct:	.word	0

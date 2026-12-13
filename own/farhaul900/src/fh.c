@@ -55,6 +55,37 @@ msec()
 	return (int)((t.time * 1000L + t.millitm) & 0xFFFF);
 }
 
+/* The commander file: one fixed-size block, written and read whole. */
+static char sname[] = "farhaul.sav";
+
+int
+fsave(buf, n)
+char *buf;
+int n;
+{
+	int fd, r;
+
+	if ((fd = creat(sname, 0644)) < 0)
+		return -1;
+	r = write(fd, buf, n);
+	close(fd);
+	return r == n ? 0 : -1;
+}
+
+int
+fload(buf, n)
+char *buf;
+int n;
+{
+	int fd, r;
+
+	if ((fd = open(sname, 0)) < 0)
+		return -1;
+	r = read(fd, buf, n);
+	close(fd);
+	return r == n ? 0 : -1;
+}
+
 static
 keyinit()
 {
@@ -108,6 +139,8 @@ char **argv;
 		scene = 9;	/* start lined up with a station: docking test */
 	if (argc > 1 && argv[1][0] == '-' && argv[1][1] == 'c')
 		scene = 8;	/* start with a pirate ahead: combat test */
+	if (argc > 1 && argv[1][0] == '-' && argv[1][1] == 'r')
+		scene = 6;	/* a rich, fully fitted commander: shop test */
 	if (argc > 1 && argv[1][0] == '-' && argv[1][1] == 't')
 		scene = 7;	/* start with a trader ahead: target practice */
 	if (!bench && keyinit() < 0) {

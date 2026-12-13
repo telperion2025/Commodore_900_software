@@ -11,6 +11,7 @@
 	.globl	gmode
 	.globl	combat, ainit, arefit, hudnew, scanner, spawnat, msg
 	.globl	fsh, ash, energy, nmiss, legal, dead, firek, missk
+	.globl	ecmk, galjump, cload, credits, eqflags, holdcap
 
 MAXSPD	= 40
 MAXROLL	= 2400
@@ -44,6 +45,21 @@ play:
 	call	tinit
 	call	ainit
 	ld	r0, scene
+	test	r0
+	jr	nz, pl7
+	calr	title
+	call	cload
+	ld	r0, scene
+pl7:
+	cp	r0, $6
+	jr	nz, pl7a
+/ farhaul -r: a rich commander with everything fitted (shop test)
+	ldl	rr2, $50000
+	ldl	credits, rr2
+	ld	eqflags, $31
+	ld	holdcap, $35
+	jp	pdock
+pl7a:
 	cp	r0, $7
 	jr	z, pl8
 	cp	r0, $8
@@ -121,6 +137,9 @@ gl1:
 	ld	r0, hypf
 	test	r0
 	jp	nz, ghyp
+	ld	r0, galf
+	test	r0
+	jp	nz, ggal
 	ld	r0, bench
 	test	r0
 	jr	nz, glm
@@ -195,6 +214,24 @@ ghyp:
 gh0:
 	calr	msg
 	jr	gl1a
+ggal:
+	clr	galf
+	call	galjump
+	test	r0
+	jr	z, gg1
+	ldl	rr4, $m_nogal
+	calr	msg
+	jp	gl1a
+gg1:
+	call	gcls
+	call	objinit
+	call	dustinit
+	call	hudnew
+	calr	arrivesc
+	calr	dashinit
+	ldl	rr4, $m_galjmp
+	calr	msg
+	jp	gl0
 gh1:
 	call	gcls
 	call	objinit
@@ -205,6 +242,49 @@ gh1:
 	ldl	rr4, $m_arrive
 	calr	msg
 	jp	gl0
+
+/ title: a ship turning slowly over the game's name, until a key
+title:
+	call	gcls
+	call	objinit
+	call	dustinit
+	clr	pspeed
+	clr	proll
+	clr	ppitch
+	ldb	rl0, $T_CORSAIR
+	ldl	rr4, $0
+	ldl	rr6, $0
+	ldl	rr2, $260
+	ld	r8, $220
+	ld	r10, $140
+	calr	place
+	ldl	rr4, $t_name
+	ld	r0, $560
+	ld	r1, $54
+	call	gtext
+	ldl	rr4, $t_sub
+	ld	r0, $600
+	ld	r1, $47
+	call	gtext
+	ldl	rr4, $t_load
+	ld	r0, $640
+	ld	r1, $45
+	call	gtext
+	ldl	rr4, $t_key
+	ld	r0, $700
+	ld	r1, $54
+	call	gtext
+	call	msec_
+	ld	tlast, r1
+	ld	tsec, r1
+ti1:
+	call	moveall
+	call	drawall
+	calr	pace
+	call	key_
+	cp	r1, $-1
+	jr	z, ti1
+	ret
 
 / bounce: push the station half as far away again
 bounce:
@@ -312,12 +392,22 @@ in1a:
 	jr	in1
 in1b:
 	cpb	rl1, $104
-	jr	nz, in1q
+	jr	nz, in1c
 	ld	hypf, $1
-	jr	in1
+	jp	in1
+in1c:
+	cpb	rl1, $101
+	jr	nz, in1d
+	ld	ecmk, $1
+	jp	in1
+in1d:
+	cpb	rl1, $103
+	jr	nz, in1q
+	ld	galf, $1
+	jp	in1
 in1q:
 	cpb	rl1, $113
-	jr	nz, in1
+	jp	nz, in1
 	ld	quit, $1
 	ret
 inrl:
@@ -817,7 +907,8 @@ s_keys:
 	.ascii	"slower"
 	.byte	0
 s_keys2:
-	.ascii	"A fire   M missile   H jump   Q quit"
+	.ascii	"A fire   M missile   E ECM   H jump   G "
+	.ascii	"galactic jump   Q quit"
 	.byte	0
 
 s_fuel:	.ascii	"FUEL "
@@ -833,6 +924,18 @@ m_here:	.ascii	"Choose another system on the chart first"
 	.ascii	"."
 	.byte	0
 m_range:	.ascii	"Out of range."
+	.byte	0
+m_nogal:	.ascii	"No galactic drive fitted."
+	.byte	0
+m_galjmp:	.ascii	"Galactic jump complete.  A new chart."
+	.byte	0
+t_name:	.ascii	"F  A  R  H  A  U  L"
+	.byte	0
+t_sub:	.ascii	"Trading and combat among the stars"
+	.byte	0
+t_load:	.ascii	"Docked, press S to save the commander."
+	.byte	0
+t_key:	.ascii	"Press a key to begin"
 	.byte	0
 m_arrive:	.ascii	"Jump complete.  The station is ahead."
 	.byte	0
@@ -858,3 +961,4 @@ rpitch:	.word	0
 gotr:	.word	0
 gotp:	.word	0
 hypf:	.word	0
+galf:	.word	0
