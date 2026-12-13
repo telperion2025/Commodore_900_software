@@ -51,7 +51,15 @@ own/          house software, clean-room
                   Stella is the reference oracle)
   reynard900/     FoxPro/xBase-class database (upstream C17)
   descartes900/   Lotus 1-2-3-class spreadsheet (full reimplementation)
-  lifts_and_robots/  rotoscoped-feel 1-bit dithered platformer (working title)
+  lifts_and_robots/  Lifts and Robots: hi-res platform puzzler (lifts, robots,
+                  circuit-tile boards); built in-emulator by the V3 lifts workflow
+  zmach900/       zm900: Z-machine interpreter (v1-5, 7, 8) for Inform/ZIL
+                  and Infocom-format text adventures, paged from disk
+  brick900/       Brick Hammerstrom and the Velvet Nebula: comic sci-fi
+                  graphic adventure (hi-res, type-in parser)
+  firebreak/      original top-down run-and-gun (hi-res, Z8000 asm hot loops)
+  chess900/       C900 Chess: hi-res chess game with its own engine; built and
+                  play-tested in-emulator by the V3 chess workflow
   farhaul900/     open-world space trading and combat, 3D wireframe
                   (Z8000 assembly)
 pet900/       the PET emulator: whole-program Z8000 asm (~3k lines), PET 64K

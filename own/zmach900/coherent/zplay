@@ -1,0 +1,10 @@
+: 'zplay STORY - play a Z-machine story from /usr/games/zm on the'
+: 'hi-res console, 32 rows.  With no STORY, list the stories.'
+cd /usr/games/zm
+case $# in
+0)	echo "zplay: stories in /usr/games/zm:"
+	ls *.z?
+	exit 0
+	;;
+esac
+exec ./zm -r 32 $*

@@ -1,0 +1,25 @@
+name: zm900-host
+
+# Host gate for zm900 (own/zmach900): gcc with sanitizers, the free test
+# stories (fetched at a pinned commit, MD5-checked, never committed) and
+# a second build with paging forced on.  The Coherent build and the
+# in-emulator tests run in Commodore_900_V3's zmach workflow.
+
+on:
+  push:
+    paths: ['own/zmach900/**', '.github/workflows/zm900-host.yml']
+  pull_request:
+    paths: ['own/zmach900/**', '.github/workflows/zm900-host.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host tests
+        run: sh own/zmach900/tests/run_host.sh

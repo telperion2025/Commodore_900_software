@@ -1,0 +1,19 @@
+3 
+-5 32767 -32768 
+65535 65535 
+    42    42
+FF 10 
+YES
+immediate text
+AB C   D
+typed
+<3> 1 2 3 
+1234
+-77
+*****
+custom abort
+NOSUCHWORD ? undefined word
+/ ? division by zero
+DROP ? stack empty
+2 1 
+DUP 

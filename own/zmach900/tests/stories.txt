@@ -1,0 +1,12 @@
+# Free Z-code test stories, fetched at test time and never committed.
+# Source: johanberntsson/ozmoo (GPL-2.0 repository) at a pinned commit;
+# each story keeps its own author's terms (all freely distributable).
+# Columns: name-on-C900 (<= 14 chars)  md5  path-in-ozmoo
+czech.z3     048e80b1846bc54de9ccf71ccb5407c2  test/czech.z3
+czech.z5     6784afa7c12dfe0cfe36ce226516936b  test/czech.z5
+praxix.z5    8ec79cd69d09cd5fe0ae1152a9b7c495  test/praxix.z5
+strictz.z3   09de1a32f7a614564775041d682aaeea  test/strictz.z3
+etude.z5     14b97368e346281070f5514c2decb579  test/etude.z5
+dejavu.z3    3ca392b9de429d26da6fff22419aac3a  examples/dejavu.z3
+adventz.z3   7d65de53a02d0b8419eb29a516c8b23c  examples/advent_zil.z3
+advent.z5    823bc09df2cc0138e238f5f52a6ad23c  examples/advent_punyinform.z5
