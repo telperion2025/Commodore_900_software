@@ -77,7 +77,7 @@ ob_getsp(tree, obj, pted)
 	spec = tree[obj].ob_spec;
 	if (flags & INDIRECT)
 	  spec = *((LPLONG)(spec));
-	LBCOPY(ADDR(pted), (LPTEDI)spec, sizeof(TEDINFO));
+	LBCOPY(ADDR(pted), (LPTEDI)ltop(spec), sizeof(TEDINFO));	/* [C900] ltop */
 }
 
 	VOID
@@ -368,7 +368,7 @@ static  WORD		ctype = CT_ADE;
 	LSTCPY((BYTE FAR *)ad_valstr, (BYTE FAR *)edblk.te_pvalid);
 						/* expand out valid str	*/
 	while ( (ii > 0) &&
-		(len < edblk.te_tmplen) )
+		(len < edblk.te_tmplen) && (len < MAX_LEN - 1) )	/* [C900] bound */
 	  D.g_valstr[len++] = D.g_valstr[ii-1];
 	D.g_valstr[len] = NULL;
 						/* init formatted	*/

@@ -312,7 +312,7 @@ menu_keys(tree,parent)
 	REG LPTREE	tree;
 	WORD		parent;
 {
-WORD		child, n;
+WORD		child, n, n_type;
 BYTE FAR *	string_addr;
 OBJECT far *	pChild ;
 
@@ -327,6 +327,14 @@ OBJECT far *	pChild ;
 	while( child && child!=parent ) /* Go till we run out of siblings */
 	{
 	  string_addr = (BYTE FAR *)(pChild->ob_spec); /* RSF typecast */
+#if C900CC
+	  /* [C900] only strings, buttons and titles hold text: a box's
+	   * ob_spec is a colour word, and reading through it as an
+	   * address faults on the Z8001 (x86 just read garbage) */
+	  n_type = pChild->ob_type & 0x00FF;
+	  if ( n_type != G_STRING && n_type != G_BUTTON && n_type != G_TITLE )
+	    string_addr = (BYTE FAR *)"";
+#endif
 	  while( *string_addr /* look for eg _F for ALT-F etc...*/
 	  	&& !( pChild->ob_state & DISABLED) ) /* only if enabled */
 		{
@@ -347,11 +355,11 @@ OBJECT far *	pChild ;
 	    		string_addr++;
 				o = (toupper(*string_addr) - 'A');
 		 	
-	      		if (o <= NUM_ALTS) menu_cuts[o] = child;
+	      		if (o < NUM_ALTS) menu_cuts[o] = child;
 	    	}
 	    	else string_addr++;
 	  }
-	  if( !( pChild->ob_state & DISABLED) ) menu_order[n++]=child;
+	  if( !( pChild->ob_state & DISABLED) && n < NUM_ALTS ) menu_order[n++]=child;
 	  child  = pChild->ob_next ;
 	  pChild = tree + child ;
 	}
