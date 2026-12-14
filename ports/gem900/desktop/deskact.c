@@ -22,6 +22,8 @@
 #define MAX_OBS 60
 #endif
 
+EXTERN WORD	c9_dosop;	/* [C900] the fault report's breadcrumb */
+
 WORD gr_obfind(tree, root, mx, my)
 LPTREE tree;
 WORD root;
@@ -315,7 +317,9 @@ WORD *pdobj;
 		else dst_wh = 0;	
 	  }
 	  	  
+	  c9_dosop = 0x1000;
 	  *pdobj = gr_obfind(tree, root, l_mx, l_my);
+	  c9_dosop = 0x1004;
 /*	  overwhite = (*pdobj == root) || (*pdobj == NIL);
 	  if ( (overwhite) || ((!overwhite) && (*pdobj != curr_sel)) )*/
 
@@ -350,10 +354,14 @@ WORD *pdobj;
 	  state = tree[*pdobj].ob_state;
 	  if ( !(state & SELECTED) )
 	  {
+		c9_dosop = 0x1001;
 		pa = i_find(dst_wh, *pdobj, &pf, &junk);
-	 	if ((pa->a_type == AT_ISFOLD) ||
+		c9_dosop = pa ? 0x1002 : 0x1003;
+		/* [C900] i_find gives NULL for an object with no file;
+		 * reading through NULL faults on the Z8001 */
+	 	if (pa && ((pa->a_type == AT_ISFOLD) ||
 		    (pa->a_type == AT_ISDISK) ||
-		    (pa->a_type == AT_ISTRSH))
+		    (pa->a_type == AT_ISTRSH)))
 			{
 			  curr_wh = dst_wh;
 			  curr_tree = tree;
@@ -481,7 +489,7 @@ WORD *pdobj;
 	      if ( !(state & SELECTED) )
 	      {
 		pa = i_find(dst_wh, *pdobj, &pf, &junk);
-	 	if ( ((pa->a_type == AT_ISFOLD) ||
+	 	if ( pa && pf && ((pa->a_type == AT_ISFOLD) ||
 		      (pa->a_type == AT_ISDISK)) &&
 		     !(pf->f_attr & F_FAKE) )
 		{
