@@ -59,8 +59,6 @@ Commodore_900_V3, screenshots in its log):
 
 Known faults:
 
-- Dragging icons can leave dotted outline traces on the screen until the
-  area is next redrawn.
 - Only the linked-in programs can be launched. There is no loader yet
   for a GEM application on disk.
 
@@ -86,6 +84,11 @@ GEM was written, and the Z8001 under Coherent `cc`:
   cases had to be fixed:
   - `menu_keys` read every object's `ob_spec` as text.
   - A drag fell through to `i_find` on the desktop root.
+- **A linked-in Desktop.** On a PC the Desktop is loaded afresh after
+  every application. Here its globals outlive a run, so its caches of
+  VDI settings have to be forgotten when it reopens its workstation.
+  Before that fix, drag outlines were drawn in replace mode after
+  DEMO.APP and left traces on the screen.
 - **K&R `cc`.** The compiler has no prototypes, no `signed`, and no
   string-literal concatenation, and its `cpp` breaks on a `/* */`
   nested inside a commented-out block.
