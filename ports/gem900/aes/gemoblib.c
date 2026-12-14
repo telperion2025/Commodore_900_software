@@ -14,6 +14,9 @@
 */
 
 #include "aes.h"
+#ifdef C900CC
+EXTERN WORD	c9_fx[6];
+#endif
 
 
 						/* in GSXBIND.C		*/
@@ -517,6 +520,9 @@ ob_find(tree, currobj, depth, mx, my)
 
 	while( !done )
 	{
+#ifdef C900CC
+	  c9_fx[5] = currobj;
+#endif
 						/* if inside this obj,	*/
 						/*   might be inside a	*/
 						/*   child, so check	*/

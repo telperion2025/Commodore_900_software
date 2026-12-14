@@ -29,6 +29,7 @@
 #include "aes.h"
 #ifdef C900CC
 EXTERN WORD	c9_aesop;
+EXTERN WORD	c9_fx[6];
 #endif
 
 #define CONTROL  pcrys_blk[0]
@@ -234,6 +235,13 @@ if ((MB_MASK == 3) && (MB_STATE == 1))
 		ob_draw(OB_TREE, OB_DRAWOB, OB_DEPTH);
 		break;
 	  case OBJC_FIND:
+#ifdef C900CC
+		c9_fx[0] = OB_STARTOB;
+		c9_fx[1] = OB_MX;
+		c9_fx[2] = OB_MY;
+		c9_fx[3] = (WORD)(ptol(OB_TREE) >> 16);
+		c9_fx[4] = (WORD)ptol(OB_TREE);
+#endif
 		ret = ob_find(OB_TREE, OB_STARTOB, OB_DEPTH, 
 				OB_MX, OB_MY);
 		break;

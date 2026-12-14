@@ -32,11 +32,12 @@ MLOCAL BYTE	*c9_argv[] = { "DESKTOP.APP", (BYTE *)0 };
  * last eight VDI calls) on the console, then leave */
 GLOBAL WORD	c9_aesop = -1;
 GLOBAL WORD	c9_dosop = 0;
+GLOBAL WORD	c9_fx[6];	/* objc_find: start, x, y, tree hi, lo, current obj */
 EXTERN int	c9_vring[8][3];
 EXTERN int	c9_vnext;
 EXTERN int	signal(), write();
 EXTERN		exit();
-MLOCAL BYTE	c9_fl[160];
+MLOCAL BYTE	c9_fl[256];
 MLOCAL BYTE	c9_fhd[] = "\nGEM fault: sig ";
 MLOCAL WORD	c9_fn;
 
@@ -68,6 +69,9 @@ c9_fault(sig)
 	c9_fh(c9_aesop);
 	c9_fl[c9_fn++] = 'd';
 	c9_fh(c9_dosop);
+	c9_fl[c9_fn++] = 'f';
+	for (i = 0; i < 6; i++)
+	  c9_fh(c9_fx[i]);
 	c9_fl[c9_fn++] = '\n';
 	for (i = 0; i < 8; i++)
 	{

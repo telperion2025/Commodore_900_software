@@ -155,6 +155,13 @@ WORD start_fld;
 {
 						/* position cursor on	*/
 						/*   the starting field	*/
+#ifdef C900CC
+	/* [C900] start in the first text field, as DRI GEM did, so that
+	 * typing goes into it (New Folder, Info/Rename); a dialog with
+	 * none starts on its default button */
+	if (start_fld == 0)
+	  start_fld = find_obj(tree, 0, FORWARD, EDITABLE );
+#endif
 	if (start_fld == 0)
 	  start_fld = find_obj(tree, 0, FORWARD, DEFAULT );/* was EDITABLE | SELECTABLE );*/
 	return( start_fld );
