@@ -1,0 +1,15 @@
+cat defs.s gfx.s > t_gfx.s
+cat defs.s eng.s > t_eng.s
+cat defs.s main.s > t_main.s
+as -o gfx.o t_gfx.s > mk.log 2>&1
+as -o eng.o t_eng.s >> mk.log 2>&1
+as -o main.o t_main.s >> mk.log 2>&1
+cat defs.s trade.s > t_trade.s
+cat defs.s ai.s > t_ai.s
+as -o ai.o t_ai.s >> mk.log 2>&1
+as -o trade.o t_trade.s >> mk.log 2>&1
+as -o font.o font.s >> mk.log 2>&1
+as -o ships.o ships.s >> mk.log 2>&1
+cc fh.c main.o trade.o ai.o eng.o gfx.o ships.o font.o >> mk.log 2>&1
+mv l.out farhaul
+rm -f t_gfx.s t_eng.s t_main.s t_trade.s t_ai.s

@@ -1,0 +1,38 @@
+: Coherent probe round 9. Writes probe.log here.
+L=probe.log
+echo "== probe start" >$L
+cc -f sc.c >>$L 2>&1
+echo "cc sc status $?" >>$L
+./l.out >>$L 2>&1
+echo "sc status $?" >>$L
+cc big.c >>$L 2>&1
+echo "cc big status $?" >>$L
+./l.out >>$L 2>&1
+echo "big status $?" >>$L
+cc -DHUGE big.c >>$L 2>&1
+echo "cc big huge status $?" >>$L
+./l.out >>$L 2>&1
+echo "big huge status $?" >>$L
+ls -l /lib/libl.a /usr/lib/libl.a /lib/liby.a /usr/lib/liby.a >>$L 2>&1
+ls /usr/lib /lib >>$L 2>&1
+cc  tv.c >>$L 2>&1
+echo "cc tv plain status $?" >>$L
+size l.out >>$L 2>&1
+./l.out >>$L 2>&1
+echo "tv plain status $?" >>$L
+rm -f l.out
+cc -i tv.c >>$L 2>&1
+echo "cc tv i status $?" >>$L
+size l.out >>$L 2>&1
+./l.out >>$L 2>&1
+echo "tv i status $?" >>$L
+rm -f l.out
+cc -n tv.c >>$L 2>&1
+echo "cc tv n status $?" >>$L
+size l.out >>$L 2>&1
+./l.out >>$L 2>&1
+echo "tv n status $?" >>$L
+rm -f l.out
+ls /bin/cc /bin/ccx /lib/cc* >>$L 2>&1
+strings /bin/cc 2>/dev/null | grep -e "^-" >>$L 2>&1
+echo "== probe end" >>$L

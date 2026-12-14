@@ -1,0 +1,38 @@
+name: lifts-host
+
+# Host gate for own/lifts_and_robots: regenerate the art and the station
+# (gen_world.py checks every room can be reached and every board solved),
+# build the game logic with gcc -std=gnu89, then deal a shift and check
+# every tile is hidden once and every board can be solved (LRSELFTEST).
+# The real Coherent build and play-through run in telperion2025/
+# Commodore_900_V3 (.github/workflows/lifts.yml).
+
+on:
+  push:
+    paths: ['own/lifts_and_robots/**', '.github/workflows/lifts-host.yml']
+  pull_request:
+    paths: ['own/lifts_and_robots/**', '.github/workflows/lifts-host.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pillow
+        run: pip install pillow
+      - name: Build and self-test
+        run: |
+          set -e
+          sh own/lifts_and_robots/build_host.sh /tmp/lifts-host
+          git diff --exit-code -- own/lifts_and_robots/art.c own/lifts_and_robots/world.c
+          for i in 1 2 3 4 5; do
+            LRSELFTEST=1 /tmp/lifts-host/lifts 2>&1 | tee /tmp/st.txt
+            if grep -q "NOT SOLVABLE\|hidden" /tmp/st.txt; then exit 1; fi
+            sleep 1
+          done
+          cd /tmp && /tmp/lifts-host/lifts '_~~d~~~~!$' shot
+          ls -l /tmp/shot-*.pbm
