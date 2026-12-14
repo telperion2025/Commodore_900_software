@@ -182,7 +182,7 @@ WORD *pisapp;
 
 	if (!wh)	/* DESKTOP v1.2: On desktop? */
 	{
-		pname = (BYTE *)(WORD)(win_iname(item));
+		pname = (BYTE *)win_iname(item);	/* [C900] no (WORD): it cut the segment off */
 		pa = app_afind(TRUE, -1, item, pname, pisapp);
 	}
 	else
