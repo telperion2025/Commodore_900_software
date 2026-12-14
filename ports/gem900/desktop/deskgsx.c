@@ -34,6 +34,10 @@
 
 #include	"ppddesk.h"
 
+#ifdef C900CC
+EXTERN WORD	gl_mode, gl_tcolor, gl_lcolor, gl_fis, gl_patt, gl_font;
+#endif
+
 
 
 VOID gsx_vclose()
@@ -51,6 +55,14 @@ VOID gsx_vopen()
 	intin[10] = 2;			/* device coordinate space */
 
 	v_opnvwk( intin, &gl_handle, gl_workout );
+#ifdef C900CC
+	/* [C900] the Desktop is linked in, not loaded afresh, so when it
+	 * starts again (after an application) these caches still hold
+	 * the last run's settings while the new workstation is back at
+	 * its defaults: a stale MD_XOR here drew the drag outlines in
+	 * replace mode, and they stayed on the screen */
+	gl_mode = gl_tcolor = gl_lcolor = gl_fis = gl_patt = gl_font = -1;
+#endif
 }
 
 

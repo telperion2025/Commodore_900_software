@@ -23,7 +23,6 @@
 #endif
 
 EXTERN WORD	c9_dosop;	/* [C900] the fault report's breadcrumb */
-EXTERN WORD	c9_vdump();
 
 WORD gr_obfind(tree, root, mx, my)
 LPTREE tree;
@@ -386,9 +385,6 @@ WORD *pdobj;
 	*pduly = l_my;
 	*pdwh = dst_wh;
 	graf_mouse(ARROW, 0x0L);
-#ifdef C900CC
-	c9_vdump();		/* [C900] the drag-trace hunt */
-#endif
 } /* gr_drgplns */
 
 
