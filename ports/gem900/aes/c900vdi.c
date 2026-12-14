@@ -168,7 +168,10 @@ int *fd, x, y;
 	char *p;
 
 	if (c9_isscr(fd)) {
-		if (x < 0 || y < 0 || x >= V_W || y >= V_H)
+		/* raster copies to the screen keep to the clip rectangle,
+		 * as GEM's VDI does: the AES draws icons with them and
+		 * leaves the clipping to the VDI */
+		if (x < v_cx1 || y < v_cy1 || x > v_cx2 || y > v_cy2)
 			return 0;
 		p = FBROW(y) + (x >> 3);
 		return (*p & (0x80 >> (x & 7))) ? 0 : 1;
@@ -187,7 +190,10 @@ int *fd, x, y, ink;
 
 	m = 0x80 >> (x & 7);
 	if (c9_isscr(fd)) {
-		if (x < 0 || y < 0 || x >= V_W || y >= V_H)
+		/* raster copies to the screen keep to the clip rectangle,
+		 * as GEM's VDI does: the AES draws icons with them and
+		 * leaves the clipping to the VDI */
+		if (x < v_cx1 || y < v_cy1 || x > v_cx2 || y > v_cy2)
 			return 0;
 		p = FBROW(y) + (x >> 3);
 		ink = !ink;
