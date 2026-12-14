@@ -495,6 +495,41 @@ int c9_tr[64][7];
 int c9_vring[8][3];
 int c9_vnext = 0;
 
+/* [C900] the drag trace: the last 64 calls with the mode and clip they
+ * ran with, written out by c9_vdump() when the Desktop drops a drag */
+int c9_dring[64][9];
+int c9_dnext = 0;
+char c9_dbuf[64];
+
+int c9_dhex(v, at)
+int v, at;
+{
+	int i, d;
+
+	for (i = 12; i >= 0; i -= 4) {
+		d = (v >> i) & 0x0F;
+		c9_dbuf[at++] = d < 10 ? d + '0' : d - 10 + 'A';
+	}
+	c9_dbuf[at++] = ' ';
+	return at;
+}
+
+int c9_vdump()
+{
+	int i, j, k, n;
+
+	write(2, "\nVDI drag trace\n", 17);
+	for (i = 0; i < 64; i++) {
+		k = (c9_dnext + i) & 63;
+		n = 0;
+		for (j = 0; j < 9; j++)
+			n = c9_dhex(c9_dring[k][j], n);
+		c9_dbuf[n++] = '\n';
+		write(2, c9_dbuf, n);
+	}
+	return 0;
+}
+
 int c9_vdi(contrl, ptsin, intin, ptsout, intout)
 int *contrl, *ptsin, *intin, *ptsout, *intout;
 {
@@ -520,6 +555,16 @@ int *contrl, *ptsin, *intin, *ptsout, *intout;
 
 	if (contrl[0] != 1 && contrl[0] != 100)
 		c9_wksel(contrl[6]);
+	c9_dring[c9_dnext][0] = contrl[0] | (contrl[6] << 12);
+	c9_dring[c9_dnext][1] = ptsin[0];
+	c9_dring[c9_dnext][2] = ptsin[1];
+	c9_dring[c9_dnext][3] = intin[0];
+	c9_dring[c9_dnext][4] = v_mode | (c9_cur << 8) | (m_hide << 12);
+	c9_dring[c9_dnext][5] = v_cx1;
+	c9_dring[c9_dnext][6] = v_cy1;
+	c9_dring[c9_dnext][7] = v_cx2;
+	c9_dring[c9_dnext][8] = v_cy2;
+	c9_dnext = (c9_dnext + 1) & 63;
 	switch (contrl[0]) {
 	case 1:			/* v_opnwk: open the input too */
 		vdi_dispatch(contrl, ptsin, intin, ptsout, intout);
