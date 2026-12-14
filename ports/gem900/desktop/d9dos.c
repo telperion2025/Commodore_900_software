@@ -15,8 +15,9 @@
  * current directory (dos_chdir), which is Coherent's own.
  *
  * Names keep their case on the disk; wildcards match without regard to
- * case, as on DOS. A name longer than DOS's 12 characters is cut short
- * in the DTA, so the Desktop can show it but not open it.
+ * case, as on DOS. A name longer than DOS's 12 characters does not fit
+ * the DTA, and cut short it could name a different file, so the Desktop
+ * does not list it at all.
  *
  * Part of the GEM Desktop port to the Commodore 900. GPL-2.0, as FreeGEM.
  */
@@ -205,7 +206,7 @@ d9_fill(name)
 	*(UWORD *)&d[22] = tm;
 	*(UWORD *)&d[24] = dt;
 	*(LONG *)&d[26] = isdir ? 0L : (LONG)st.st_size;
-	for (n = 0; name[n] && n < 12; n++)
+	for (n = 0; name[n] && n < 12; n++)	/* d9_snext: never more */
 	  d[30 + n] = name[n];
 	d[30 + n] = 0;
 	return(TRUE);
@@ -278,6 +279,9 @@ d9_snext()
 	  for (i = 0; i < 14 && ent[2 + i]; i++)
 	    name[i] = ent[2 + i];
 	  name[i] = 0;
+	  if (i > 12)
+	    continue;			/* too long for the DTA: cut short,
+					 * it could name another file */
 	  if (name[0] == '.' && (name[1] == 0 || (name[1] == '.' && name[2] == 0)))
 	    continue;
 	  if (!d9_match(d9_spat, name))
@@ -484,50 +488,105 @@ d9_rename(poname, pnname)
 	d9_path(pnname, pn);
 	if (link(po, pn) < 0)
 	  return(d9_err1(E_NOACCESS));
-	unlink(po);
-	return(d9_ok());
-}
-
-/* Coherent 0.7.3 has no mkdir call: mknod makes the directory, and
- * links make its . and .. (as /bin/mkdir does) */
-	WORD
-d9_mkdir(ppath)
-	LPBYTE		ppath;
-{
-	BYTE		path[D9PATH], dot[D9PATH + 4];
-	WORD		n;
-
-	d9_path(ppath, path);
-	if (mknod(path, S_IFDIR | 0755, 0) < 0)
-	  return(d9_err1(E_NOACCESS));
-	strcpy(dot, path);
-	n = strlen(dot);
-	strcpy(&dot[n], "/.");
-	link(path, dot);
-	strcpy(&dot[n], "/..");
-	while (n > 0 && path[n - 1] != '/')
-	  n--;
-	if (n == 0)
-	  link(".", dot);
-	else if (n == 1)
-	  link("/", dot);
-	else
+	if (unlink(po) < 0)
 	{
-	  path[n - 1] = 0;
-	  link(path, dot);
+	  unlink(pn);			/* not moved: no second name left */
+	  return(d9_err1(E_NOACCESS));
 	}
 	return(d9_ok());
 }
 
-/* an empty directory: unlink its . and .., then itself */
+/* make the . and .. of a new directory (as /bin/mkdir does); FALSE,
+ * with neither left behind, if either link fails */
+	MLOCAL WORD
+d9_dots(path)
+	BYTE		*path;
+{
+	BYTE		dot[D9PATH + 4], par[D9PATH];
+	WORD		n;
+
+	strcpy(dot, path);
+	n = strlen(dot);
+	strcpy(&dot[n], "/.");
+	if (link(path, dot) < 0)
+	  return(FALSE);
+	strcpy(par, path);
+	while (n > 0 && par[n - 1] != '/')
+	  n--;
+	if (n == 0)
+	  strcpy(par, ".");
+	else if (n == 1)
+	  strcpy(par, "/");
+	else
+	  par[n - 1] = 0;
+	strcat(dot, ".");
+	if (link(par, dot) < 0)
+	{
+	  dot[strlen(dot) - 1] = 0;
+	  unlink(dot);
+	  return(FALSE);
+	}
+	return(TRUE);
+}
+
+/* Coherent 0.7.3 has no mkdir call: mknod makes the directory, and
+ * links make its . and ..; a half-made one is taken away again */
+	WORD
+d9_mkdir(ppath)
+	LPBYTE		ppath;
+{
+	BYTE		path[D9PATH];
+
+	d9_path(ppath, path);
+	if (mknod(path, S_IFDIR | 0755, 0) < 0)
+	  return(d9_err1(E_NOACCESS));
+	if (!d9_dots(path))
+	{
+	  unlink(path);
+	  return(d9_err1(E_NOACCESS));
+	}
+	return(d9_ok());
+}
+
+/* TRUE if the directory holds nothing but . and .. (Coherent's unlink
+ * would take a full one and lose what is in it) */
+	MLOCAL WORD
+d9_empty(path)
+	BYTE		*path;
+{
+	BYTE		ent[16];
+	WORD		fd, ok;
+
+	if ((fd = open(path, 0)) < 0)
+	  return(FALSE);
+	ok = TRUE;
+	while (ok && read(fd, ent, 16) == 16)
+	{
+	  if (ent[0] == 0 && ent[1] == 0)
+	    continue;			/* free slot */
+	  if (ent[2] == '.' && (ent[3] == 0 || (ent[3] == '.' && ent[4] == 0)))
+	    continue;
+	  ok = FALSE;
+	}
+	close(fd);
+	return(ok);
+}
+
+/* an empty directory only: unlink its . and .., then itself; if that
+ * last unlink fails, . and .. are put back */
 	WORD
 d9_rmdir(ppath)
 	LPBYTE		ppath;
 {
 	BYTE		path[D9PATH], dot[D9PATH + 4];
+	struct stat	st;
 	WORD		n;
 
 	d9_path(ppath, path);
+	if (stat(path, &st) < 0 || (st.st_mode & S_IFMT) != S_IFDIR)
+	  return(d9_err1(E_PATHNOTFND));
+	if (!d9_empty(path))
+	  return(d9_err1(E_NOACCESS));
 	strcpy(dot, path);
 	n = strlen(dot);
 	strcpy(&dot[n], "/..");
@@ -535,7 +594,10 @@ d9_rmdir(ppath)
 	strcpy(&dot[n], "/.");
 	unlink(dot);
 	if (unlink(path) < 0)
+	{
+	  d9_dots(path);
 	  return(d9_err1(E_NOACCESS));
+	}
 	return(d9_ok());
 }
 

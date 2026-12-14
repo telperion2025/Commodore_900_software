@@ -26,6 +26,11 @@ holds the whole GEM:
   `/gem` and D: is `/`). It also searches directories, gives free space
   from the superblock, and makes directories with mknod and links,
   because Coherent 0.7.3 has no mkdir call.
+  - Coherent's unlink would remove a full directory and lose what is
+    in it, so `d9_rmdir` refuses one that isn't empty. A half-made new
+    folder is taken away again.
+  - A name longer than DOS's 12 characters is not listed. Cut short, it
+    could name a different file.
 - **Applications** are linked in. `c9_apps` in `aes/c900main.c` runs
   DESKTOP.APP and DEMO.APP, so the files in `/gem` only need to exist.
 
