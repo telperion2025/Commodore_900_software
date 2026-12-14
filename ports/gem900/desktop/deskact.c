@@ -337,6 +337,12 @@ WORD *pdobj;
 	      curr_sel = 0;
 		  continue;
 	    }
+#ifdef C900CC
+	    /* [C900] over the background with nothing lit: there is no
+	     * object to look up (i_find on the root read its colour word
+	     * as an ICONBLK pointer, and faulted) */
+	    continue;
+#endif
 	  }
 	  
 	  if (*pdobj != curr_sel)
