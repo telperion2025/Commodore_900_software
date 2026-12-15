@@ -45,7 +45,7 @@
 #define LR_BYTE	0x00
 #define LR_WORD	0x20
 #define LR_LONG	0x40
-#define MAXMOD	64
+#define MAXMOD	96	/* GEM: AES 39 + Desktop 25 modules */
 #define HASHSZ	1024
 
 char *malloc();
@@ -506,6 +506,12 @@ char *argv[];
 			mods[nmods].path[i] = line[i];
 		nmods++;
 	}
+	/* a module past the limit is an error, not left out */
+	while (fgets(line, sizeof line, f) != NULL)
+		if (line[0] != '\n' && line[0] != ':') {
+			printf("segld: more than %d modules\n", MAXMOD);
+			exit(1);
+		}
 	fclose(f);
 	for (i = 0; i < nmods; i++)
 		load(&mods[i]);
