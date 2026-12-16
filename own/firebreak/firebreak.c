@@ -125,6 +125,8 @@ char rlo[LH], rhi[LH];          /* dirty 4-byte column groups (0-15) */
 int rdmin = 0, rdmax = LH - 1;  /* bounds of the dirty rows */
 int fusing;                     /* blit clean tile rows straight from the map */
 int nofuse;                     /* host check: render through pf only */
+int fine = 1;                   /* terrain at full resolution (fastcpu) */
+int rforce = -1;                /* -r: fine forced on (1) or off (0) */
 int alwaysfull;                 /* host check: redraw every row */
 int nfull, npart;               /* frame statistics for the demo report */
 long nrowd, ngrp;
@@ -577,6 +579,50 @@ int trow()
 }
 #endif
 
+#ifndef HOST
+/*
+ * Full-resolution terrain draws rows with sprites on them in one pass
+ * that costs about twice the doubled one (ntrow), about 13% of a 6 MHz
+ * frame, so by default it is on only with turbo (c900p --turbo N: N
+ * times the instructions per clock tick). Count how often a loop of
+ * about 6000 instructions runs in 250 ms of the machine's own time:
+ * about 60 at turbo 1, 120 or more at turbo 2 or faster.
+ */
+struct tb {
+	long time;
+	unsigned short millitm;
+	short tz;
+	short dst;
+};
+int ftime();
+
+long nowms()
+{
+	struct tb t;
+
+	ftime(&t);
+	return t.time * 1000L + t.millitm;
+}
+
+int fastcpu()
+{
+	long t0, n;
+	register int i;
+
+	t0 = nowms();
+	while (nowms() == t0)
+		;
+	t0 = nowms();
+	n = 0;
+	while (nowms() - t0 < 250) {
+		for (i = 0; i < 2000; i++)
+			;
+		n++;
+	}
+	return n >= 100;
+}
+#endif
+
 int markrows(y, h)
 int y, h;
 {
@@ -683,7 +729,7 @@ int blitpf()
 			frlut2 = frlut + 32;
 			frdst = FBROW(PFTOP + r * 2) + c;
 			frow();
-		} else if (ntile) {
+		} else if (ntile && fine) {
 			/* the tiles at full resolution, except in the bytes
 			   where a sprite or text changed the playfield: those
 			   get the playfield's own pixels, doubled */
@@ -1011,6 +1057,12 @@ int tables()
 			tlut[ln * 32 + i] = tilegfx[tmap[i] * 8 + ln];
 	for (ln = 0; ln < 16; ln++)
 		for (i = 0; i < NTILE; i++) {
+			if (!fine) {
+				/* the 8x8 tile doubled, as the playfield shows it */
+				fwn[ln * 32 + i] =
+				    dblt[tlut[(ln >> 1) * 32 + i] & 0xFF];
+				continue;
+			}
 			w = tilegfx16[tmap[i] * 16 + ln];
 #ifdef HOST
 			w = ((w >> 8) | (w << 8)) & 0xFFFF;     /* big-endian */
@@ -2606,6 +2658,7 @@ char *argv[];
 			stage0 = atoi(argv[++i]);
 	}
 	nofuse = getenv("FBNOFUSE") != 0;
+	fine = getenv("FBCOARSE") == 0;
 	alwaysfull = getenv("FBFULL") != 0;
 	hifile = "firebreak.hi";
 #else
@@ -2625,8 +2678,13 @@ char *argv[];
 				nowrite = 1;
 			} else if (argv[i][1] == 'w')
 				benchw = atoi(argv[i + 1]);
+			else if (argv[i][1] == 'r')
+				rforce = atoi(argv[i + 1]);
 			i++;
 		}
+	/* -r 0: the terrain doubled from 8x8, -r 1: at full resolution;
+	   by default full resolution only on a turbo machine */
+	fine = rforce < 0 ? fastcpu() : rforce != 0;
 #endif
 	t = time((long *)0);
 	rs = (UW)(t ^ (t >> 16)) & 0xFFFF;

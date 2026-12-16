@@ -59,7 +59,10 @@ High scores are kept in `/usr/games/firebreak.hi`.
   in the playfield is that one with each 2x2 block OR-ed together. Rows
   are drawn from the tile map at 16x16, except that where a sprite or
   text has changed a playfield byte, that byte is drawn doubled instead
-  (`ntrow`, one pass). Coherent maps the bitmap
+  (`ntrow`, one pass). That costs about 13% of a 6 MHz frame, so it is
+  on by default only on a turbo machine (`c900p --turbo 2` or more,
+  timed at startup); otherwise the terrain is the 8x8 tiles doubled, as
+  before. `-r 1` or `-r 0` forces it on or off. Coherent maps the bitmap
   into every process as segments 0x3A (rows 0-511) and 0x3B (rows
   512-799), so the game draws on screen directly with no system call.
   Rows 0-31 hold the status bar.
