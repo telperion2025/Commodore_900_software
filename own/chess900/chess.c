@@ -2063,7 +2063,7 @@ int s;
 void draw_rank(dr)
 int dr;
 {
-	int yy, dc, s, p, k, light, bg, sv, lv, o, v;
+	int yy, dc, s, p, k, light, bg, sv, lv, tv, o, v;
 	char *b;
 
 	for (yy = 0; yy < SQ; yy++) {
@@ -2085,11 +2085,17 @@ int dr;
 				for (k = 0; k < PCB; k++) {
 					sv = pc_s[o + k] & 0xFF;
 					lv = pc_l[o + k] & 0xFF;
+					tv = pc_t[o + k] & 0xFF;
 					v = b[k + 1] & 0xFF;
-					if (COLOR(p) == WHITE)
-						v = (v & ~sv) | (sv & ~lv);
-					else
-						v = (v & ~sv) | (sv & lv);
+					/* pc_t: shadow hatch right of x 36 (byte 4's
+					   low nibble on), rim light left of it */
+					if (COLOR(p) == WHITE) {
+						tv &= k < 4 ? 0 : k == 4 ? 0x0F : 0xFF;
+						v = (v & ~sv) | (sv & ~lv & ~tv);
+					} else {
+						tv &= k < 4 ? 0xFF : k == 4 ? 0xF0 : 0;
+						v = (v & ~sv) | (sv & (lv | tv));
+					}
 					b[k + 1] = v;
 				}
 			}
