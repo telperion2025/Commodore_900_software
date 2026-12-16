@@ -72,8 +72,7 @@ void bandtile();
 void bandcopy();
 void buildlist();
 void dladd();
-void blpair();
-void blone();
+void blrows();
 void btile();
 void bcopy();
 void markx();
@@ -438,25 +437,13 @@ int y0, n, sx, sy, si;
 		blitslow(buf, y0, r0, r1, col, sh, sy, si);
 		return;
 	}
-	/* every shift, 0 included, goes through the assembly loops; the
-	   rows of a sprite come in identical pairs (see mkgfx.py) */
+	/* every shift, 0 included, goes through the assembly loop; the
+	   sprites are drawn at full 32x32 detail, one row at a time */
 	bl_sp = g_spw + (si << 8) + (r0 << 3);
 	bl_row = buf + ((sy + r0 - y0) << 7) + col;
 	bl_tab = sh_t[sh];
-	if (r0 & 1) {
-		blone();
-		bl_sp += 8;
-		bl_row += GK_PITCH;
-		r0++;
-	}
-	bl_n = (r1 - r0) >> 1;
-	if (bl_n > 0) {
-		blpair();
-		bl_sp += bl_n << 4;
-		bl_row += bl_n << 8;
-	}
-	if ((r1 - r0) & 1)
-		blone();
+	bl_n = r1 - r0;
+	blrows();
 }
 
 /* blit near the screen edges, byte by byte with clipping */
@@ -582,7 +569,7 @@ char *row;
 
 /* the host's versions of the loops in lnasm.s */
 void
-blpair()
+blrows()
 {
 	short *sp;
 	char *row;
@@ -592,16 +579,9 @@ blpair()
 	row = bl_row;
 	for (n = bl_n; n > 0; n--) {
 		blrow(sp, row);
-		blrow(sp, row + GK_PITCH);
-		sp += 16;
-		row += 2 * GK_PITCH;
+		sp += 8;
+		row += GK_PITCH;
 	}
-}
-
-void
-blone()
-{
-	blrow(bl_sp, bl_row);
 }
 
 void

@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """Generate gfx.c / gfx.h for Lantern Line (original art).
 
-Sprites are drawn here as 16x16 ASCII pictures and doubled to 32x32.
+Sprites are 32x32. The figures (Wren, the crews, bats, crickets, the
+lantern) are drawn at full detail in art32.py; the simple props here
+are 16x16 ASCII pictures scaled up with Scale2x, which keeps diagonals
+smooth instead of stair-stepped.
   '#' = lit pixel (white on screen), ':' = half-lit (checker dither),
-  '.' = transparent.
-The mask (pixels the sprite covers) is the lit area grown by one pixel,
-which gives every sprite a black outline over the rock.
+  'o' = black but covered (art32 only), '.' = transparent.
+The mask (pixels the sprite covers) is the covered area grown by one
+pixel, which gives every sprite a black outline over the rock.
 Tiles are 32x32 and made procedurally. Output is in SCREEN bits
 (1 = black), the C900 hi-res polarity, so the game copies bytes as is.
 
 usage: mkgfx.py OUTDIR [--png PREVIEW.png]
 """
 import random, sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import art32
 
 def sp(rows):
     rows = [r.ljust(16, '.') for r in rows]
@@ -319,31 +324,55 @@ ORDER = ['walk_a', 'walk_b', 'hang', 'swing', 'dead', 'crew_a', 'crew_b',
 MIRROR = ['walk_a', 'walk_b', 'swing', 'dead', 'crew_a', 'crew_b',
           'crik_a', 'crik_b']
 
+def scale2x(rows):
+    """16x16 ASCII -> 32x32 ASCII by Scale2x (EPX)"""
+    h, w = len(rows), len(rows[0])
+    def at(x, y):
+        if 0 <= x < w and 0 <= y < h:
+            return rows[y][x]
+        return '.'
+    out = [[''] * (2 * w) for _ in range(2 * h)]
+    for y in range(h):
+        for x in range(w):
+            p = rows[y][x]
+            a, b, c, d = at(x, y - 1), at(x + 1, y), at(x - 1, y), at(x, y + 1)
+            e0 = e1 = e2 = e3 = p
+            if c == a and c != d and a != b:
+                e0 = a
+            if a == b and a != c and b != d:
+                e1 = b
+            if d == c and d != b and c != a:
+                e2 = c
+            if b == d and b != a and d != c:
+                e3 = d
+            out[2 * y][2 * x], out[2 * y][2 * x + 1] = e0, e1
+            out[2 * y + 1][2 * x], out[2 * y + 1][2 * x + 1] = e2, e3
+    return [''.join(r) for r in out]
+
+def art(name):
+    """the 32x32 ASCII picture for a sprite"""
+    if name in art32.A:
+        return art32.A[name]
+    return scale2x(S[name])
+
 def expand(rows):
-    """16x16 ASCII -> 32x32 lit and mask bit grids"""
+    """32x32 ASCII -> 32x32 lit and mask bit grids"""
     lit = [[0] * 32 for _ in range(32)]
+    cover = [[0] * 32 for _ in range(32)]
     for y, r in enumerate(rows):
         for x, c in enumerate(r):
-            for dy in (0, 1):
-                for dx in (0, 1):
-                    X, Y = 2 * x + dx, 2 * y + dy
-                    if c == '#':
-                        lit[Y][X] = 1
-                    elif c == ':':
-                        # 1x2 dither: both rows of a pair alike, so
-                        # the game can draw a sprite two rows at a time
-                        lit[Y][X] = (X + y) & 1
-                    elif c != '.':
-                        raise ValueError(c)
-    cover = [[1 if rows[y // 2][x // 2] != '.' else 0 for x in range(32)]
-             for y in range(32)]
+            if c == '#':
+                lit[y][x] = 1
+            elif c == ':':
+                lit[y][x] = (x + y) & 1
+            elif c not in '.o':
+                raise ValueError(c)
+            if c != '.':
+                cover[y][x] = 1
     mask = [[0] * 32 for _ in range(32)]
     for y in range(32):
         for x in range(32):
-            # grown by one pixel across and one art row (two pixels)
-            # down and up, again so the rows of a pair stay alike
-            y0 = y - y % 2
-            if any(cover[yy][xx] for yy in range(max(0, y0 - 1), min(32, y0 + 3))
+            if any(cover[yy][xx] for yy in range(max(0, y - 1), min(32, y + 2))
                    for xx in range(max(0, x - 1), min(32, x + 2))):
                 mask[y][x] = 1
     return lit, mask
@@ -361,27 +390,36 @@ def bits_to_bytes(row):
 R = random.Random(1984)
 
 def tile_rock(seed):
+    """packed stones: a lit rim on the upper-left of each stone, a
+    black seam, and a sparse speckle inside so rock reads as grey
+    against the black of open cave"""
     r = random.Random(seed)
-    pts = [(r.randrange(32), r.randrange(32)) for _ in range(5)]
+    pts = [(r.randrange(32), r.randrange(32)) for _ in range(3)]
     def near(x, y):
         best = []
         for (px, py) in pts:
             for ox in (-32, 0, 32):
                 for oy in (-32, 0, 32):
-                    best.append((x - px - ox) ** 2 + (y - py - oy) ** 2)
+                    best.append(((x - px - ox) ** 2 + (y - py - oy) ** 2,
+                                 px + ox, py + oy))
         best.sort()
         return best[0], best[1]
     g = [[1] * 32 for _ in range(32)]           # black
     for y in range(32):
         for x in range(32):
-            a, b = near(x, y)
+            (a, cx, cy), (b, _, _) = near(x, y)
             d = b ** 0.5 - a ** 0.5
-            if d < 0.9 and (x + y) % 2 == 0:   # dotted cell border
-                g[y][x] = 0
-            elif 1.6 < d < 2.2 and (x * 3 + y) % 5 == 0:  # faint bevel
-                g[y][x] = 0
-            elif r.random() < 0.015:
-                g[y][x] = 0
+            upleft = (x - cx) + (y - cy) < 0
+            if d < 1.2:
+                continue                         # seam
+            if d < 2.3 and upleft:
+                g[y][x] = 0                      # lit rim
+            elif d < 2.3:
+                continue                         # shadowed rim
+            elif (x % 4 == 0 and y % 4 == 0) or (x % 4 == 2 and y % 4 == 2):
+                g[y][x] = 0                      # one-in-eight grey
+            elif r.random() < 0.01:
+                g[y][x] = 0                      # grit
     return g
 
 def tile_soft(seed):
@@ -453,9 +491,9 @@ def main():
         png = sys.argv[sys.argv.index('--png') + 1]
     sprites = []
     for name in ORDER:
-        sprites.append(('R' + SHORT[name], expand(S[name])))
+        sprites.append(('R' + SHORT[name], expand(art(name))))
     for name in MIRROR:
-        lit, mask = expand(S[name])
+        lit, mask = expand(art(name))
         sprites.append(('L' + SHORT[name],
                         ([r[::-1] for r in lit], [r[::-1] for r in mask])))
     h = ['/* gfx.h - generated by mkgfx.py; do not edit */',
