@@ -81,21 +81,17 @@ def quartz():
 def vein_treasure():
     return rows(bricks(face_gold, 4))
 
+def face_dressed(g, x0, y0, rnd):
+    """permanent rock: big dressed blocks, a 50% face with a lit rim"""
+    for y in range(y0 + 1, y0 + 6):
+        for x in range(x0 + 1, x0 + 13):
+            if (x + y) % 2:
+                put(g, x, y, 0)
+
 def permanent():
-    """the dungeon's edge: one dressed block, double frame, dense fill"""
-    g = blank()
-    for i in range(N):
-        for e in (0, 2, N - 1, N - 3):
-            put(g, i, e)
-            put(g, e, i)
-    for y in range(5, N - 5):
-        for x in range(5, N - 5):
-            if (x + y) % 2 == 0:
-                put(g, x, y)
-    for i in range(5, N - 5):
-        put(g, i, 4)
-        put(g, 4, i)
-    return rows(g)
+    """the dungeon's edge and the town's buildings: dressed stone in a
+    running bond, darker than granite, seamless from tile to tile"""
+    return rows(bricks(face_dressed, 5))
 
 def floor():
     """a lit room: flagstones 16 px across, dotted joints, a few chips"""
