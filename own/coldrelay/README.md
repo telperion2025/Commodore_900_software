@@ -21,6 +21,7 @@ map (`maps/m1.txt`), the CI benchmark in `Commodore_900_V3`
 | file | what |
 |---|---|
 | `cr.h` | shared constants, map/table externs |
+| `crcfg.h`, `crhdcfg.h`, `mkhd` | build options: `mkhd` builds with `crhdcfg.h` as `crcfg.h` (the HD view) |
 | `crmain.c` | player, movement and collision, play loop, benchmark modes |
 | `crrend.c` | the portal renderer, into a 128x80 shade buffer (256x80 in the HD build) |
 | `crplat.c` | Coherent platform: 4x4 ordered dither blit through `/dev/mem`, raw keys, `plput()` for packed 1-bit rows |
@@ -39,11 +40,10 @@ python3 host/fb2png.py fb.bin view.png 150 490`.
 
 ## HD build (turbo machines)
 
-`cc -DCRHD crmain.c ...` (the same files; `-Dcrhd` also works) builds
-the HD view: 256x80
-logical pixels instead of 128x80, each column half as wide (2x4 screen
-pixels), so the view keeps its size on screen and walls, edges and
-sprites get twice the horizontal detail. It costs about twice the
+`sh mkhd` (or `cc -DCRHD` with the usual files) builds the HD view:
+256x80 logical pixels instead of 128x80, each column half as wide (2x4
+screen pixels), so the view keeps its size on screen and walls, edges
+and sprites get twice the horizontal detail. It costs about twice the
 render time, so it is meant for `c900p --turbo N`. Install it as
 `coldrelayhd` next to `coldrelay` (or in /bin or /usr/games): plain
 `coldrelay` times a loop against the clock and hands over to it on
