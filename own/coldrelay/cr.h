@@ -14,6 +14,10 @@
    each half as wide, so the view on screen keeps its size and shape.
    A logical pixel is then twice as tall as it is wide, so heights are
    halved (>> VSH) before they are projected. ---- */
+/* cc -Dcrhd works too: the CI's console types only lowercase */
+#ifdef crhd
+#define CRHD
+#endif
 #ifdef CRHD
 #define VW      256
 #define CELLW   2

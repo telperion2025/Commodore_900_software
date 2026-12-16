@@ -39,7 +39,8 @@ python3 host/fb2png.py fb.bin view.png 150 490`.
 
 ## HD build (turbo machines)
 
-`cc -DCRHD crmain.c ...` (the same files) builds the HD view: 256x80
+`cc -DCRHD crmain.c ...` (the same files; `-Dcrhd` also works) builds
+the HD view: 256x80
 logical pixels instead of 128x80, each column half as wide (2x4 screen
 pixels), so the view keeps its size on screen and walls, edges and
 sprites get twice the horizontal detail. It costs about twice the
