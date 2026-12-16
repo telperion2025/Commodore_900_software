@@ -53,7 +53,13 @@ High scores are kept in `/usr/games/firebreak.hi`.
   fbasm.s`: separate I and D spaces, so the 24 KB playfield fits the
   64 KB data space).
 - The playfield is a 512x384 bitmap drawn pixel-doubled into screen
-  rows 32-799 of the 1024x800 frame buffer. Coherent maps the bitmap
+  rows 32-799 of the 1024x800 frame buffer, but the terrain is drawn at
+  the screen's full resolution: every tile has a 16x16 version
+  (`art16.py`, or its 8x8 art doubled by `up2.py`), and its 8x8 version
+  in the playfield is that one with each 2x2 block OR-ed together. Rows
+  are drawn from the tile map at 16x16; where a sprite or text has
+  changed a playfield byte, that byte is drawn doubled on top
+  (`dbsel`). Coherent maps the bitmap
   into every process as segments 0x3A (rows 0-511) and 0x3B (rows
   512-799), so the game draws on screen directly with no system call.
   Rows 0-31 hold the status bar.

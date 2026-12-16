@@ -470,13 +470,16 @@ int mktabs()
 }
 
 /* parameters of the assembly inner loops (fbasm.s) */
-char *dbsrc, *trsrc, *trdst, *trlut, *frsrc;
-UW *dbdst, *frdst, *frlut;
+char *dbsrc, *trsrc, *trdst, *trlut, *frsrc, *dbpure;
+UW *dbdst, *frdst, *frlut, *frlut2;
 char tlut[8 * 32];              /* tile id -> pixels, per tile line */
-UW fwl[8 * 32];                 /* tile id -> doubled pixels, per line */
+UW fwn[16 * 32];                /* tile id -> 16 screen pixels, per screen line */
+UW tpurew[LW / 2];              /* a playfield row of bare tiles (dbsel) */
+#define tpure ((char *)tpurew)
+int ntile;                      /* pf holds the tile map (not a text page) */
 int tphase = -1;
 int ncnt;                       /* 4-byte groups per asm call */
-int dblit(), trow(), frow(), sprows();  /* fbasm.s (C for HOST) */
+int dblit(), trow(), frow(), sprows(), dbsel();  /* fbasm.s (C for HOST) */
 UW *spsrc;                      /* sprows: sprite words (mask, gfx) */
 char *spdst, *spshr, *spshl;    /* first playfield byte, shift tables */
 int spnw, spskip, spend;        /* words a row, row skip, end offset */
@@ -501,13 +504,31 @@ int frow()
 {
 	register char *s;
 	register UW *o1, *o2;
-	int j;
+	int j, t;
 
 	s = frsrc;
 	o1 = frdst;
 	o2 = o1 + 64;
-	for (j = 0; j < ncnt * 4; j++)
-		*o1++ = *o2++ = frlut[*s++ & 0xFF];
+	for (j = 0; j < ncnt * 4; j++) {
+		t = *s++ & 0xFF;
+		*o1++ = frlut[t];
+		*o2++ = frlut2[t];
+	}
+	return 0;
+}
+
+int dbsel()
+{
+	register char *s, *p;
+	register UW *o;
+	int j;
+
+	s = dbsrc;
+	p = dbpure;
+	o = dbdst;
+	for (j = 0; j < ncnt * 4; j++, s++, p++, o++)
+		if (*s != *p)
+			o[0] = o[64] = dblt[*s & 0xFF];
 	return 0;
 }
 
@@ -654,9 +675,28 @@ int blitpf()
 		if (fusing && !rover[r]) {
 			wy = camy + r;
 			frsrc = &ring[((wy >> 3) & 63) * 64 + c];
-			frlut = &fwl[(wy & 7) * 32];
+			frlut = &fwn[(wy & 7) * 64];
+			frlut2 = frlut + 32;
 			frdst = FBROW(PFTOP + r * 2) + c;
 			frow();
+		} else if (ntile) {
+			/* the tiles at full resolution, then the playfield's
+			   own (doubled) pixels only in the bytes where a
+			   sprite or text changed it */
+			wy = camy + r;
+			frsrc = &ring[((wy >> 3) & 63) * 64 + c];
+			frlut = &fwn[(wy & 7) * 64];
+			frlut2 = frlut + 32;
+			frdst = FBROW(PFTOP + r * 2) + c;
+			frow();
+			trsrc = frsrc;
+			trdst = tpure + c;
+			trlut = &tlut[(wy & 7) * 32];
+			trow();
+			dbsrc = &pf[r * LW + c];
+			dbpure = tpure + c;
+			dbdst = frdst;
+			dbsel();
 		} else {
 			dbsrc = &pf[r * LW + c];
 			dbdst = FBROW(PFTOP + r * 2) + c;
@@ -764,6 +804,7 @@ int pfclear()
 	p = pf;
 	for (i = 0; i < LW * LH; i++)
 		*p++ = 0;
+	ntile = 0;
 	return 0;
 }
 
@@ -939,6 +980,7 @@ int drawtiles()
 		tphase = i;
 		tables();
 	}
+	ntile = 1;
 	for (sy = rdmin; sy <= rdmax; sy++) {
 		if (!rdirty[sy] || (fusing && !rover[sy]))
 			continue;
@@ -957,6 +999,7 @@ int drawtiles()
 int tables()
 {
 	int i, ln;
+	UW w;
 
 	i = (frame >> 3) & 1;
 	tmap[T_FIRE1] = i ? T_FIRE2 : T_FIRE1;
@@ -967,8 +1010,14 @@ int tables()
 	for (ln = 0; ln < 8; ln++)
 		for (i = 0; i < NTILE; i++)
 			tlut[ln * 32 + i] = tilegfx[tmap[i] * 8 + ln];
-	for (i = 0; i < 8 * 32; i++)
-		fwl[i] = dblt[tlut[i] & 0xFF];
+	for (ln = 0; ln < 16; ln++)
+		for (i = 0; i < NTILE; i++) {
+			w = tilegfx16[tmap[i] * 16 + ln];
+#ifdef HOST
+			w = ((w >> 8) | (w << 8)) & 0xFFFF;     /* big-endian */
+#endif
+			fwn[ln * 32 + i] = w;
+		}
 	return 0;
 }
 

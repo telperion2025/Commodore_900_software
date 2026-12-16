@@ -77,9 +77,10 @@ L201:
 	add	r15, $16
 	ret	un
 
-/ frow: part of a tile row with no sprites on it, straight from the
-/ tile ids at frsrc_ to two doubled screen rows at frdst_, through the
-/ 32-entry word table for this tile line at frlut_ (index = 2 * id).
+/ frow: part of a tile row straight from the tile ids at frsrc_ to two
+/ screen rows at frdst_, at full resolution: each id indexes the word
+/ tables of the two screen lines, frlut_ and frlut2_ (index = 2 * id;
+/ ids are under 32, so rh1 stays 0).
 	.globl	frow_
 frow_:
 	sub	r15, $16
@@ -87,6 +88,7 @@ frow_:
 	ldl	rr10, frsrc_
 	ldl	rr8, frdst_
 	ldl	rr6, frlut_
+	ldl	rr12, frlut2_
 	clr	r1
 	ld	r0, ncnt_
 L301:
@@ -95,21 +97,64 @@ L301:
 	ldb	rl1, rh2
 	add	r1, r1
 	ld	r4, r1(rr6)
+	ld	r5, r1(rr12)
+	ld	(rr8), r4
+	ld	rr8(128), r5
 	ldb	rl1, rl2
 	add	r1, r1
-	ld	r5, r1(rr6)
-	ldl	(rr8), rr4
-	ldl	rr8(128), rr4
+	ld	r4, r1(rr6)
+	ld	r5, r1(rr12)
+	ld	rr8(2), r4
+	ld	rr8(130), r5
 	ldb	rl1, rh3
 	add	r1, r1
 	ld	r4, r1(rr6)
+	ld	r5, r1(rr12)
+	ld	rr8(4), r4
+	ld	rr8(132), r5
 	ldb	rl1, rl3
 	add	r1, r1
-	ld	r5, r1(rr6)
-	ldl	rr8(4), rr4
-	ldl	rr8(132), rr4
+	ld	r4, r1(rr6)
+	ld	r5, r1(rr12)
+	ld	rr8(6), r4
+	ld	rr8(134), r5
 	inc	r9, $8
 	djnz	r0, L301
+	ldm	r6, (rr14), $8
+	add	r15, $16
+	ret	un
+
+/ dbsel: after frow has drawn a row's tiles, the playfield's own
+/ pixels, doubled, in just the bytes where they differ from the bare
+/ tiles (a sprite or text is there): ncnt_*4 bytes of dbsrc_ against
+/ dbpure_, into two screen rows at dbdst_ through the word table dblt_.
+	.globl	dbsel_
+dbsel_:
+	sub	r15, $16
+	ldm	(rr14), r6, $8
+	ldl	rr10, dbsrc_
+	ldl	rr12, dbpure_
+	ldl	rr8, dbdst_
+	ldl	rr6, $dblt_
+	ld	r0, ncnt_
+	add	r0, r0
+	add	r0, r0
+L501:
+	ldb	rl2, (rr10)
+	inc	r11, $1
+	ldb	rh2, (rr12)
+	inc	r13, $1
+	cpb	rl2, rh2
+	jr	eq, L502
+	clr	r1
+	ldb	rl1, rl2
+	add	r1, r1
+	ld	r3, r1(rr6)
+	ld	(rr8), r3
+	ld	rr8(128), r3
+L502:
+	inc	r9, $2
+	djnz	r0, L501
 	ldm	r6, (rr14), $8
 	add	r15, $16
 	ret	un
