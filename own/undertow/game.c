@@ -360,7 +360,7 @@ char **t;
 #define HDLOOPS	150
 static int fastcpu()
 {
-	long t0, n;
+	long t0, n, t;
 	register int i;
 
 	t0 = nowms();
@@ -368,28 +368,40 @@ static int fastcpu()
 		;
 	t0 = nowms();
 	n = 0;
-	while (nowms() - t0 < 250) {
+	while ((t = nowms() - t0) < 250) {
 		for (i = 0; i < 2000; i++)
 			;
 		n++;
 	}
-	return n >= HDLOOPS;
+	/* loops a 250 ms, scaled by the time that really passed: a clock
+	   that steps coarser than 250 ms cannot make 6 MHz look fast */
+	return n * 250 >= (long)HDLOOPS * t;
 }
 
-/* exec the hd build: next to this one, else in /bin or /usr/games */
+/* exec the hd build: next to this one when it was started by a path
+   (argv[0] with a /, plus hd), else in /bin, /usr/bin or /usr/games;
+   never a bare name, which execv would look up in the current
+   directory */
 static tryhd(argv)
 char *argv[];
 {
 	static char p[80];
-	int n;
+	int n, slash;
 
-	for (n = 0; argv[0][n] && n < 70; n++)
+	slash = 0;
+	for (n = 0; argv[0][n] && n < 77; n++) {
 		p[n] = argv[0][n];
-	p[n++] = 'h';
-	p[n++] = 'd';
-	p[n] = 0;
-	execv(p, argv);
+		if (p[n] == '/')
+			slash = 1;
+	}
+	if (slash && !argv[0][n]) {
+		p[n++] = 'h';
+		p[n++] = 'd';
+		p[n] = 0;
+		execv(p, argv);
+	}
 	execv("/bin/undertowhd", argv);
+	execv("/usr/bin/undertowhd", argv);
 	execv("/usr/games/undertowhd", argv);
 }
 #endif
