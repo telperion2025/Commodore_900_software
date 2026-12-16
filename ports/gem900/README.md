@@ -123,3 +123,19 @@ calls.
   driver.
 
 The boot EPROMs are fetched when the job runs and are never committed.
+
+## Licence
+
+GEM is Copyright (c) Digital Research, Inc. and Caldera Thin Clients,
+Inc., with later work by John Elliott, Shane Coughlan and the FreeGEM
+and OpenGEM contributors. Caldera released the GEM sources under the
+GNU General Public License, version 2, in 1999 (`aes/license.txt`,
+`desktop/copying.txt`).
+
+The C900 port's changes to the GEM AES and Desktop, and the files in
+`coherent/`, `build/` and `tools/` that are built or linked with them,
+are Copyright (c) 2026 Andrew Christison and Copyright (c) 2026 Dead
+Silicon. Because they modify or combine with GPL-licensed GEM code,
+they are distributed under the same GNU GPL version 2, not under the
+MIT licence that covers the rest of this repository. The Spleen font
+in `third_party/spleen/` is BSD-2-Clause (Frederic Cambus).

@@ -109,3 +109,20 @@ Coherent cc -> l.out -> serial-login gate -> byte-exact frame conformance.
 The curses question (does Coherent ship curses/termlib?) is answered by the
 first Coherent port; if absent, the tcurses shim (raw mode + full redraw)
 becomes pool infrastructure.
+
+## Licence
+
+The games are from the BSD /usr/games collection and keep their original
+BSD licence headers, mostly Copyright (c) The Regents of the University
+of California, with others credited in each file. Those headers must stay
+in place. Phantasia carries no licence header; it is the work of Edward
+A. Estes and Chris Robertson and is distributed with the BSD games as
+freely redistributable.
+
+The Coherent changes to them, and the `coherent-kit/` libraries and tools,
+are Copyright (c) 2026 Andrew Christison and Copyright (c) 2026 Dead
+Silicon, under the MIT licence in the repository's `LICENSE`. The headers
+in `coherent-kit/sysroot/include/` are Coherent 0.7.3's own system
+headers, Copyright (c) Mark Williams Company, which released Coherent as
+open source under the BSD-3-Clause licence in 2015. Whether that
+release covers the Commodore 900 port of 0.7.3 is not yet confirmed.

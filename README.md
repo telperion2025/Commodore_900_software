@@ -90,3 +90,14 @@ repos above.
 Stella for your letters, Descartes for your books, Reynard for your
 records, Umoria at lunch, PET for your old files, and an odd little game
 on disk two called Lifts and Robots — the 1986 the C900 never had.
+
+## Licence
+
+Copyright (c) 2026 Andrew Christison. Copyright (c) 2026 Dead Silicon.
+
+The house software, tools and everything else written for this project
+are released under the MIT licence (`LICENSE`). Ported programs keep
+their original licences: for them, the copyright above covers only the
+C900 changes, and Umoria (GPL-3.0-or-later) and GEM (GPL-2.0) changes
+stay under the GPL. See `THIRD_PARTY_NOTICES.md` for each component and
+its credits.
