@@ -15,6 +15,10 @@
  *   coldrelay d N      dither only;  coldrelay k N  write only
  *   coldrelay z N      the frame marks alone (the kernel's share)
  *   a third argument picks the view size, 0 (512x320) to 4 (256x160)
+ *   coldrelay h        play in the HD build (coldrelayhd: twice the
+ *                      columns, each half as wide), which plain
+ *                      coldrelay also hands over to by itself on a
+ *                      turbo machine (c900p --turbo 3 or more)
  * The benchmark marks its start, every frame and its end with close()
  * calls on unopened descriptors 90, 91 and 92 (see plsync), which the
  * CI harness timestamps in emulated instructions.
@@ -32,6 +36,86 @@ extern int wdbgon;
 
 #define MOVE    24
 #define TURN    32
+
+#ifndef CRHD
+#ifndef HOST
+/*
+ * The HD build (CRHD, installed as coldrelayhd) renders twice the
+ * columns, about twice the work a frame, so it is only worth it on a
+ * machine with turbo on (c900p --turbo N: N times the instructions per
+ * clock tick). Count how often a loop of about 6000 instructions runs
+ * in 250 ms of the machine's own time: about 60 at turbo 1, so 150 or
+ * more is turbo 3 or faster. (As Undertow does.)
+ */
+#define HDLOOPS 150
+struct tb {
+	long    time;
+	unsigned short millitm;
+	short   tz;
+	short   dst;
+};
+int ftime();
+int execv();
+
+static long
+nowms()
+{
+	struct tb t;
+
+	ftime(&t);
+	return t.time * 1000L + t.millitm;
+}
+
+static int
+fastcpu()
+{
+	long t0, n, t;
+	register int i;
+
+	t0 = nowms();
+	while (nowms() == t0)
+		;
+	t0 = nowms();
+	n = 0;
+	while ((t = nowms() - t0) < 250) {
+		for (i = 0; i < 2000; i++)
+			;
+		n++;
+	}
+	/* loops a 250 ms, scaled by the time that really passed: a clock
+	   that steps coarser than 250 ms cannot make 6 MHz look fast */
+	return n * 250 >= (long)HDLOOPS * t;
+}
+
+/* exec the HD build: next to this one when it was started by a path
+   (argv[0] with a /, plus hd), else in /bin, /usr/bin or /usr/games;
+   never a bare name, which execv would look up in the current
+   directory. Back here if there is none. */
+static void
+tryhd(argv)
+char *argv[];
+{
+	static char p[80];
+	int n, slash;
+
+	slash = 0;
+	for (n = 0; argv[0][n] && n < 77; n++) {
+		p[n] = argv[0][n];
+		if (p[n] == '/')
+			slash = 1;
+	}
+	if (slash && !argv[0][n]) {
+		p[n++] = 'h';
+		p[n++] = 'd';
+		p[n] = 0;
+		execv(p, argv);
+	}
+	execv("/bin/coldrelayhd", argv);
+	execv("/usr/bin/coldrelayhd", argv);
+	execv("/usr/games/coldrelayhd", argv);
+}
+#endif
+#endif
 
 static int
 canent(n)
@@ -198,7 +282,16 @@ char *argv[];
 	int mode, n, i, k, busy;
 
 
+#ifndef CRHD
+#ifndef HOST
+	/* on a turbo machine, hand over to the HD build */
+	if ((argc < 2 && fastcpu()) || (argc == 2 && argv[1][0] == 'h'))
+		tryhd(argv);
+#endif
+#endif
 	mode = argc > 1 ? argv[1][0] : 'p';
+	if (mode == 'h')
+		mode = 'p';
 	n = argc > 2 ? atoi(argv[2]) : 32;
 	sinit();
 	vsize(argc > 3 ? atoi(argv[3]) : 0);

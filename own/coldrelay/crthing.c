@@ -319,7 +319,7 @@ int i;
  * length and the shades. wpdraw_ in crblit.s copies the runs with
  * LDIRB; rebuilt only when the tool, the size or the light changes.
  */
-#define WCMAX 720
+#define WCMAX (720 << VSH)
 char wcbuf[WCMAX];
 int wcx0, wcy0, wcn;
 static int wckn = -1, wckw, wcka;
@@ -440,8 +440,8 @@ thdraw()
 			k = thk[th];
 			/* one divide: r is foc / tz in 4.12 */
 			r = (int)ldv((long)foc << 12, tz);
-			sx = hw + (int)(smul((int)tx, r) >> 12);
-			half = (int)(smul(kwid[k], r) >> 13);
+			sx = hw + (int)(smul((int)tx, r) >> (12 - VSH));
+			half = (int)(smul(kwid[k], r) >> (13 - VSH));
 			if (half < 1)
 				half = 1;
 			/* off this visit's columns: nothing to draw */
@@ -464,7 +464,7 @@ thdraw()
 	   its run cache, the flash drawn directly */
 	if (!pdead) {
 		n = pwep ? (pfl ? SP_ARC1 : SP_ARC0) : (pfl ? SP_DRV1 : SP_DRV0);
-		i = sprw[n] * vw / VW;
+		i = (sprw[n] << VSH) * vw / VW;
 		j = sprh[n] * vw / VW;
 		adj = slight[ps] - 13;
 		if (pfl)

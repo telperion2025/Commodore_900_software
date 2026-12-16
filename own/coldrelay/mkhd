@@ -1,0 +1,8 @@
+# mkhd - build the HD view (coldrelayhd) in /tmp/crhd, the same sources
+# with crhdcfg.h as crcfg.h; then mv /tmp/crhd/l.out /bin/coldrelayhd.
+# -i (separate code and data): the bigger view needs the data space.
+mkdir /tmp/crhd
+cp *.c *.h *.s /tmp/crhd
+cp crhdcfg.h /tmp/crhd/crcfg.h
+cd /tmp/crhd
+cc -i crmain.c crrend.c crplat.c crmap.c crtab.c crworld.c crthing.c crspr.c crblit.s crwp.s

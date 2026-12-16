@@ -8,9 +8,22 @@
  */
 
 /* ---- view: a shade buffer of up to VW x VH logical pixels, each
-   shown as a CELL x CELL block of 4x4 ordered dither (17 grey levels).
-   The size in use, vw x vh, is set at run time (vsize) ---- */
+   shown as a CELLW x CELL block of 4x4 ordered dither (17 grey levels).
+   The size in use, vw x vh, is set at run time (vsize).
+   CRHD (the coldrelayhd build, for turbo machines): twice the columns,
+   each half as wide, so the view on screen keeps its size and shape.
+   A logical pixel is then twice as tall as it is wide, so heights are
+   halved (>> VSH) before they are projected. ---- */
+#include "crcfg.h"              /* empty, or crhdcfg.h's #define CRHD */
+#ifdef CRHD
+#define VW      256
+#define CELLW   2
+#define VSH     1
+#else
 #define VW      128
+#define CELLW   4
+#define VSH     0
+#endif
 #define VH      80
 #define CELL    4
 #define NSHADE  17
@@ -18,6 +31,7 @@
 extern int vw, vh, hw, hh;      /* view size in use and its centre */
 extern long foc;                /* focal length (90 deg FOV: vw / 2) */
 extern int vsz;                 /* size index, 0 = largest */
+extern int vsh;                 /* VSH, for crblit.s */
 void vsize();
 
 /* the view sits centred on the 1024x800 screen */

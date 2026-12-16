@@ -39,6 +39,8 @@ int ioctl();
 #endif
 void dline();
 void dframe();
+void dframh();
+int dhend;                      /* dframh_'s row end (crblit.s) */
 void exit();
 
 static int memfd = -1;
@@ -72,7 +74,14 @@ static struct sgttyb sgsave;
 /* the four row tables share one array: a pair's low byte is 0..16, so
    table r at offset 17 * r fills bytes 17r..17r+16 of every 256 and
    none overlaps (crblit.s indexes comb_ + 17 * r) */
+#ifdef CRHD
+/* HD: comb_ + 17 * r for r 0-3 is the high nibble of output row r
+   for a pair of the narrow (2-pixel) cells, r 4-7 the low nibble:
+   an output byte is four columns, two table reads ORed (dframh_) */
+char comb[NCOMB + 7 * 17];
+#else
 char comb[NCOMB + 3 * 17];
+#endif
 #define COMB(r) (comb + 17 * (r))
 static int bandw[BAND * FB_PITCH / 2];   /* word aligned for dline */
 #define BANDP(y) ((char *)bandw + (y) * FB_PITCH)
@@ -104,6 +113,9 @@ plinit(raw)
 int raw;
 {
 	int r, a, b;
+#ifdef CRHD
+	int k;
+#endif
 	short pair;
 #ifndef HOST
 	struct sgttyb sg;
@@ -114,7 +126,13 @@ int raw;
 			for (b = 0; b < NSHADE; b++) {
 				((char *)&pair)[0] = a;
 				((char *)&pair)[1] = b;
+#ifdef CRHD
+				k = (nib(a, r) & 0xC) | (nib(b, r) & 3);
+				COMB(r)[pair] = k << 4;
+				COMB(r + 4)[pair] = k;
+#else
 				COMB(r)[pair] = (nib(a, r) << 4) | nib(b, r);
+#endif
 			}
 	memfd = open(MEMDEV, 2);
 	if (memfd < 0) {
@@ -171,8 +189,41 @@ plblit()
 	int ly, oy, ox, top;
 	short pair;
 
-	ox = (1024 - vw * CELL) / 16;           /* view's left byte */
+	ox = (1024 - vw * CELLW) / 16;          /* view's left byte */
 	top = OUT_CY - vh * CELL / 2;           /* view's top row */
+#ifdef CRHD
+	/* four narrow columns to an output byte; the benchmarks' band
+	   write (plmode bit 1) stays a write of the same size */
+	if (plmode & 1) {
+#ifdef HOST
+		for (ly = 0; ly < vh; ly++) {
+			o = fbp + (unsigned)(top + ly * 4) * FB_PITCH + ox;
+			for (i = 0; i < vw / 4; i++) {
+				s = scr + COL(i * 4) + ly;
+				((char *)&pair)[0] = s[0];
+				((char *)&pair)[1] = s[VH];
+				k = pair;
+				((char *)&pair)[0] = s[2 * VH];
+				((char *)&pair)[1] = s[3 * VH];
+				for (oy = 0; oy < 4; oy++)
+					o[oy * FB_PITCH] = COMB(oy)[k] |
+					    COMB(oy + 4)[pair];
+				o++;
+			}
+		}
+#else
+		dframh(scr, fbp + (unsigned)top * FB_PITCH + ox, vw / 8, vh);
+#endif
+	}
+	if (plmode & 2)
+		for (oy = 0; oy < vh * 4; oy += BAND)
+			plput(BANDP(0), top + oy, BAND);
+#ifdef HOST
+	if (plmode & 4)
+		hflush(top, vh * 4);
+#endif
+	return;
+#endif
 	c0 = COMB(0);
 	c1 = COMB(1);
 	c2 = COMB(2);
@@ -236,17 +287,17 @@ plclr()
 			BANDP(y)[a] = 0;
 	for (y = 0; y < 800; y += BAND)
 		plput(BANDP(0), y, BAND);
-	a = (1024 - vw * CELL) / 16;
+	a = (1024 - vw * CELLW) / 16;
 	for (y = 0; y < BAND; y++) {
 		BANDP(y)[a - 2] = 0x01;
-		BANDP(y)[a + vw * CELL / 8 + 1] = 0x80;
+		BANDP(y)[a + vw * CELLW / 8 + 1] = 0x80;
 	}
 	/* the mapped bitmap gets its side lines once; the view between
 	   them is redrawn every frame */
 	b = OUT_CY - vh * CELL / 2;
 	for (y = b; y < b + vh * CELL; y++) {
 		fbp[(unsigned)y * FB_PITCH + a - 2] = 0x01;
-		fbp[(unsigned)y * FB_PITCH + a + vw * CELL / 8 + 1] = 0x80;
+		fbp[(unsigned)y * FB_PITCH + a + vw * CELLW / 8 + 1] = 0x80;
 	}
 #ifdef HOST
 	hflush(b, vh * CELL);
