@@ -69,7 +69,7 @@ nowms()
 static int
 fastcpu()
 {
-	long t0, n;
+	long t0, n, t;
 	register int i;
 
 	t0 = nowms();
@@ -77,12 +77,14 @@ fastcpu()
 		;
 	t0 = nowms();
 	n = 0;
-	while (nowms() - t0 < 250) {
+	while ((t = nowms() - t0) < 250) {
 		for (i = 0; i < 2000; i++)
 			;
 		n++;
 	}
-	return n >= HDLOOPS;
+	/* loops a 250 ms, scaled by the time that really passed: a clock
+	   that steps coarser than 250 ms cannot make 6 MHz look fast */
+	return n * 250 >= (long)HDLOOPS * t;
 }
 
 /* exec the HD build: next to this one (argv[0] with hd on the end),
