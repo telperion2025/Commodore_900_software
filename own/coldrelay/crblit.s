@@ -60,6 +60,89 @@ DF1:
 	inc	r15, $16
 	ret	un
 
+/	dframh(s, o, n, rows): the HD build's view (crplat.c, CRHD): columns
+/	half as wide, so four columns make an output byte and a group of
+/	eight a word. Down each group: two four-column keys a logical row
+/	(rr4), and only when a key changes from the row above its four
+/	output bytes, each a high-nibble read (comb_ + 17 * r) ORed with a
+/	low-nibble one (comb_ + 68 + 17 * r). s steps 640 bytes a group, o
+/	2. dhend_: the source offset where the group's column ends.
+	.globl	dframh_
+dframh_:
+	dec	r15, $16
+	ldm	(rr14), r6, $8
+DH1:
+	ldl	rr2, rr14(20)
+	ldl	rr12, rr14(24)
+	ld	r0, r3
+	ld	r1, rr14(30)
+	add	r0, r1
+	ld	dhend_, r0
+	calr	HCC
+	ldl	rr2, rr14(20)
+	add	r3, $640
+	ldl	rr14(20), rr2
+	ldl	rr2, rr14(24)
+	inc	r3, $2
+	ldl	rr14(24), rr2
+	ld	r0, rr14(28)
+	dec	r0, $1
+	ld	rr14(28), r0
+	jr	ne, DH1
+	ldm	r6, (rr14), $8
+	inc	r15, $16
+	ret	un
+
+/	HCC: one eight-column group, top to bottom: rr2 source, rr12
+/	output; rr8 and rr10 the last row's keys (none to start).
+HCC:
+	clr	r8
+	com	r8
+	ld	r9, r8
+	ldl	rr10, rr8
+H1:
+	ldb	rh4, rr2(0)
+	ldb	rl4, rr2(80)
+	ldb	rh5, rr2(160)
+	ldb	rl5, rr2(240)
+	cpl	rr4, rr8
+	jr	eq, H2
+	ldl	rr8, rr4
+	ldb	rh0, comb_(r4)
+	orb	rh0, comb_+68(r5)
+	ldb	rh1, comb_+17(r4)
+	orb	rh1, comb_+85(r5)
+	ldb	rh6, comb_+34(r4)
+	orb	rh6, comb_+102(r5)
+	ldb	rh7, comb_+51(r4)
+	orb	rh7, comb_+119(r5)
+H2:
+	ldb	rh4, rr2(320)
+	ldb	rl4, rr2(400)
+	ldb	rh5, rr2(480)
+	ldb	rl5, rr2(560)
+	cpl	rr4, rr10
+	jr	eq, H3
+	ldl	rr10, rr4
+	ldb	rl0, comb_(r4)
+	orb	rl0, comb_+68(r5)
+	ldb	rl1, comb_+17(r4)
+	orb	rl1, comb_+85(r5)
+	ldb	rl6, comb_+34(r4)
+	orb	rl6, comb_+102(r5)
+	ldb	rl7, comb_+51(r4)
+	orb	rl7, comb_+119(r5)
+H3:
+	ld	rr12(0), r0
+	ld	rr12(128), r1
+	ld	rr12(256), r6
+	ld	rr12(384), r7
+	inc	r3, $1
+	add	r13, $512
+	cp	r3, dhend_
+	jr	ne, H1
+	ret	un
+
 /	DCC: DLC down a column group: rr2 source (column x, row 0), rr12
 /	output, r11 rows (even); each pass two logical rows, so eight
 /	output rows, with fixed offsets and one pointer step a pass.
@@ -904,7 +987,8 @@ SR9:
 
 /	snap(s, xa, xb): keep the window of this sector visit (crthing.c,
 /	the C reference): ytop_/ybot_ over xa..xb into row snn_ of snt_ and
-/	snb_ (VW ints a row) by block moves, at most 6 visits.
+/	snb_ (VW ints a row: 128, or 256 when vsh_ is 1) by block moves,
+/	at most 6 visits.
 	.globl	snap_
 snap_:
 	dec	r15, $8
@@ -924,6 +1008,11 @@ snap_:
 	ld	snn_, r0
 	dec	r0, $1
 	sla	r0, $8
+	ld	r2, vsh_
+	test	r2
+	jr	eq, SN1
+	add	r0, r0
+SN1:
 	ld	r8, r6
 	add	r8, r8
 	add	r0, r8
@@ -1133,14 +1222,14 @@ NC2:
 	ldl	rr2, tx1_
 	ld	r5, r8
 	calr	MLR
-	sral	rr2, $12
+	calr	SXS
 	calr	LCL
 	ld	r6, r3
 	add	r6, hw_
 	ldl	rr2, tx2_
 	ld	r5, r9
 	calr	MLR
-	sral	rr2, $12
+	calr	SXS
 	calr	LCL
 	ld	r7, r3
 	add	r7, hw_
@@ -1444,7 +1533,6 @@ ML2:
 /	PROJ: rr2 = lclamp(hh - ((z * r) >> 12)), z in r1, r in r5.
 /	|z| < 2048 and r < 32768, so the product shifted left 4 leaves the
 /	>> 12 in r0, and hh less it is far inside the clamp.
-/	LCL: rr2 clamped to -16000..16000. Clobber r0, r1.
 PROJ:
 	mult	rr0, r5
 	slal	rr0, $4
@@ -1452,6 +1540,19 @@ PROJ:
 	sub	r3, r0
 	exts	rr2
 	ret	un
+
+/	SXS: a screen x from (x * r) in rr2: >> 12, or >> 11 in the HD
+/	build (vsh_ 1, columns half as wide). Clobbers r5.
+SXS:
+	sral	rr2, $11
+	ld	r5, vsh_
+	test	r5
+	jr	ne, SXS1
+	sral	rr2, $1
+SXS1:
+	ret	un
+
+/	LCL: rr2 clamped to -16000..16000. Clobber r0, r1.
 LCL:
 	cpl	rr2, $16000
 	jr	le, LC1

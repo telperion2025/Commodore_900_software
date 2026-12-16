@@ -25,9 +25,11 @@ char *scr = (char *)scrbuf;
 
 /* the view size in use (vsize) */
 int vw, vh, hw, hh, vsz;
+int vsh = VSH;
 long foc;
 char fogtab[256], frow[VH];
-static int szw[NSIZE] = { 128, 112, 96, 80, 64 };
+static int szw[NSIZE] = { 128 << VSH, 112 << VSH, 96 << VSH, 80 << VSH,
+    64 << VSH };
 static int szh[NSIZE] = { 80, 70, 60, 50, 40 };
 
 /* shade lost to distance z: one step per 112 units, at most 13 */
@@ -42,7 +44,10 @@ long z;
 /*
  * Pick view size i (0 = 128x80 logical, 512x320 on screen, down to
  * 4 = 64x40, 256x160): the smaller, the faster. The depth-fade
- * tables follow the focal length, which is half the width.
+ * tables follow the focal length, which is half the width in square
+ * pixels: in the HD build (CRHD) columns are half as wide, so screen x
+ * is that projection doubled (>> 12 - VSH) and everything else is as
+ * it was.
  */
 void
 vsize(i)
@@ -60,7 +65,7 @@ int i;
 	vh = szh[i];
 	hw = vw / 2;
 	hh = vh / 2;
-	foc = hw;
+	foc = hw >> VSH;
 	for (y = 0; y < vh; y++)
 		if (y < hh)
 			frow[y] = loss(128L * foc / (2 * (hh - y) - 1));
@@ -477,8 +482,8 @@ int *qtail;
 		r1 = 32767;
 	if (r2 > 32767)
 		r2 = 32767;
-	sx1 = hw + lclamp((tx1 * r1) >> 12);
-	sx2 = hw + lclamp((tx2 * r2) >> 12);
+	sx1 = hw + lclamp((tx1 * r1) >> (12 - VSH));
+	sx2 = hw + lclamp((tx2 * r2) >> (12 - VSH));
 	if (sx1 >= sx2)
 		return;                 /* seen from behind, or edge-on */
 	xa = sx1 < wxa ? wxa : (int)sx1;
