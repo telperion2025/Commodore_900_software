@@ -326,7 +326,7 @@ wpninit()
 		n = k = 0;
 		for (y = 0; y < 40; y++)
 			for (x = 0; x < 8; x++) {
-				o = (VH - 40 + y) * FBP + SCR_X + VWB / 2 - 4 + x;
+				o = (VH - 40 + y) * FBP + FBX + VWB / 2 - 4 + x;
 				if (wmask[f][y][x] == 0xFF && k < MAXWOP) {
 					wseto[f][k] = o;
 					wsetb[f][k] = wbits[f][y][x];
@@ -355,7 +355,7 @@ drawweapon()
 		/* a dithered border round the view when you are hit */
 		hurtfl--;
 		for (y = 0; y < VH; y++) {
-			p = &fb[y][SCR_X];
+			p = &fb[y][FBX];
 			v = (y & 1) ? 0x55 : 0xAA;
 			if (y < 6 || y >= VH - 6)
 				for (x = 0; x < VWB; x++)
@@ -369,7 +369,7 @@ drawweapon()
 	f = 2 * weapon + (flash > 0);
 #ifdef NOASM
 	for (y = 0; y < 40; y++) {
-		p = &fb[VH - 40 + y][SCR_X + VWB / 2 - 4];
+		p = &fb[VH - 40 + y][FBX + VWB / 2 - 4];
 		m = wmask[f][y];
 		b = wbits[f][y];
 		for (x = 0; x < 8; x++) {

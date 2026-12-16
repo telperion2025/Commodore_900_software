@@ -12,14 +12,16 @@
 / Must match ray.h: VWB 48, SCR_X 40, FBP 128, VH 240, MAXRUN 20
 / (run lists are bytes: 20 per ray), pat2[256][4].
 / Registers: r6/r7 left/right run index, r8 columns left, rr10 the
-/ fb pointer, r12 the current row, r13 = 128; dray_ holds the
+/ fb pointer, r12 the current row, r13 = FBP; dray_ holds the
 / column's left run index.
 
 / view size: keep in step with ray.h (art/setview.py rewrites both)
 VWB	= 48
 VH	= 240
 SCR_X	= 40
-FBBACK	= 30719
+FBBACK	= 11519
+FBX	= 0
+FBP	= 48
 
 	.shri
 	.globl	fillall_
@@ -27,8 +29,8 @@ fillall_:
 	dec	r15, $16
 	ldm	(rr14), r6, $8
 	ldl	rr10, $fb_
-	add	r11, $SCR_X
-	ld	r13, $128
+	add	r11, $FBX
+	ld	r13, $FBP
 	clr	dray_
 	ld	r8, $VWB
 	clr	r1
@@ -147,8 +149,8 @@ fillall1_:
 	dec	r15, $16
 	ldm	(rr14), r6, $8
 	ldl	rr10, $fb_
-	add	r11, $SCR_X
-	ld	r13, $128
+	add	r11, $FBX
+	ld	r13, $FBP
 	clr	dray_
 	ld	r8, $VWB
 	clr	r0

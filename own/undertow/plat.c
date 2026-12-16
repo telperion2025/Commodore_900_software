@@ -38,8 +38,14 @@ plclear()
 /* copy fb to the screen */
 plblit()
 {
-	lseek(memfd, FB_BASE + (long)SCR_Y * FBP, 0);
-	write(memfd, fb, VH * FBP);
+	int y;
+
+	if (FBP == SCRP) {
+		lseek(memfd, FB_BASE + (long)SCR_Y * SCRP, 0);
+		write(memfd, fb, VH * FBP);
+	} else
+		for (y = 0; y < VH; y++)
+			plrow(SCR_Y + y, SCR_X, &fb[y][FBX], VWB);
 }
 
 plblitw()
@@ -52,7 +58,7 @@ plrow(y, x, s, n)
 int y, x, n;
 char *s;
 {
-	lseek(memfd, FB_BASE + (long)y * FBP + x, 0);
+	lseek(memfd, FB_BASE + (long)y * SCRP + x, 0);
 	write(memfd, s, n);
 }
 
@@ -97,7 +103,7 @@ static char keymap[128] = {
 
 int plopen()
 {
-	scrp = (unsigned char *)0x3A000000L + SCR_Y * FBP + SCR_X;
+	scrp = (unsigned char *)0x3A000000L + SCR_Y * SCRP + SCR_X;
 	outb(MCCR, inb(MCCR) | 0x10);	/* enable counter 3 */
 	outb(MODE3, 0x80);		/* continuous */
 	outb(TC3H, 0xFA);		/* 64000 */
@@ -137,7 +143,7 @@ int plkey()
 #else
 int plopen()
 {
-	scrp = (unsigned char *)0x3A000000L + SCR_Y * FBP + SCR_X;
+	scrp = (unsigned char *)0x3A000000L + SCR_Y * SCRP + SCR_X;
 	return 0;
 }
 #endif
@@ -146,7 +152,7 @@ int plopen()
 static unsigned char *scr(y, x)
 int y, x;
 {
-	return (unsigned char *)0x3A000000L + y * FBP + x;
+	return (unsigned char *)0x3A000000L + y * SCRP + x;
 }
 
 /* clear the whole screen to black */

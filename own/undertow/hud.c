@@ -155,7 +155,7 @@ char *s;
 
 	for (n = 0; s[n]; n++)
 		;
-	col = SCR_X + (VWB - 2 * n) / 2;
+	col = FBX + (VWB - 2 * n) / 2;
 	for (; *s; s++, col += 2) {
 		c = *s;
 		if (c >= 'a' && c <= 'z')
@@ -183,7 +183,7 @@ char *s;
 
 	for (n = 0; s[n]; n++)
 		;
-	col = SCR_X + (VWB - n) / 2;
+	col = FBX + (VWB - n) / 2;
 	for (; *s; s++, col++) {
 		c = *s;
 		if (c >= 'a' && c <= 'z')
