@@ -124,4 +124,5 @@ are Copyright (c) 2026 Andrew Christison and Copyright (c) 2026 Dead
 Silicon, under the MIT licence in the repository's `LICENSE`. The headers
 in `coherent-kit/sysroot/include/` are Coherent 0.7.3's own system
 headers, Copyright (c) Mark Williams Company, which released Coherent as
-open source under the BSD-3-Clause licence in 2015.
+open source under the BSD-3-Clause licence in 2015. Whether that
+release covers the Commodore 900 port of 0.7.3 is not yet confirmed.
