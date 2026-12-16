@@ -1072,14 +1072,16 @@ int tables()
 	for (ln = 0; ln < 8; ln++)
 		for (i = 0; i < NTILE; i++)
 			tlut[ln * 32 + i] = (fine ? tilegfx : tilegfx8)[tmap[i] * 8 + ln];
+	if (!fine) {
+		/* the 8x8 tiles doubled, the top row of each pair only
+		   (frow1 reads no other) */
+		for (ln = 0; ln < 8; ln++)
+			for (i = 0; i < NTILE; i++)
+				fwn[ln * 64 + i] = dblt[tlut[ln * 32 + i] & 0xFF];
+		return 0;
+	}
 	for (ln = 0; ln < 16; ln++)
 		for (i = 0; i < NTILE; i++) {
-			if (!fine) {
-				/* the 8x8 tile doubled, as the playfield shows it */
-				fwn[ln * 32 + i] =
-				    dblt[tlut[(ln >> 1) * 32 + i] & 0xFF];
-				continue;
-			}
 			w = tilegfx16[tmap[i] * 16 + ln];
 #ifdef HOST
 			w = ((w >> 8) | (w << 8)) & 0xFFFF;     /* big-endian */
