@@ -47,7 +47,8 @@ python3 host/fb2png.py fb.bin view.png 150 490`.
 screen pixels), so the view keeps its size on screen and walls, edges
 and sprites get twice the horizontal detail. It costs about twice the
 render time, so it is meant for `c900p --turbo N`. Install it as
-`coldrelayhd` next to `coldrelay` (or in /bin or /usr/games): plain
+`coldrelayhd` in /bin, /usr/bin or /usr/games (or next to `coldrelay`
+when that is started by a path): plain
 `coldrelay` times a loop against the clock and hands over to it on
 turbo 3 or faster, and `coldrelay h` asks for it outright. The host
 preview builds it with `-DCRHD` added to `host/build.sh`'s gcc line.

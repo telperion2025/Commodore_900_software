@@ -87,22 +87,31 @@ fastcpu()
 	return n * 250 >= (long)HDLOOPS * t;
 }
 
-/* exec the HD build: next to this one (argv[0] with hd on the end),
-   else in /bin or /usr/games; back here if there is none */
+/* exec the HD build: next to this one when it was started by a path
+   (argv[0] with a /, plus hd), else in /bin, /usr/bin or /usr/games;
+   never a bare name, which execv would look up in the current
+   directory. Back here if there is none. */
 static void
 tryhd(argv)
 char *argv[];
 {
 	static char p[80];
-	int n;
+	int n, slash;
 
-	for (n = 0; argv[0][n] && n < 70; n++)
+	slash = 0;
+	for (n = 0; argv[0][n] && n < 77; n++) {
 		p[n] = argv[0][n];
-	p[n++] = 'h';
-	p[n++] = 'd';
-	p[n] = 0;
-	execv(p, argv);
+		if (p[n] == '/')
+			slash = 1;
+	}
+	if (slash && !argv[0][n]) {
+		p[n++] = 'h';
+		p[n++] = 'd';
+		p[n] = 0;
+		execv(p, argv);
+	}
 	execv("/bin/coldrelayhd", argv);
+	execv("/usr/bin/coldrelayhd", argv);
 	execv("/usr/games/coldrelayhd", argv);
 }
 #endif
