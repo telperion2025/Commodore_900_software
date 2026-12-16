@@ -3,9 +3,12 @@
 
 Pieces are original drawings made here from simple shapes (circles,
 polygons) at 4x and reduced to 72x72 1-bit masks:
-  S = silhouette, L = outline + interior detail lines.
-The game draws a white piece as S white with L black, and a black
-piece as S black with L white.
+  S = silhouette, L = outline + interior detail lines,
+  T = modelling: a hatched shadow on the right half (x >= 36) and a
+      rim light just inside the left edge (x < 36).
+The game draws a white piece as S white with L and T's right half
+black, and a black piece as S black with L and T's left half white,
+so both look lit from the left.
 
 The 8x16 text font is rasterised from DejaVu Sans Mono Bold (Bitstream
 Vera derived, freely redistributable; see the licence note written
@@ -138,6 +141,37 @@ def finish(sil, det):
     l = ImageChops.multiply(l, s)
     return s, l
 
+def model(s, l):
+    """T: shadow hatch on the right of each row's body, a rim light down
+    the left, both kept clear of the outline and detail lines"""
+    sp, lp = s.load(), l.load()
+    t = Image.new('L', (N, N), 0)
+    tp = t.load()
+    def clear(x, y):
+        # inside, and at least two pixels from any line or the edge
+        for dy in (-2, -1, 0, 1, 2):
+            for dx in (-2, -1, 0, 1, 2):
+                xx, yy = x + dx, y + dy
+                if not (0 <= xx < N and 0 <= yy < N) or not sp[xx, yy] \
+                   or (abs(dx) < 2 and abs(dy) < 2 and lp[xx, yy]):
+                    return False
+        return True
+    for y in range(N):
+        xs = [x for x in range(N) if sp[x, y]]
+        if not xs:
+            continue
+        xa, xb = xs[0], xs[-1]
+        if xb - xa < 8:
+            continue
+        cut = max(36, xa + (xb - xa) * 3 // 5)
+        for x in range(cut, xb + 1):
+            if (x + y) % 3 == 0 and clear(x, y):
+                tp[x, y] = 255
+        x = xa + 3
+        if x < 36 and clear(x, y):
+            tp[x, y] = 255
+    return t
+
 def bits(img, w, h):
     out = []
     px = img.load()
@@ -178,32 +212,35 @@ def main():
            '   and are freely redistributable; changes are in the public domain. */',
            '#define PCW 72',
            '#define PCB 9']
-    sil_all, lin_all, prev = [], [], []
+    sil_all, lin_all, mod_all, prev = [], [], [], []
     for fn in PIECES:
         sil, det = fn()
         s, l = finish(sil, det)
+        t = model(s, l)
         sil_all += bits(s, N, N)
         lin_all += bits(l, N, N)
-        prev.append((s, l))
+        mod_all += bits(t, N, N)
+        prev.append((s, l, t))
     hdr.append(carr('pc_s', sil_all))
     hdr.append(carr('pc_l', lin_all))
+    hdr.append(carr('pc_t', mod_all))
     g = font()
     flat = [v for gl in g for v in gl]
     hdr.append(carr('font16', flat, 16))
     open(out, 'w').write('\n'.join(hdr) + '\n')
     if len(sys.argv) > 2:
         im = Image.new('L', (N * 6 * 2 + 14, N * 2 + 4), 128)
-        for i, (s, l) in enumerate(prev):
+        for i, (s, l, t) in enumerate(prev):
             for c in range(2):
                 tile = Image.new('L', (N, N), 255 if c == 0 else 128)
-                tp = tile.load(); sp = s.load(); lp = l.load()
+                tp = tile.load(); sp = s.load(); lp = l.load(); mp = t.load()
                 for y in range(N):
                     for x in range(N):
                         if sp[x, y]:
                             if c == 0:
-                                tp[x, y] = 0 if lp[x, y] else 255
+                                tp[x, y] = 0 if lp[x, y] or (mp[x, y] and x >= 36) else 255
                             else:
-                                tp[x, y] = 255 if lp[x, y] else 0
+                                tp[x, y] = 255 if lp[x, y] or (mp[x, y] and x < 36) else 0
                 im.paste(tile, (i * (2 * N + 2) + c * N, 2))
         im = im.resize((im.width * 2, im.height * 2), Image.NEAREST)
         im.save(sys.argv[2])

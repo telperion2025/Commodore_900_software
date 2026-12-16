@@ -7,7 +7,7 @@ were written for this project; no code comes from other chess programs.
 | File | What it is |
 |---|---|
 | `chess.c` | The whole game: engine, hi-res front end, test modes. K&R C for Coherent's `cc`; also builds on the host with `-DHOST`. |
-| `chessart.h` | Piece bitmaps (72x72, silhouette + line layers) and the 8x16 text font. Generated, do not edit. |
+| `chessart.h` | Piece bitmaps (72x72: silhouette, line and modelling layers, the last a shadow hatch and a rim light) and the 8x16 text font. Generated, do not edit. |
 | `genart.py` | Draws the pieces and rasterises the font into `chessart.h`. |
 | `hostmain.c` | Host-only driver: FEN input, a UCI engine loop, PBM screen dumps. |
 | `book.txt` | The opening book: one line of SAN moves per opening. |
