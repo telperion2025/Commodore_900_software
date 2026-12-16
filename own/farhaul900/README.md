@@ -107,5 +107,6 @@ arrival or a scene close to the station takes about 285,000 cycles, about
 ## Licence
 
 The font is Spleen by Frederic Cambus, under the BSD 2-clause licence
-(`third_party/SPLEEN-LICENSE`). Everything else is house software of
-this repository.
+(`third_party/SPLEEN-LICENSE`). Everything else is house software,
+Copyright (c) 2026 Andrew Christison and Dead Silicon, under the MIT
+licence (`LICENSE`).
