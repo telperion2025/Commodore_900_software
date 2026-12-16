@@ -77,6 +77,43 @@ L201:
 	add	r15, $16
 	ret	un
 
+/ frow1: frow for the doubled 8x8 terrain (no turbo): both screen
+/ rows are the same, so one table, frlut_ (index = 2 * id), and long
+/ stores of two words.
+	.globl	frow1_
+frow1_:
+	sub	r15, $16
+	ldm	(rr14), r6, $8
+	ldl	rr10, frsrc_
+	ldl	rr8, frdst_
+	ldl	rr6, frlut_
+	clr	r1
+	ld	r0, ncnt_
+L311:
+	ldl	rr2, (rr10)
+	inc	r11, $4
+	ldb	rl1, rh2
+	add	r1, r1
+	ld	r4, r1(rr6)
+	ldb	rl1, rl2
+	add	r1, r1
+	ld	r5, r1(rr6)
+	ldl	(rr8), rr4
+	ldl	rr8(128), rr4
+	ldb	rl1, rh3
+	add	r1, r1
+	ld	r4, r1(rr6)
+	ldb	rl1, rl3
+	add	r1, r1
+	ld	r5, r1(rr6)
+	ldl	rr8(4), rr4
+	ldl	rr8(132), rr4
+	inc	r9, $8
+	djnz	r0, L311
+	ldm	r6, (rr14), $8
+	add	r15, $16
+	ret	un
+
 / frow: part of a tile row straight from the tile ids at frsrc_ to two
 / screen rows at frdst_, at full resolution: each id indexes the word
 / tables of the two screen lines, frlut_ and frlut2_ (index = 2 * id;

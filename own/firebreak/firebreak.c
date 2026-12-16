@@ -480,7 +480,7 @@ UW fwn[16 * 32];                /* tile id -> 16 screen pixels, per screen line 
 int ntile;                      /* pf holds the tile map (not a text page) */
 int tphase = -1;
 int ncnt;                       /* 4-byte groups per asm call */
-int dblit(), trow(), frow(), sprows(), ntrow();  /* fbasm.s (C for HOST) */
+int dblit(), trow(), frow(), frow1(), sprows(), ntrow();  /* fbasm.s (C for HOST) */
 UW *spsrc;                      /* sprows: sprite words (mask, gfx) */
 char *spdst, *spshr, *spshl;    /* first playfield byte, shift tables */
 int spnw, spskip, spend;        /* words a row, row skip, end offset */
@@ -515,6 +515,20 @@ int frow()
 		*o1++ = frlut[t];
 		*o2++ = frlut2[t];
 	}
+	return 0;
+}
+
+int frow1()
+{
+	register char *s;
+	register UW *o1, *o2;
+	int j;
+
+	s = frsrc;
+	o1 = frdst;
+	o2 = o1 + 64;
+	for (j = 0; j < ncnt * 4; j++)
+		*o1++ = *o2++ = frlut[*s++ & 0xFF];
 	return 0;
 }
 
@@ -728,7 +742,10 @@ int blitpf()
 			frlut = &fwn[(wy & 7) * 64];
 			frlut2 = frlut + 32;
 			frdst = FBROW(PFTOP + r * 2) + c;
-			frow();
+			if (fine)
+				frow();
+			else
+				frow1();
 		} else if (ntile && fine) {
 			/* the tiles at full resolution, except in the bytes
 			   where a sprite or text changed the playfield: those
@@ -2593,7 +2610,7 @@ int (*fntab[])() = {
 	upents, upspawn, upfire, upbul, shoot, lob, upplayer, scroll, trickle,
 	drawall, upexp, hiload, hisave, waitkey, nament, title, clrstage,
 	stagein, dokey, autop, play, banners, pfsync, render, game, dblit,
-	trow, frow, sprows, ntrow
+	trow, frow, sprows, ntrow, frow1
 };
 char *fnname[] = {
 	"rnd", "rn", "iabs", "fbwrite", "fbclear", "pinit", "pdone", "getkey",
@@ -2606,7 +2623,7 @@ char *fnname[] = {
 	"upfire", "upbul", "shoot", "lob", "upplayer", "scroll", "trickle",
 	"drawall", "upexp", "hiload", "hisave", "waitkey", "nament", "title",
 	"clrstage", "stagein", "dokey", "autop", "play", "banners", "pfsync",
-	"render", "game", "dblit", "trow", "frow", "sprows", "ntrow"
+	"render", "game", "dblit", "trow", "frow", "sprows", "ntrow", "frow1"
 };
 
 int addrs(pg)
