@@ -7,8 +7,10 @@ the mask is the sprite dilated by one pixel, so every sprite gets a thin
 black outline that keeps it readable over textured ground.
 Tiles are drawn on screen at 16x16 (tilegfx16: two bytes a row), from
 art16.py or doubled from the 8x8 art below by up2.py. Their 8x8 version
-(tilegfx: one byte a row, for the playfield) is the 16x16 one with each
-2x2 block OR-ed together. tilegfx8 is the 8x8 art as drawn below: the
+(tilegfx: one byte a row, for the playfield) is, for a tile with new
+16x16 art, that art with each 2x2 block OR-ed together, and for the
+rest their own 8x8 art (the OR of a doubled fine checkerboard would be
+solid, and show as a solid box around sprites). tilegfx8 is the 8x8 art as drawn below: the
 terrain on a machine without turbo, doubled as before.  The font is 8x8, one byte per row.
 
 usage: mkart.py > art.h
@@ -497,6 +499,8 @@ for _n, _t in TILES.items():
     else:
         _g = up2.up2([format(v, '08b').replace('0', '.').replace('1', '#') for v in _t])
     TILES16[_n] = _g
+    if _n not in art16.TILES16:
+        continue        # doubled from its 8x8 art: that art is its 8x8 version
     TILES[_n] = [sum(0x80 >> x for x in range(8)
                      if '#' in (_g[2 * y][2 * x:2 * x + 2] + _g[2 * y + 1][2 * x:2 * x + 2]))
                  for y in range(8)]

@@ -620,7 +620,7 @@ long nowms()
 
 int fastcpu()
 {
-	long t0, n;
+	long t0, n, t;
 	register int i;
 
 	t0 = nowms();
@@ -628,12 +628,14 @@ int fastcpu()
 		;
 	t0 = nowms();
 	n = 0;
-	while (nowms() - t0 < 250) {
+	while ((t = nowms() - t0) < 250) {
 		for (i = 0; i < 2000; i++)
 			;
 		n++;
 	}
-	return n >= 100;
+	/* loops a 250 ms, scaled by the time that really passed: a clock
+	   that steps coarser than 250 ms cannot make 6 MHz look fast */
+	return n * 250 >= 100L * t;
 }
 #endif
 
