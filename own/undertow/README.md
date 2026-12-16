@@ -12,9 +12,10 @@ clockwork keepers to ring the bell that calls the boats in.
 
 or just `sh mk`.
 
-`sh mkhd` builds `undertowhd`, the same game with the 384x240 view (the
-four files in `hd/` are `art/setview.py 48 240` output). Install it next
-to `undertow` (or in /bin or /usr/games). Started with no arguments,
+`sh mkhd` builds the same game with the 384x240 view in /tmp/uhd/l.out
+(`hdray.h`, `hddda.s`, `hdfill.s` and `hdblit.s` are `art/setview.py 48
+240` output). Install it as `undertowhd` next to `undertow` (or in /bin
+or /usr/games). Started with no arguments,
 `undertow` times a fixed loop against the clock and, on a turbo machine
 (`c900p --turbo 4` or more), hands over to `undertowhd`; `undertow h`
 asks for it outright.

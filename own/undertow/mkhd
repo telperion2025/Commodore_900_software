@@ -1,4 +1,8 @@
-cp game.c render.c actor.c hud.c level.c data.c plat.c font.h trig.h levels.inc hd
-cd hd
-cc -O -i -DUHD -o ../undertowhd game.c render.c actor.c hud.c level.c data.c plat.c fill.s dda.s blit.s
-rm -f game.c render.c actor.c hud.c level.c data.c plat.c font.h trig.h levels.inc *.o
+mkdir /tmp/uhd
+cp game.c render.c actor.c hud.c level.c data.c plat.c font.h trig.h levels.inc /tmp/uhd
+cp hdray.h /tmp/uhd/ray.h
+cp hddda.s /tmp/uhd/dda.s
+cp hdfill.s /tmp/uhd/fill.s
+cp hdblit.s /tmp/uhd/blit.s
+cd /tmp/uhd
+cc -O -i -DUHD game.c render.c actor.c hud.c level.c data.c plat.c fill.s dda.s blit.s

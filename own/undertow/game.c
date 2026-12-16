@@ -349,7 +349,7 @@ char **t;
 #ifndef BOOT
 #ifndef UHD
 /*
- * The 384x240 view (hd/, built as undertowhd) costs about four times
+ * The 384x240 view (built by mkhd, installed as undertowhd) costs about four times
  * the 192x120 one, so it is only worth it on a machine with turbo on
  * (c900p --turbo N): N times the instructions per clock tick.  Count
  * how often a fixed loop of about 6000 instructions runs in 250 ms of
