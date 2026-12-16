@@ -470,16 +470,14 @@ int mktabs()
 }
 
 /* parameters of the assembly inner loops (fbasm.s) */
-char *dbsrc, *trsrc, *trdst, *trlut, *frsrc, *dbpure;
+char *dbsrc, *trsrc, *trdst, *trlut, *frsrc;
 UW *dbdst, *frdst, *frlut, *frlut2;
 char tlut[8 * 32];              /* tile id -> pixels, per tile line */
 UW fwn[16 * 32];                /* tile id -> 16 screen pixels, per screen line */
-UW tpurew[LW / 2];              /* a playfield row of bare tiles (dbsel) */
-#define tpure ((char *)tpurew)
 int ntile;                      /* pf holds the tile map (not a text page) */
 int tphase = -1;
 int ncnt;                       /* 4-byte groups per asm call */
-int dblit(), trow(), frow(), sprows(), dbsel();  /* fbasm.s (C for HOST) */
+int dblit(), trow(), frow(), sprows(), ntrow();  /* fbasm.s (C for HOST) */
 UW *spsrc;                      /* sprows: sprite words (mask, gfx) */
 char *spdst, *spshr, *spshl;    /* first playfield byte, shift tables */
 int spnw, spskip, spend;        /* words a row, row skip, end offset */
@@ -517,18 +515,23 @@ int frow()
 	return 0;
 }
 
-int dbsel()
+int ntrow()
 {
 	register char *s, *p;
 	register UW *o;
-	int j;
+	int j, t;
 
-	s = dbsrc;
-	p = dbpure;
-	o = dbdst;
-	for (j = 0; j < ncnt * 4; j++, s++, p++, o++)
-		if (*s != *p)
-			o[0] = o[64] = dblt[*s & 0xFF];
+	s = frsrc;
+	p = dbsrc;
+	o = frdst;
+	for (j = 0; j < ncnt * 4; j++, p++, o++) {
+		t = *s++ & 0xFF;
+		if (*p == trlut[t]) {
+			o[0] = frlut[t];
+			o[64] = frlut2[t];
+		} else
+			o[0] = o[64] = dblt[*p & 0xFF];
+	}
 	return 0;
 }
 
@@ -680,23 +683,17 @@ int blitpf()
 			frdst = FBROW(PFTOP + r * 2) + c;
 			frow();
 		} else if (ntile) {
-			/* the tiles at full resolution, then the playfield's
-			   own (doubled) pixels only in the bytes where a
-			   sprite or text changed it */
+			/* the tiles at full resolution, except in the bytes
+			   where a sprite or text changed the playfield: those
+			   get the playfield's own pixels, doubled */
 			wy = camy + r;
 			frsrc = &ring[((wy >> 3) & 63) * 64 + c];
 			frlut = &fwn[(wy & 7) * 64];
 			frlut2 = frlut + 32;
-			frdst = FBROW(PFTOP + r * 2) + c;
-			frow();
-			trsrc = frsrc;
-			trdst = tpure + c;
 			trlut = &tlut[(wy & 7) * 32];
-			trow();
 			dbsrc = &pf[r * LW + c];
-			dbpure = tpure + c;
-			dbdst = frdst;
-			dbsel();
+			frdst = FBROW(PFTOP + r * 2) + c;
+			ntrow();
 		} else {
 			dbsrc = &pf[r * LW + c];
 			dbdst = FBROW(PFTOP + r * 2) + c;
@@ -2542,7 +2539,7 @@ int (*fntab[])() = {
 	upents, upspawn, upfire, upbul, shoot, lob, upplayer, scroll, trickle,
 	drawall, upexp, hiload, hisave, waitkey, nament, title, clrstage,
 	stagein, dokey, autop, play, banners, pfsync, render, game, dblit,
-	trow, frow, sprows
+	trow, frow, sprows, ntrow
 };
 char *fnname[] = {
 	"rnd", "rn", "iabs", "fbwrite", "fbclear", "pinit", "pdone", "getkey",
@@ -2555,7 +2552,7 @@ char *fnname[] = {
 	"upfire", "upbul", "shoot", "lob", "upplayer", "scroll", "trickle",
 	"drawall", "upexp", "hiload", "hisave", "waitkey", "nament", "title",
 	"clrstage", "stagein", "dokey", "autop", "play", "banners", "pfsync",
-	"render", "game", "dblit", "trow", "frow", "sprows"
+	"render", "game", "dblit", "trow", "frow", "sprows", "ntrow"
 };
 
 int addrs(pg)

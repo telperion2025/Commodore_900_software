@@ -124,40 +124,56 @@ L301:
 	add	r15, $16
 	ret	un
 
-/ dbsel: after frow has drawn a row's tiles, the playfield's own
-/ pixels, doubled, in just the bytes where they differ from the bare
-/ tiles (a sprite or text is there): ncnt_*4 bytes of dbsrc_ against
-/ dbpure_, into two screen rows at dbdst_ through the word table dblt_.
-	.globl	dbsel_
-dbsel_:
+/ ntrow: a tile row at full resolution with the sprites and text on
+/ it, in one pass. For each of ncnt_*4 tile ids at frsrc_ and playfield
+/ bytes at dbsrc_: if the byte is the bare tile's (trlut_[id]), the two
+/ screen words come from frlut_ and frlut_+64 bytes (index = 2 * id);
+/ otherwise a sprite or text is there and the byte is drawn doubled
+/ through dblt_. rr4 holds trlut_, and dblt_ while a byte differs.
+	.globl	ntrow_
+ntrow_:
 	sub	r15, $16
 	ldm	(rr14), r6, $8
-	ldl	rr10, dbsrc_
-	ldl	rr12, dbpure_
-	ldl	rr8, dbdst_
-	ldl	rr6, $dblt_
+	ldl	rr10, frsrc_
+	ldl	rr12, dbsrc_
+	ldl	rr8, frdst_
+	ldl	rr6, frlut_
+	ldl	rr4, trlut_
+	clr	r1
 	ld	r0, ncnt_
 	add	r0, r0
 	add	r0, r0
 L501:
-	ldb	rl2, (rr10)
+	ldb	rl1, (rr10)
 	inc	r11, $1
-	ldb	rh2, (rr12)
+	ldb	rl2, (rr12)
 	inc	r13, $1
+	ldb	rh2, r1(rr4)
 	cpb	rl2, rh2
-	jr	eq, L502
-	clr	r1
-	ldb	rl1, rl2
+	jr	ne, L503
 	add	r1, r1
 	ld	r3, r1(rr6)
 	ld	(rr8), r3
+	add	r1, $64
+	ld	r3, r1(rr6)
 	ld	rr8(128), r3
+	clr	r1
 L502:
 	inc	r9, $2
 	djnz	r0, L501
 	ldm	r6, (rr14), $8
 	add	r15, $16
 	ret	un
+L503:
+	ldl	rr4, $dblt_
+	ldb	rl1, rl2
+	add	r1, r1
+	ld	r3, r1(rr4)
+	ld	(rr8), r3
+	ld	rr8(128), r3
+	ldl	rr4, trlut_
+	clr	r1
+	jr	un, L502
 
 / sprows: masked sprite rows into the playfield. spsrc_ walks the
 / sprite's (mask, gfx) word pairs; each word lands on three playfield
