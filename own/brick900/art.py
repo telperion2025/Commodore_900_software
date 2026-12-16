@@ -767,8 +767,18 @@ def room_file(key):
 K = 4
 
 
+# Brick's frames.  The side view has a standing pose and a six-frame
+# walk cycle (contact, down, passing, up, contact, ...); the front and
+# back views have a standing pose and a four-frame step.  Only the
+# right-facing side frames are stored: the engine mirrors them for left.
+SIDE_FRAMES = 7
+DOWN_FRAMES = 5
+UP_FRAMES = 3
+
+
 def brick_frame(view, phase):
-    """Brick Hammerstrom, 40x96. view: down/up/side; phase 0/1"""
+    """Brick Hammerstrom, 40x96. view: down/up/side; phase 0 stands,
+    1.. walk the cycle"""
     w, h = 40 * K, 96 * K
     img = Image.new('L', (w, h), 0)
     sil = Image.new('L', (w, h), 0)
@@ -790,88 +800,156 @@ def brick_frame(view, phase):
     def L(pts, fill=BLACK, wd=1.2):
         d.line(S(pts), fill=fill, width=int(wd * K))
 
-    st = 3 if phase else 0
-    if view in ('down', 'up'):
-        # legs and boots
-        P([(12, 66), (19, 66), (19 - st * 0.3, 88), (12 - st * 0.3, 88)], DIM)
-        P([(21, 66), (28, 66), (28 + st * 0.3, 88 - st), (21 + st * 0.3, 88 - st)], DIM)
-        P([(10 - st * 0.3, 87), (20 - st * 0.3, 87), (20 - st * 0.3, 95), (8 - st * 0.3, 95)], BLACK, WHITE, 0.6)
-        P([(20 + st * 0.3, 87 - st), (30 + st * 0.3, 87 - st), (32 + st * 0.3, 95 - st), (20 + st * 0.3, 95 - st)], BLACK, WHITE, 0.6)
-        # tunic: broad (padded) shoulders, a corseted waist
-        P([(5, 42), (35, 42), (32, 58), (29, 66), (11, 66), (8, 58)], PALE)
-        # arms
-        a = 2 if phase else -2
-        P([(5, 42), (9, 44), (8, 64 + a), (3, 64 + a)], PALE)
-        P([(31, 44), (35, 42), (37, 64 - a), (32, 64 - a)], PALE)
-        E(2, 63 + a, 9, 70 + a, WHITE)
-        E(31, 63 - a, 38, 70 - a, WHITE)
-        # belt
-        P([(10, 62), (30, 62), (30, 66), (10, 66)], BLACK, BLACK)
-        if view == 'down':
-            d.rectangle([18 * K, 62 * K, 22 * K, 66 * K], fill=WHITE)
-            # open collar, chest hair hint, the medallion
-            P([(16, 42), (24, 42), (20, 52)], LIGHT)
-            L([(18, 45), (19, 47)], BLACK, 0.6)
-            L([(22, 45), (21, 47)], BLACK, 0.6)
-            E(18, 50, 22, 54, WHITE, BLACK, 0.8)
-            # star emblem on the chest
-            cx, cy = 28, 48
-            pts = []
-            for i in range(10):
-                r = 3.2 if i % 2 == 0 else 1.4
-                t = math.radians(-90 + i * 36)
-                pts.append((cx + r * math.cos(t), cy + r * math.sin(t)))
-            d.polygon(S(pts), fill=BLACK)
-        else:
-            L([(20, 44), (20, 60)], DIM, 0.8)
-        # neck and head: a lantern jaw
-        P([(17, 36), (23, 36), (23, 43), (17, 43)], WHITE)
-        if view == 'down':
-            P([(11, 14), (29, 14), (30, 28), (27, 36), (13, 36), (10, 28)], WHITE)
-            L([(14, 21), (18, 20)], BLACK, 1.0)
-            L([(22, 20), (26, 21)], BLACK, 1.0)
-            E(15, 23, 17.5, 25.5, BLACK, BLACK, 0.4)
-            E(22.5, 23, 25, 25.5, BLACK, BLACK, 0.4)
-            L([(20, 25), (19, 29), (21, 29)], BLACK, 0.6)
-            L([(14, 31), (17, 33), (23, 33), (26, 31)], BLACK, 0.9)   # grin
-            L([(17, 32), (23, 32)], WHITE, 0.6)
-            L([(20, 35), (20, 36)], BLACK, 0.6)                       # chin dimple
-            # the toupee: a towering wave
-            P([(9, 18), (8, 9), (13, 3), (22, 0), (31, 3), (33, 10), (31, 18), (27, 12), (18, 13), (12, 14)], BLACK, BLACK)
-            L([(14, 6), (22, 3), (29, 6)], WHITE, 0.8)
-            L([(12, 10), (17, 7)], WHITE, 0.6)
-        else:
-            P([(11, 14), (29, 14), (30, 28), (27, 36), (13, 36), (10, 28)], WHITE)
-            P([(9, 24), (8, 9), (13, 3), (22, 0), (31, 3), (33, 10), (31, 26), (26, 30), (14, 30)], BLACK, BLACK)
-            L([(14, 8), (20, 16), (26, 8)], WHITE, 0.6)
-    else:   # side view facing right
-        sw = 5 if phase else -5
-        P([(14, 64), (21, 64), (21 + sw, 88), (15 + sw, 88)], DIM)
-        P([(16, 64), (23, 64), (21 - sw, 88), (15 - sw, 88)], DIM)
-        P([(13 + sw, 87), (24 + sw, 87), (26 + sw, 95), (13 + sw, 95)], BLACK, WHITE, 0.6)
-        P([(13 - sw, 87), (24 - sw, 87), (26 - sw, 95), (13 - sw, 95)], BLACK, WHITE, 0.6)
-        # chest thrust out
-        P([(12, 42), (24, 42), (29, 50), (26, 60), (24, 66), (13, 66), (11, 56)], PALE)
-        P([(12, 61), (25, 61), (24, 66), (13, 66)], BLACK, BLACK)
-        cx, cy = 23, 48
+    def limb(pts, fill, wd):
+        """a thick jointed limb with a black outline"""
+        sp = S(pts)
+        for (x, y) in sp:
+            r = (wd + 1.2) * K / 2
+            d.ellipse([x - r, y - r, x + r, y + r], fill=BLACK)
+            s.ellipse([x - r, y - r, x + r, y + r], fill=255)
+        d.line(sp, fill=BLACK, width=int((wd + 1.2) * K))
+        s.line(sp, fill=255, width=int((wd + 1.2) * K))
+        for (x, y) in sp:
+            r = wd * K / 2
+            d.ellipse([x - r, y - r, x + r, y + r], fill=fill)
+        d.line(sp, fill=fill, width=int(wd * K))
+
+    def boot(x, y, lift=0.0, face=1):
+        """boot with its sole at (x, y), toe towards face; lift tilts it"""
+        toe = 7 * face
+        heel = -4 * face
+        P([(x + heel, y - 7), (x + toe * 0.6, y - 7), (x + toe, y - 3 - lift),
+           (x + toe, y - lift), (x + heel, y)], BLACK, WHITE, 0.6)
+
+    def star(cx, cy, r1, r2):
         pts = []
         for i in range(10):
-            r = 3.0 if i % 2 == 0 else 1.3
+            r = r1 if i % 2 == 0 else r2
             t = math.radians(-90 + i * 36)
             pts.append((cx + r * math.cos(t), cy + r * math.sin(t)))
         d.polygon(S(pts), fill=BLACK)
-        aw = -4 if phase else 4
-        P([(15, 44), (20, 44), (20 + aw, 62), (15 + aw, 62)], PALE)
-        E(14 + aw, 60, 21 + aw, 67, WHITE)
-        P([(15, 36), (21, 36), (21, 43), (15, 43)], WHITE)
+
+    if view in ('down', 'up'):
+        # step: 0 stand; 1 left foot up, 2 passing, 3 right foot up, 4 passing
+        lift = {0: (0, 0), 1: (4, 0), 2: (1, 1), 3: (0, 4), 4: (1, 1)}[phase]
+        bob = 1 if phase in (2, 4) else 0
+        sway = {0: 0, 1: 0.6, 2: 0, 3: -0.6, 4: 0}[phase]
+        swing = {0: 0, 1: 3, 2: 0, 3: -3, 4: 0}[phase]
+        oy = -bob
+        # legs, the raised one a little shorter
+        limb([(15.5, 66 + oy), (15.5 - sway, 77 + oy - lift[0] / 2), (15.5, 87 - lift[0])], DIM, 6.2)
+        limb([(24.5, 66 + oy), (24.5 - sway, 77 + oy - lift[1] / 2), (24.5, 87 - lift[1])], DIM, 6.2)
+        P([(10, 87 - lift[0]), (20, 87 - lift[0]), (20, 95 - lift[0]), (8, 95 - lift[0])], BLACK, WHITE, 0.6)
+        P([(20, 87 - lift[1]), (30, 87 - lift[1]), (32, 95 - lift[1]), (20, 95 - lift[1])], BLACK, WHITE, 0.6)
+
+        def Y(pts):
+            return [(x + sway, y + oy) for x, y in pts]
+        # arms swing opposite to the raised foot
+        limb(Y([(7, 45), (5.5, 54 - swing / 2), (5.5, 63 - swing)]), PALE, 5.0)
+        limb(Y([(33, 45), (34.5, 54 + swing / 2), (34.5, 63 + swing)]), PALE, 5.0)
+        e = Y([(2, 62 - swing), (9, 69 - swing)])
+        E(e[0][0], e[0][1], e[1][0], e[1][1], WHITE)
+        e = Y([(31, 62 + swing), (38, 69 + swing)])
+        E(e[0][0], e[0][1], e[1][0], e[1][1], WHITE)
+        # tunic: broad (padded) shoulders, a corseted waist
+        P(Y([(5, 42), (35, 42), (32, 58), (29, 66), (11, 66), (8, 58)]), PALE)
+        L(Y([(9, 50), (12, 56)]), DIM, 0.6)                 # fold lines
+        L(Y([(31, 50), (28, 56)]), DIM, 0.6)
+        P(Y([(10, 62), (30, 62), (30, 66), (10, 66)]), BLACK, BLACK)
+        if view == 'down':
+            c = Y([(18, 62), (22, 66)])
+            d.rectangle(S(c), fill=WHITE)
+            P(Y([(16, 42), (24, 42), (20, 52)]), LIGHT)
+            L(Y([(18, 45), (19, 47)]), BLACK, 0.6)
+            L(Y([(22, 45), (21, 47)]), BLACK, 0.6)
+            e = Y([(18, 50), (22, 54)])
+            E(e[0][0], e[0][1], e[1][0], e[1][1], WHITE, BLACK, 0.8)
+            star(28 + sway, 48 + oy, 3.2, 1.4)
+        else:
+            L(Y([(20, 44), (20, 60)]), DIM, 0.8)
+        P(Y([(17, 36), (23, 36), (23, 43), (17, 43)]), WHITE)
+        if view == 'down':
+            P(Y([(11, 14), (29, 14), (30, 28), (27, 36), (13, 36), (10, 28)]), WHITE)
+            L(Y([(14, 21), (18, 20)]), BLACK, 1.0)
+            L(Y([(22, 20), (26, 21)]), BLACK, 1.0)
+            for ex in (15, 22.5):
+                e = Y([(ex, 23), (ex + 2.5, 25.5)])
+                E(e[0][0], e[0][1], e[1][0], e[1][1], BLACK, BLACK, 0.4)
+            L(Y([(20, 25), (19, 29), (21, 29)]), BLACK, 0.6)
+            L(Y([(14, 31), (17, 33), (23, 33), (26, 31)]), BLACK, 0.9)   # grin
+            L(Y([(17, 32), (23, 32)]), WHITE, 0.6)
+            L(Y([(20, 35), (20, 36)]), BLACK, 0.6)                       # chin dimple
+            P(Y([(9, 18), (8, 9), (13, 3), (22, 0), (31, 3), (33, 10), (31, 18), (27, 12), (18, 13), (12, 14)]), BLACK, BLACK)
+            L(Y([(14, 6), (22, 3), (29, 6)]), WHITE, 0.8)
+            L(Y([(12, 10), (17, 7)]), WHITE, 0.6)
+        else:
+            P(Y([(11, 14), (29, 14), (30, 28), (27, 36), (13, 36), (10, 28)]), WHITE)
+            P(Y([(9, 24), (8, 9), (13, 3), (22, 0), (31, 3), (33, 10), (31, 26), (26, 30), (14, 30)]), BLACK, BLACK)
+            L(Y([(14, 8), (20, 16), (26, 8)]), WHITE, 0.6)
+    else:   # side view facing right
+        if phase == 0:
+            a1 = a2 = 0.0
+            k1 = k2 = 0.0
+            bob = 0.0
+            arm = 0.0
+        else:
+            t = (phase - 1) / 6.0 * 2 * math.pi
+            a1 = 24 * math.sin(t)               # leg swing, degrees
+            a2 = -a1
+            # the leg swinging forward bends at the knee
+            k1 = max(0.0, 30 * math.cos(t))
+            k2 = max(0.0, -30 * math.cos(t))
+            bob = 1.5 * abs(math.cos(t))         # highest when passing
+            arm = -16 * math.sin(t)
+        oy = bob - 1.5 if phase else 0
+        hip = (18.5, 64 + oy)
+
+        def leg(a, k, fill):
+            th = math.radians(a)
+            knee = (hip[0] + 12 * math.sin(th), hip[1] + 12 * math.cos(th))
+            th2 = math.radians(a - k)
+            ank = (knee[0] + 12 * math.sin(th2), knee[1] + 12 * math.cos(th2))
+            limb([hip, knee, ank], fill, 6.4)
+            boot(ank[0], ank[1] + 7, lift=k / 10)
+
+        # far leg and arm first, a shade darker
+        leg(a2, k2, DARK)
+        sh = (18, 45 + oy)
+
+        def arm_at(a, fill):
+            th = math.radians(a)
+            el = (sh[0] + 9 * math.sin(th), sh[1] + 9 * math.cos(th))
+            th2 = math.radians(a + 25 if a > 0 else a + 10)
+            hand = (el[0] + 9 * math.sin(th2), el[1] + 9 * math.cos(th2))
+            limb([sh, el, hand], fill, 5.0)
+            E(hand[0] - 3.2, hand[1] - 2.5, hand[0] + 3.2, hand[1] + 3.5, WHITE)
+
+        arm_at(-arm, MID)
+        leg(a1, k1, DIM)
+
+        def Y(pts):
+            return [(x, y + oy) for x, y in pts]
+        # chest thrust out
+        P(Y([(12, 42), (24, 42), (29, 50), (26, 60), (24, 66), (13, 66), (11, 56)]), PALE)
+        L(Y([(14, 52), (16, 58)]), DIM, 0.6)
+        P(Y([(12, 61), (25, 61), (24, 66), (13, 66)]), BLACK, BLACK)
+        d.rectangle(S(Y([(22, 61.5), (24.5, 65.5)])), fill=WHITE)   # buckle
+        star(23, 48 + oy, 3.0, 1.3)
+        arm_at(arm, PALE)
+        P(Y([(15, 36), (21, 36), (21, 43), (15, 43)]), WHITE)
         # profile: a heroic jaw jutting right
-        P([(12, 14), (25, 13), (27, 20), (30, 24), (27, 26), (28, 30), (32, 33), (27, 37), (16, 37), (12, 30)], WHITE)
-        E(21, 19, 23.5, 21.5, BLACK, BLACK, 0.4)
-        L([(20, 17), (25, 17)], BLACK, 1.0)
-        L([(24, 31), (28, 31)], BLACK, 0.8)
-        P([(10, 26), (9, 10), (14, 3), (24, 0), (33, 4), (35, 10), (28, 12), (22, 13), (14, 16), (13, 26)], BLACK, BLACK)
-        L([(16, 6), (24, 3), (31, 6)], WHITE, 0.8)
-        E(13, 21, 17, 27, WHITE, BLACK, 0.8)    # ear
+        P(Y([(12, 14), (25, 13), (27, 20), (30, 24), (27, 26), (28, 30), (32, 33), (27, 37), (16, 37), (12, 30)]), WHITE)
+        e = Y([(21, 19), (23.5, 21.5)])
+        E(e[0][0], e[0][1], e[1][0], e[1][1], BLACK, BLACK, 0.4)
+        L(Y([(20, 17), (25, 17)]), BLACK, 1.0)
+        L(Y([(24, 31), (28, 31)]), BLACK, 0.8)
+        L(Y([(25, 33), (27, 32)]), WHITE, 0.5)                       # the grin's gleam
+        P(Y([(10, 26), (9, 10), (14, 3), (24, 0), (33, 4), (35, 10), (28, 12), (22, 13), (14, 16), (13, 26)]), BLACK, BLACK)
+        # the toupee lags a beat behind the bob
+        L(Y([(16, 6 - bob / 2), (24, 3 - bob / 2), (31, 6 - bob / 2)]), WHITE, 0.8)
+        L(Y([(13, 12), (18, 9)]), WHITE, 0.6)
+        e = Y([(13, 21), (17, 27)])
+        E(e[0][0], e[0][1], e[1][0], e[1][1], WHITE, BLACK, 0.8)    # ear
     img = img.resize((40, 96), Image.LANCZOS)
     sil = sil.resize((40, 96), Image.LANCZOS)
     return img, sil
@@ -941,10 +1019,14 @@ def sprites():
     """returns (brick.spr bytes, name -> index)"""
     blobs = []
     names = {}
-    # Brick: 0..1 down, 2..3 up, 4..5 left, 6..7 right
-    for view, flip in (('down', False), ('up', False), ('side', True), ('side', False)):
-        for ph in (0, 1):
-            blobs.append(pack_sprite(*brick_frame(view, ph), flip=flip))
+    # Brick: down frames, up frames, then the right-facing side frames
+    # (the engine mirrors those for left)
+    # the back view's two walking frames lift one foot, then the other
+    phases = {'down': range(DOWN_FRAMES), 'up': (0, 1, 3),
+              'side': range(SIDE_FRAMES)}
+    for view in ('down', 'up', 'side'):
+        for ph in phases[view]:
+            blobs.append(pack_sprite(*brick_frame(view, ph)))
     for kind in ('spray', 'medals', 'form', 'coffee'):
         names[kind] = len(blobs)
         blobs.append(pack_sprite(*obj_sprite(kind)))
