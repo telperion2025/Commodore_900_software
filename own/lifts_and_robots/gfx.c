@@ -330,11 +330,6 @@ g_tiles()
 			e = (bx | 3) + 1;
 			if (e > gbx1)
 				e = gbx1;
-			if (!t) {
-				for (; bx < e; bx++)
-					*p++ = 0;
-				continue;
-			}
 			tp = tp0 + (t << 6);
 			w0 = tp[0];
 			w1 = tp[1];
