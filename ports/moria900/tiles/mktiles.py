@@ -4,13 +4,16 @@
 usage: mktiles.py OUTDIR [--preview]
 
 Writes OUTDIR/font.bin (ASCII 0x20-0x7E, 16 bytes per 8x16 glyph, from
-GNU Unifont, GPL-2.0-or-later), OUTDIR/tiles.bin (32 bytes per 16x16 tile, rows top to bottom,
-two bytes per row, most significant bit = leftmost pixel, 1 = lit),
+GNU Unifont, GPL-2.0-or-later), OUTDIR/tiles.bin (128 bytes per 32x32 tile, rows top to bottom,
+four bytes per row, most significant bit = leftmost pixel, 1 = lit),
 OUTDIR/tiles.h (a #define per tile number, for the game), and with
 --preview OUTDIR/tilesheet.png and OUTDIR/mockup.png (a 1024x800
 mock of the game screen, as the C900 hi-res display would show it).
 
-All tile art is original to this port.
+All tile art is original to this port. It is drawn 16x16 in art/*.txt
+and doubled to the screen's 32x32 by up2.py (Scale2x, with fine
+dithering kept fine); the terrain and the player are drawn at 32x32
+in art32.py instead.
 """
 import glob, os, random, sys
 
@@ -66,11 +69,20 @@ def load():
         order.append(s)
     return tiles, order
 
+def load32():
+    """every tile at the 32x32 it is shown at"""
+    sys.path.insert(0, HERE)
+    import art32, up2
+    tiles, order = load()
+    for n in order:
+        tiles[n] = art32.TILES[n]() if n in art32.TILES else up2.up2(tiles[n])
+    return tiles, order
+
 def pack(rows):
     out = bytearray()
     for r in rows:
         v = int(r.replace('#', '1').replace('.', '0'), 2)
-        out += bytes([v >> 8, v & 255])
+        out += v.to_bytes(len(r) // 8, 'big')
     return bytes(out)
 
 def unifont():
@@ -111,7 +123,7 @@ def preview(tiles, order, out):
                 im.paste(0, (x + 8*i, y), mask=g)
             else:
                 im.paste(1, (x + 8*i, y), mask=g)
-    def tile(im, name, x, y, scale=2):
+    def tile(im, name, x, y, scale=1):
         for ty, row in enumerate(tiles[name]):
             for tx, c in enumerate(row):
                 if c == '#':
@@ -121,7 +133,7 @@ def preview(tiles, order, out):
     cols, cw, ch = 8, 128, 56
     rows = (len(order) + cols - 1) // cols
     sheet = Image.new('1', (cols*cw, rows*ch + 24), 0)
-    text(sheet, 8, 4, f'Umoria C900 tile set: {len(order)} original 16x16 tiles, shown at 2x')
+    text(sheet, 8, 4, f'Umoria C900 tile set: {len(order)} original 32x32 tiles')
     for i, name in enumerate(order):
         x, y = (i % cols)*cw, (i // cols)*ch + 24
         tile(sheet, name, x + 48, y + 2)
@@ -203,7 +215,7 @@ def main():
         raise SystemExit(__doc__)
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    tiles, order = load()
+    tiles, order = load32()
     with open(os.path.join(out, 'tiles.bin'), 'wb') as f:
         for n in order:
             f.write(pack(tiles[n]))
@@ -226,7 +238,7 @@ def main():
                     (', \\\n' if i < 112 else ' }\n'))
     with open(os.path.join(out, 'font.bin'), 'wb') as f:
         f.write(unifont())
-    print(f'{len(order)} tiles, {32*len(order)} bytes; font.bin 1520 bytes')
+    print(f'{len(order)} tiles, {128*len(order)} bytes; font.bin 1520 bytes')
     if '--preview' in sys.argv:
         preview(tiles, order, out)
 

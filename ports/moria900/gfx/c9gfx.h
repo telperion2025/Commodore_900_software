@@ -4,7 +4,7 @@
  * The 1024x800 monochrome bitmap sits at physical 0x3E0000, 128 bytes
  * per scanline, most significant bit leftmost, 1 = lit. We reach it
  * through /dev/mem. Layout:
- *   map      24 x 19 tiles of 16x16 art drawn at 2x (768 x 608 pixels)
+ *   map      24 x 19 tiles of 32x32 art (768 x 608 pixels)
  *   panel    30 text columns at x = 784, 30 rows of 20 pixels
  *   messages 128 text columns under the map, 9 rows of 20 pixels
  *   page     instead of the map, an 80 x 24 text page (menus, stores,

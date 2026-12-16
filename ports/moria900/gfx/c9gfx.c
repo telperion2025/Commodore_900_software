@@ -27,9 +27,8 @@ int open(), read(), write(), close();
 long lseek();
 
 static int memfd = -1;
-static char tiles[MAXTILES * 32];
+static char tiles[MAXTILES * 128];	/* 32x32, 4 bytes a row */
 static char font[95 * 16];
-static unsigned dbl[256];		/* byte -> 16 bits, each bit doubled */
 static char mapt[GX_MAPH][GX_MAPW];
 static char ptext[GX_PROWS][GX_PCOLS];
 static char mtext[GX_MROWS][GX_MCOLS];
@@ -55,24 +54,11 @@ int gx_open(tilefile, fontfile)
 char *tilefile, *fontfile;
 {
 	int i, b;
-	unsigned v, m;
 
-	if (loadfile(tilefile, tiles, sizeof tiles) < 32)
+	if (loadfile(tilefile, tiles, sizeof tiles) < 128)
 		return (-1);
 	if (loadfile(fontfile, font, sizeof font) != sizeof font)
 		return (-1);
-	/* m is unsigned so the shift is logical: on Coherent 0xC000 is a
-	 * negative int and 0xC000 >> 2 would smear the sign bit */
-	for (i = 0; i < 256; i++) {
-		v = 0;
-		m = 0xC000;
-		for (b = 0; b < 8; b++) {
-			if (i & (0x80 >> b))
-				v |= m;
-			m >>= 2;
-		}
-		dbl[i] = v;
-	}
 	if ((memfd = open(GX_MEMDEV, 2)) < 0)
 		return (-1);
 	gx_clrpanel();
@@ -220,8 +206,7 @@ int cols, gy;
 static void band(b)
 int b;
 {
-	int y, ly, x, r, ty;
-	unsigned w;
+	int y, ly, x, r;
 	char *p, *t;
 
 	for (ly = 0; ly < BAND; ly++) {
@@ -236,15 +221,12 @@ int b;
 				textline(p + PG_X, pgtext[r], GX_PGCOLS,
 				    (y - PG_Y) % PG_PITCH);
 		} else if (y < MAP_PX_H) {
-			ty = ly >> 1;			/* tile row, art is 2x */
 			for (x = 0; x < GX_MAPW; x++) {
-				t = &tiles[(mapt[b][x] & 0x7F) * 32 + ty * 2];
-				w = dbl[t[0] & 0xFF];
-				p[4 * x] = w >> 8;
-				p[4 * x + 1] = w;
-				w = dbl[t[1] & 0xFF];
-				p[4 * x + 2] = w >> 8;
-				p[4 * x + 3] = w;
+				t = &tiles[(mapt[b][x] & 0x7F) * 128 + ly * 4];
+				p[4 * x] = t[0];
+				p[4 * x + 1] = t[1];
+				p[4 * x + 2] = t[2];
+				p[4 * x + 3] = t[3];
 			}
 		}
 		if (y < MAP_PX_H) {
