@@ -17,8 +17,10 @@
  *   host:      cc -DHOST brick.c    (gcc; scripted keys on stdin,
  *                                    "!dump F.pbm" lines dump frames)
  *
- * Screen: the 1024x800 hi-res bitmap at physical 0x3E0000 through
- * /dev/mem, 128 bytes per scanline, MSB leftmost, 1 = lit.
+ * Screen: the 1024x800 hi-res bitmap, 128 bytes per scanline, MSB
+ * leftmost, 1 = lit. Coherent maps it into every process as segments
+ * 0x3A (rows 0-511) and 0x3B (rows 512-799), so rows are read and
+ * written in place; /dev/mem (physical 0x3E0000) is the fallback.
  * Layout: status bar rows 0-15, scene rows 16-591 (1024x576), text
  * panel rows 592-799 (11 message lines + the input line).
  *
@@ -43,6 +45,7 @@ int write();
 int close();
 int creat();
 long lseek();
+long time();
 void exit();
 #endif
 
@@ -97,7 +100,7 @@ void exit();
 #define MAXROOM   24
 #define MAXRULE   6000
 #define MAXMSG    400
-#define MAXSPR    9000
+#define MAXSPR    15000
 #define NFLAGS    128
 #define NCTR      16
 #define NSCORE    64
@@ -146,7 +149,12 @@ int scored[NSCORE];
 int room;
 int bx, by;                     /* Brick: x in bytes (left), y = feet row */
 int bdir;                       /* 0 down 1 up 2 left 3 right */
-int bframe;
+int bframe;                     /* 0 stands, 1.. the walk cycle */
+int bsub;                       /* pixels drawn past bx*8 (or bx*8 - bsub) */
+int bdy;                        /* rows drawn past by while stepping */
+/* sprite numbers: down, up and right-facing side frames (left mirrors) */
+int bfirst[4] = { 0, 5, 8, 8 };
+int bcount[4] = { 5, 3, 7, 7 };
 int score;
 int moves;
 int dead, won, quitting;
@@ -157,7 +165,7 @@ char mask[MW * MH / 8];
 
 #define BW 5                    /* Brick: 40 x 96 */
 #define BH 96
-char under[BW * BH];
+char under[(BW + 1) * BH];
 int ux, uy;                     /* saved-under rectangle */
 
 char lbuf[FB_PITCH];
@@ -206,43 +214,68 @@ char *buf, *name;
 
 #ifdef HOST
 char fbmem[FB_PITCH * FB_H];
+
+char *fbrow(y)
+int y;
+{
+	return fbmem + y * FB_PITCH;
+}
 #else
 #define FB_BASE 0x3E0000L
 int memfd = -1;
+int fbdirect;                   /* 1: the bitmap is mapped in place */
+
+/* the mapped bitmap's row y (segments 0x3A and 0x3B) */
+char *fbrow(y)
+int y;
+{
+	if (y < 512)
+		return (char *)(0x3A000000L + ((long)y << 7));
+	return (char *)(0x3B000000L + ((long)(y - 512) << 7));
+}
 #endif
 
 void fbput(y, xb, buf, n)
 int y, xb, n;
 char *buf;
 {
-#ifdef HOST
-	int i;
+	register char *d;
 
 	if (y < 0 || y >= FB_H)
 		return;
-	for (i = 0; i < n; i++)
-		fbmem[y * FB_PITCH + xb + i] = buf[i];
-#else
-	if (y < 0 || y >= FB_H)
+#ifndef HOST
+	if (!fbdirect) {
+		lseek(memfd, FB_BASE + (long)y * FB_PITCH + xb, 0);
+		write(memfd, buf, n);
 		return;
-	lseek(memfd, FB_BASE + (long)y * FB_PITCH + xb, 0);
-	write(memfd, buf, n);
+	}
 #endif
+	d = fbrow(y) + xb;
+	while (n-- > 0)
+		*d++ = *buf++;
 }
 
 void fbget(y, xb, buf, n)
 int y, xb, n;
 char *buf;
 {
-#ifdef HOST
-	int i;
+	register char *d;
 
-	for (i = 0; i < n; i++)
-		buf[i] = fbmem[y * FB_PITCH + xb + i];
-#else
-	lseek(memfd, FB_BASE + (long)y * FB_PITCH + xb, 0);
-	read(memfd, buf, n);
+	if (y < 0 || y >= FB_H) {
+		while (n-- > 0)
+			*buf++ = 0;
+		return;
+	}
+#ifndef HOST
+	if (!fbdirect) {
+		lseek(memfd, FB_BASE + (long)y * FB_PITCH + xb, 0);
+		read(memfd, buf, n);
+		return;
+	}
 #endif
+	d = fbrow(y) + xb;
+	while (n-- > 0)
+		*buf++ = *d++;
 }
 
 void fill_rect(xb, y, nb, h, v)
@@ -569,12 +602,30 @@ void status()
 /* ------------------------------------------------------------------ */
 /* sprites                                                             */
 
-/* sprite: w (bytes), h, then h*w image, h*w mask */
-void spr_draw(n, xb, y)
-int n, xb, y;
+/* bits of a byte in reverse order, for mirrored sprites */
+char brev[256];
+
+void brev_init()
 {
-	char *p;
-	int w, h, r, i, k;
+	int i, k, v;
+
+	for (i = 0; i < 256; i++) {
+		v = 0;
+		for (k = 0; k < 8; k++)
+			if (i & (1 << k))
+				v |= 0x80 >> k;
+		brev[i] = v;
+	}
+}
+
+/* sprite: w (bytes), h, then h*w image, h*w mask.  Drawn with its left
+   edge at pixel px (any bit position), mirrored if flip */
+void spr_blit(n, px, y, flip)
+int n, px, y, flip;
+{
+	char *p, *im, *mk;
+	int w, h, r, i, sh, xb, nb, k, v;
+	unsigned a, m;
 	char row[16];
 
 	if (n < 0 || n >= nspr)
@@ -583,29 +634,64 @@ int n, xb, y;
 	w = p[0] & 0xFF;
 	h = p[1] & 0xFF;
 	p += 2;
+	xb = px >> 3;
+	sh = px & 7;
+	nb = sh ? w + 1 : w;
+	if (xb + nb > FB_PITCH)
+		nb = FB_PITCH - xb;
 	for (r = 0; r < h; r++) {
 		if (y + r < SCENE_Y || y + r >= SCENE_Y + SCENE_H)
 			continue;
-		fbget(y + r, xb, row, w);
-		for (i = 0; i < w; i++) {
-			k = p[h * w + r * w + i] & 0xFF;
-			row[i] = (row[i] & ~k) | (p[r * w + i] & k);
+		im = p + r * w;
+		mk = p + h * w + r * w;
+		fbget(y + r, xb, row, nb);
+		a = 0;
+		m = 0;
+		for (i = 0; i <= w; i++) {
+			if (i < w) {
+				k = flip ? w - 1 - i : i;
+				v = im[k] & 0xFF;
+				k = mk[k] & 0xFF;
+				if (flip) {
+					v = brev[v] & 0xFF;
+					k = brev[k] & 0xFF;
+				}
+			} else
+				v = k = 0;
+			/* 16-bit windows: the previous byte and this one; byte i
+			   of the shifted row is bits sh..sh+7 of the window */
+			a = ((a << 8) | v) & 0xFFFF;
+			m = ((m << 8) | k) & 0xFFFF;
+			if (i < nb) {
+				v = (a >> sh) & 0xFF;
+				k = (m >> sh) & 0xFF;
+				row[i] = (row[i] & ~k) | (v & k);
+			}
 		}
-		fbput(y + r, xb, row, w);
+		fbput(y + r, xb, row, nb);
 	}
 }
 
-/* Brick's frame: 0..1 down, 2..3 up, 4..5 left, 6..7 right */
+void spr_draw(n, xb, y)
+int n, xb, y;
+{
+	spr_blit(n, xb << 3, y, 0);
+}
+
+/* Brick's frame, mirrored for left */
 void brick_draw()
 {
-	int r, top;
+	int r, top, px;
 
-	top = by - BH + 1;
-	ux = bx;
+	top = by + bdy - BH + 1;
+	px = (bx << 3) + bsub;
+	ux = px >> 3;
+	if (ux > FB_PITCH - BW - 1)
+		ux = FB_PITCH - BW - 1;
 	uy = top;
 	for (r = 0; r < BH; r++)
-		fbget(top + r, bx, under + r * BW, BW);
-	spr_draw(bdir * 2 + bframe, bx, top);
+		fbget(top + r, ux, under + r * (BW + 1), BW + 1);
+	spr_blit(bfirst[bdir] + bframe, px, top, bdir == 2);
 	brick_shown = 1;
 }
 
@@ -616,7 +702,8 @@ void brick_erase()
 	if (!brick_shown)
 		return;
 	for (r = 0; r < BH; r++)
-		fbput(uy + r, ux, under + r * BW, BW);
+		if (uy + r >= SCENE_Y && uy + r < SCENE_Y + SCENE_H)
+			fbput(uy + r, ux, under + r * (BW + 1), BW + 1);
 	brick_shown = 0;
 }
 
@@ -893,11 +980,58 @@ void settle()
 /* ------------------------------------------------------------------ */
 /* walking                                                             */
 
-/* one step in direction d; returns 0 if blocked */
+/* ------------------------------------------------------------------ */
+/* pacing: a busy-wait tuned once a second towards 'want' frames a
+   second (Coherent's time() is the only clock a program has) */
+
+long pace_spin;
+long pace_sec;
+long pace_dly;
+int pace_frm;
+
+void pace(want)
+int want;
+{
+#ifndef HOST
+	long t, i;
+
+	for (i = 0; i < pace_dly; i++)
+		pace_spin++;
+	pace_frm++;
+	t = time((long *)0);
+	if (t == pace_sec)
+		return;
+	if (pace_sec != 0) {
+		if (pace_frm > want)
+			pace_dly += pace_dly / 8 + 40L * (pace_frm - want);
+		else if (pace_frm < want && pace_dly > 0) {
+			pace_dly -= pace_dly / 4 + 40L * (want - pace_frm);
+			if (pace_dly < 0)
+				pace_dly = 0;
+		}
+	}
+	pace_sec = t;
+	pace_frm = 0;
+#endif
+}
+
+#define WALK_FPS 40
+
+/* the next frame of the walk cycle */
+void next_frame()
+{
+	bframe++;
+	if (bframe >= bcount[bdir])
+		bframe = 1;
+}
+
+/* one step in direction d; returns 0 if blocked.  A step left or
+   right is one byte (8 pixels), drawn as four 2-pixel moves; a step
+   up or down is 6 rows, drawn as three 2-row moves */
 int step(d)
 int d;
 {
-	int nx, ny, ev;
+	int nx, ny, ev, k;
 
 	nx = bx;
 	ny = by;
@@ -930,12 +1064,32 @@ int d;
 		brick_draw();
 		return 0;
 	}
+	if (bdir != d) {
+		bdir = d;
+		bframe = 0;
+	}
+	for (k = 1; k < (d >= 2 ? 4 : 3); k++) {
+		brick_erase();
+		if (d == 2)
+			bsub = -2 * k;
+		else if (d == 3)
+			bsub = 2 * k;
+		else if (d == 0)
+			bdy = 2 * k;
+		else
+			bdy = -2 * k;
+		next_frame();
+		brick_draw();
+		pace(WALK_FPS);
+	}
 	brick_erase();
 	bx = nx;
 	by = ny;
-	bdir = d;
-	bframe ^= 1;
+	bsub = 0;
+	bdy = 0;
+	next_frame();
 	brick_draw();
+	pace(WALK_FPS);
 	return 1;
 }
 
@@ -1440,6 +1594,11 @@ int builtin()
 			for (i = 0; i < (d >= 2 ? 16 : 10); i++)
 				if (!step(d) || need_redraw || dead || won)
 					break;
+			if (!need_redraw && !dead && !won && bframe) {
+				brick_erase();
+				bframe = 0;
+				brick_draw();
+			}
 		}
 		return 1;
 	}
@@ -1565,7 +1724,10 @@ char *argv[];
 		printf("brick: cannot open /dev/mem (run as root)\n");
 		exit(1);
 	}
+	/* the mapped bitmap needs segmented (32-bit) pointers */
+	fbdirect = sizeof(char *) == 4;
 #endif
+	brev_init();
 	tty_raw();
 	play();
 	fill_rect(0, 0, FB_PITCH, FB_H, 0);
