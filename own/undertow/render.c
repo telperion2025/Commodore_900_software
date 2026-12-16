@@ -288,7 +288,7 @@ fillall1()
 	unsigned char *e, *sp, *c;
 
 	for (b = 0; b < VWB; b++) {
-		p = &fb[0][SCR_X + b];
+		p = &fb[0][FBX + b];
 		e = rend[b];
 		sp = rsh[b];
 		for (r = 0; r < VH; e++, sp++) {
@@ -310,7 +310,7 @@ int b;
 	unsigned char *a, *c;
 	unsigned char c0, c1, c2, c3;
 
-	p = &fb[0][SCR_X + b];
+	p = &fb[0][FBX + b];
 	r = 0;
 	le = rend[2 * b];
 	ls = rsh[2 * b];
@@ -463,7 +463,7 @@ drawsprites()
 				ra = rows[v];
 				rb = rows[v + 1];
 				pt = (c & 1) ? patr[s] : patl[s];
-				p = &fb[ra][SCR_X + (c >> 1)];
+				p = &fb[ra][FBX + (c >> 1)];
 				for (t = ra; t < rb; t++) {
 					*p = (*p & nm) | pt[t & 3];
 					p += FBP;

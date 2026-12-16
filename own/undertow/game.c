@@ -347,6 +347,53 @@ char **t;
 }
 
 #ifndef BOOT
+#ifndef UHD
+/*
+ * The 384x240 view (built by mkhd, installed as undertowhd) costs about four times
+ * the 192x120 one, so it is only worth it on a machine with turbo on
+ * (c900p --turbo N): N times the instructions per clock tick.  Count
+ * how often a fixed loop of about 6000 instructions runs in 250 ms of
+ * the machine's own time (the emulator runs 1.5M instructions a
+ * second at turbo 1, so about 60; the clock call is noise next to the
+ * loop).  150 or more means turbo 4 or faster.
+ */
+#define HDLOOPS	150
+static int fastcpu()
+{
+	long t0, n;
+	register int i;
+
+	t0 = nowms();
+	while (nowms() == t0)
+		;
+	t0 = nowms();
+	n = 0;
+	while (nowms() - t0 < 250) {
+		for (i = 0; i < 2000; i++)
+			;
+		n++;
+	}
+	return n >= HDLOOPS;
+}
+
+/* exec the hd build: next to this one, else in /bin or /usr/games */
+static tryhd(argv)
+char *argv[];
+{
+	static char p[80];
+	int n;
+
+	for (n = 0; argv[0][n] && n < 70; n++)
+		p[n] = argv[0][n];
+	p[n++] = 'h';
+	p[n++] = 'd';
+	p[n] = 0;
+	execv(p, argv);
+	execv("/bin/undertowhd", argv);
+	execv("/usr/games/undertowhd", argv);
+}
+#endif
+
 /* the benchmark and the renderer dump use the first level */
 static bench(argc, argv)
 int argc;
@@ -390,6 +437,11 @@ char *argv[];
 		printf("ray: cannot open /dev/mem\n");
 		exit(1);
 	}
+#ifndef UHD
+	/* on a turbo machine, hand over to the 384x240 build */
+	if ((argc < 2 && fastcpu()) || (argc == 2 && argv[1][0] == 'h'))
+		tryhd(argv);
+#endif
 	if (argv[1] && argv[1][0] && argv[1][1] == 'l')
 		setdetail(1);		/* bl, dl: low detail */
 	if (argc >= 3 && argv[1][0] == 'b') {

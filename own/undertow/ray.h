@@ -40,9 +40,14 @@
 #define MAXRUN	20
 #define MAXSPR	32
 
-/* the frame: full 128-byte screen rows so one write() sends it all;
-   the view occupies bytes SCR_X .. SCR_X+VWB-1 of rows 0 .. VH-1 */
+/* the frame: FBP bytes a row, the view at bytes FBX .. FBX+VWB-1 of
+   rows 0 .. VH-1.  Small views keep whole 128-byte screen rows (story
+   cards run wider than the view); a view of 48x200 or more holds the
+   cards itself, so fb is the view alone and the data segment keeps
+   room to spare (art/setview.py) */
+#define SCRP	128		/* screen bytes a row */
 #define FBP	128
+#define FBX	SCR_X
 extern unsigned char fb[CARDH > VH ? CARDH : VH][FBP];
 extern unsigned char map[MAPH * MAPW];
 #define MAP(x, y)	map[((y) << 5) + (x)]
