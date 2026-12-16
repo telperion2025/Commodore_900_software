@@ -1,6 +1,6 @@
 # moria900: Umoria 5.6 on the Commodore 900, with a tile view
 
-This is Umoria 5.6, the C roguelike under GPL-3.0-or-later, built by Coherent 0.7.3's own `cc` on the C900. It runs on the 1024x800 monochrome hi-res screen. The map is a top-down view of 16x16 tiles drawn at double size, in the style of the late-80s tile RPGs. The tile art is original to this port. The text uses GNU Unifont (GPL-2.0-or-later).
+This is Umoria 5.6, the C roguelike under GPL-3.0-or-later, built by Coherent 0.7.3's own `cc` on the C900. It runs on the 1024x800 monochrome hi-res screen. The map is a top-down view of 32x32 tiles, in the style of the late-80s tile RPGs. The tile art is original to this port. The text uses GNU Unifont (GPL-2.0-or-later).
 
 ```
 +-------------------------------------+---------------+
@@ -56,7 +56,7 @@ The loader's handling of relocations was checked offline against the output of C
 * `src/io900.c` replaces Umoria's curses `io.c` with the tile front end. It keeps the game's 80x24 screen in memory and paints it with c9gfx. The tile for each map cell is chosen from the dungeon itself: walls by mineral type, items by class, monsters by symbol, and lit or remembered floor.
 * `src/c900.c` replaces `unix.c` and adds the BSD calls that Coherent lacks.
 * `gfx/c9gfx.[ch]` is the hi-res renderer, which writes the screen through `/dev/mem` in 4 KB bands.
-* `tiles/` holds the tile art as text, plus `mktiles.py`, which writes `tiles.bin`, `tiles.h` and `font.bin`, and with `--preview` a tile sheet and a mock-up.
+* `tiles/` holds the tile art as text, plus `mktiles.py`, which writes `tiles.bin`, `tiles.h` and `font.bin`, and with `--preview` a tile sheet and a mock-up. The tiles are 32x32, shown as drawn: the walls, floors and the player are drawn at that size in `art32.py`, and the rest are drawn 16x16 in `art/*.txt` and doubled by `up2.py` (Scale2x, keeping fine dithering fine).
 * `libc.syms` lists the global symbols in Coherent's `/lib/libc.a`.
 
 ## Building
