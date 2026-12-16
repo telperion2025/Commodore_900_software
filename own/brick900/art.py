@@ -1021,8 +1021,11 @@ def sprites():
     names = {}
     # Brick: down frames, up frames, then the right-facing side frames
     # (the engine mirrors those for left)
-    for view, n in (('down', DOWN_FRAMES), ('up', UP_FRAMES), ('side', SIDE_FRAMES)):
-        for ph in range(n):
+    # the back view's two walking frames lift one foot, then the other
+    phases = {'down': range(DOWN_FRAMES), 'up': (0, 1, 3),
+              'side': range(SIDE_FRAMES)}
+    for view in ('down', 'up', 'side'):
+        for ph in phases[view]:
             blobs.append(pack_sprite(*brick_frame(view, ph)))
     for kind in ('spray', 'medals', 'form', 'coffee'):
         names[kind] = len(blobs)

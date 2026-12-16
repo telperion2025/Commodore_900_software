@@ -689,6 +689,8 @@ void brick_draw()
 	if (ux > FB_PITCH - BW - 1)
 		ux = FB_PITCH - BW - 1;
 	uy = top;
+	if (bframe < 0 || bframe >= bcount[bdir])
+		bframe = 0;		/* e.g. a restored game turned Brick round */
 	for (r = 0; r < BH; r++)
 		fbget(top + r, ux, under + r * (BW + 1), BW + 1);
 	spr_blit(bfirst[bdir] + bframe, px, top, bdir == 2);
@@ -1001,7 +1003,8 @@ int want;
 	t = time((long *)0);
 	if (t == pace_sec)
 		return;
-	if (pace_sec != 0) {
+	/* a gap (Brick stood still) says nothing about the speed */
+	if (pace_sec != 0 && t == pace_sec + 1) {
 		if (pace_frm > want)
 			pace_dly += pace_dly / 8 + 40L * (pace_frm - want);
 		else if (pace_frm < want && pace_dly > 0) {
@@ -1316,6 +1319,12 @@ void read_line()
 			if (c == '2') d = 0;
 			if (c == '4') d = 2;
 			if (c == '6') d = 3;
+		}
+		if (d < 0 && bframe && !need_redraw) {
+			/* the walk keys stopped: stand Brick up */
+			brick_erase();
+			bframe = 0;
+			brick_draw();
 		}
 		if (d >= 0) {
 			step(d);
