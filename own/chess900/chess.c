@@ -2076,8 +2076,8 @@ int dr;
 				bg = 0x00;
 			else if (light)
 				bg = 0xFF;
-			else	/* dark squares: a 25% diagonal hatch */
-				bg = 0x88 >> (yy & 3) | 0x88 << (4 - (yy & 3)) & 0xFF;
+			else
+				bg = (yy & 1) ? 0xAA : 0x55;
 			for (k = 0; k < SQB; k++)
 				b[k] = bg;
 			if (p && yy >= 8 && yy < 8 + PCW) {
