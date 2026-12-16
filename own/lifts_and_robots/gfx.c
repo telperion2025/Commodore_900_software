@@ -138,9 +138,10 @@ int img;
 static void
 sp_init()
 {
-	int img, h, r, j, o, b[4], m[4];
+	int img, h, r, j, o, b[4], m[4], ch;
 	unsigned *src;
-	long v, hv;
+	long v, hv, n;
+	static long lit[48], out[48];
 
 	for (j = 0; j < 8; j++)
 		for (r = 0; r < 256; r++) {
@@ -151,6 +152,32 @@ sp_init()
 		h = img < 8 ? 48 : 32;
 		src = img < 8 ? plspr + img * 96 : rbspr + (img - 8) * 64;
 		o = spoff(img);
+		/* the outside of the sprite: dark pixels reached from the
+		   frame's edge. Dark areas the sprite encloses (a visor, a
+		   belt, a lens) are masked too, so they stay dark over the
+		   background instead of letting it show through. */
+		for (r = 0; r < h; r++) {
+			lit[r] = ((long)src[r * 2] << 16) |
+			    ((long)src[r * 2 + 1] & 0xFFFFL);
+			out[r] = (r == 0 || r == h - 1) ? ~lit[r] :
+			    ~lit[r] & 0x80000001L;
+		}
+		do {
+			ch = 0;
+			for (r = 0; r < h; r++) {
+				n = out[r] | (out[r] << 1) |
+				    ((out[r] >> 1) & 0x7FFFFFFFL);
+				if (r > 0)
+					n |= out[r - 1];
+				if (r < h - 1)
+					n |= out[r + 1];
+				n &= ~lit[r];
+				if (n != out[r]) {
+					out[r] = n;
+					ch = 1;
+				}
+			}
+		} while (ch);
 		for (r = 0; r < h; r++, o += SPRW) {
 			b[0] = (src[r * 2] >> 8) & 0xFF;
 			b[1] = src[r * 2] & 0xFF;
@@ -158,7 +185,7 @@ sp_init()
 			b[3] = src[r * 2 + 1] & 0xFF;
 			v = ((long)b[0] << 24) | ((long)b[1] << 16) |
 			    ((long)b[2] << 8) | (long)b[3];
-			hv = v | (v << 1) | ((v >> 1) & 0x7FFFFFFFL);
+			hv = v | (v << 1) | ((v >> 1) & 0x7FFFFFFFL) | ~out[r];
 			for (j = 0; j < 4; j++)
 				m[j] = (int)(hv >> (24 - 8 * j)) & 0xFF;
 			for (j = 0; j < SPRW; j++) {
