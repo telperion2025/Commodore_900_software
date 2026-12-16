@@ -1054,7 +1054,7 @@ int tables()
 	tmap[T_WATER2] = i ? T_WATER1 : T_WATER2;
 	for (ln = 0; ln < 8; ln++)
 		for (i = 0; i < NTILE; i++)
-			tlut[ln * 32 + i] = tilegfx[tmap[i] * 8 + ln];
+			tlut[ln * 32 + i] = (fine ? tilegfx : tilegfx8)[tmap[i] * 8 + ln];
 	for (ln = 0; ln < 16; ln++)
 		for (i = 0; i < NTILE; i++) {
 			if (!fine) {
@@ -2242,7 +2242,7 @@ int title()
 	for (i = 0; i < 64; i++) {
 		pf[(LH - 8) * LW + i] = 0;
 		for (k = 0; k < 8; k++)
-			pf[(LH - 24 + k) * LW + i] = tilegfx[(i & 3 ? T_FIRE1 : T_BRUSH) * 8 + k];
+			pf[(LH - 24 + k) * LW + i] = (fine ? tilegfx : tilegfx8)[(i & 3 ? T_FIRE1 : T_BRUSH) * 8 + k];
 	}
 	pfmsg(340, "PRESS SPACE TO START", 2);
 	blitall();
