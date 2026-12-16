@@ -12,6 +12,13 @@ clockwork keepers to ring the bell that calls the boats in.
 
 or just `sh mk`.
 
+`sh mkhd` builds `undertowhd`, the same game with the 384x240 view (the
+four files in `hd/` are `art/setview.py 48 240` output). Install it next
+to `undertow` (or in /bin or /usr/games). Started with no arguments,
+`undertow` times a fixed loop against the clock and, on a turbo machine
+(`c900p --turbo 4` or more), hands over to `undertowhd`; `undertow h`
+asks for it outright.
+
 `-i` (separate code and data) is required: the frame buffer alone is
 30 KB, and the small model puts code, data and stack in one 64 KB
 segment. Run as root (it writes the screen through `/dev/mem`).
