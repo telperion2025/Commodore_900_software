@@ -5,7 +5,13 @@ Sprites are 1bpp, MSB = leftmost pixel, widths a multiple of 16.  Each
 sprite row is stored as (mask word, gfx word) pairs per 16-pixel column;
 the mask is the sprite dilated by one pixel, so every sprite gets a thin
 black outline that keeps it readable over textured ground.
-Tiles are 8x8, one byte per row.  The font is 8x8, one byte per row.
+Tiles are drawn on screen at 16x16 (tilegfx16: two bytes a row), from
+art16.py or doubled from the 8x8 art below by up2.py. Their 8x8 version
+(tilegfx: one byte a row, for the playfield) is, for a tile with new
+16x16 art, that art with each 2x2 block OR-ed together, and for the
+rest their own 8x8 art (the OR of a doubled fine checkerboard would be
+solid, and show as a solid box around sprites). tilegfx8 is the 8x8 art as drawn below: the
+terrain on a machine without turbo, doubled as before.  The font is 8x8, one byte per row.
 
 usage: mkart.py > art.h
 """
@@ -481,6 +487,24 @@ tile('tower',  ['########', '#..#..#.', '#..#..#.', '########',
 tile('pad',    ['#.#.#.#.', '........', '#......#', '........',
                 '#......#', '........', '#......#', '.#.#.#.#'])
 
+# the screen-resolution tiles, and the playfield's 8x8 versions of them
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import art16, up2
+TILES16 = {}
+TILES8 = dict(TILES)    # the 8x8 art as drawn, for machines without turbo
+for _n, _t in TILES.items():
+    if _n in art16.TILES16:
+        _g = art16.TILES16[_n]
+    else:
+        _g = up2.up2([format(v, '08b').replace('0', '.').replace('1', '#') for v in _t])
+    TILES16[_n] = _g
+    if _n not in art16.TILES16:
+        continue        # doubled from its 8x8 art: that art is its 8x8 version
+    TILES[_n] = [sum(0x80 >> x for x in range(8)
+                     if '#' in (_g[2 * y][2 * x:2 * x + 2] + _g[2 * y + 1][2 * x:2 * x + 2]))
+                 for y in range(8)]
+
 # --------------------------------------------------------------- font
 FONT = {
  ' ': ['.....', '.....', '.....', '.....', '.....', '.....', '.....'],
@@ -608,6 +632,18 @@ def main():
     for n in tnames:
         out.write(','.join('%d' % (v if v < 128 else v - 256)
                            for v in TILES[n]) + ',\n')
+    out.write('};\n')
+
+    out.write('static char tilegfx8[NTILE*8] = {\n')
+    for n in tnames:
+        out.write(','.join('%d' % (v if v < 128 else v - 256)
+                           for v in TILES8[n]) + ',\n')
+    out.write('};\n')
+
+    out.write('static UW tilegfx16[NTILE*16] = {\n')
+    for n in tnames:
+        out.write(','.join('0x%04x' % int(rw.replace('.', '0').replace('#', '1'), 2)
+                           for rw in TILES16[n]) + ',\n')
     out.write('};\n')
 
     out.write('static char fontgfx[96*8] = {\n')

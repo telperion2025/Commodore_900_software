@@ -125,6 +125,8 @@ char rlo[LH], rhi[LH];          /* dirty 4-byte column groups (0-15) */
 int rdmin = 0, rdmax = LH - 1;  /* bounds of the dirty rows */
 int fusing;                     /* blit clean tile rows straight from the map */
 int nofuse;                     /* host check: render through pf only */
+int fine = 1;                   /* terrain at full resolution (fastcpu) */
+int rforce = -1;                /* -r: fine forced on (1) or off (0) */
 int alwaysfull;                 /* host check: redraw every row */
 int nfull, npart;               /* frame statistics for the demo report */
 long nrowd, ngrp;
@@ -471,12 +473,14 @@ int mktabs()
 
 /* parameters of the assembly inner loops (fbasm.s) */
 char *dbsrc, *trsrc, *trdst, *trlut, *frsrc;
-UW *dbdst, *frdst, *frlut;
+UW *dbdst, *frdst, *frlut, *frlut2;
 char tlut[8 * 32];              /* tile id -> pixels, per tile line */
-UW fwl[8 * 32];                 /* tile id -> doubled pixels, per line */
+int trlin;                      /* ntrow: this line's offset in tlut */
+UW fwn[16 * 32];                /* tile id -> 16 screen pixels, per screen line */
+int ntile;                      /* pf holds the tile map (not a text page) */
 int tphase = -1;
 int ncnt;                       /* 4-byte groups per asm call */
-int dblit(), trow(), frow(), sprows();  /* fbasm.s (C for HOST) */
+int dblit(), trow(), frow(), frow1(), sprows(), ntrow();  /* fbasm.s (C for HOST) */
 UW *spsrc;                      /* sprows: sprite words (mask, gfx) */
 char *spdst, *spshr, *spshl;    /* first playfield byte, shift tables */
 int spnw, spskip, spend;        /* words a row, row skip, end offset */
@@ -501,6 +505,23 @@ int frow()
 {
 	register char *s;
 	register UW *o1, *o2;
+	int j, t;
+
+	s = frsrc;
+	o1 = frdst;
+	o2 = o1 + 64;
+	for (j = 0; j < ncnt * 4; j++) {
+		t = *s++ & 0xFF;
+		*o1++ = frlut[t];
+		*o2++ = frlut2[t];
+	}
+	return 0;
+}
+
+int frow1()
+{
+	register char *s;
+	register UW *o1, *o2;
 	int j;
 
 	s = frsrc;
@@ -508,6 +529,26 @@ int frow()
 	o2 = o1 + 64;
 	for (j = 0; j < ncnt * 4; j++)
 		*o1++ = *o2++ = frlut[*s++ & 0xFF];
+	return 0;
+}
+
+int ntrow()
+{
+	register char *s, *p;
+	register UW *o;
+	int j, t;
+
+	s = frsrc;
+	p = dbsrc;
+	o = frdst;
+	for (j = 0; j < ncnt * 4; j++, p++, o++) {
+		t = *s++ & 0xFF;
+		if (*p == trlut[t]) {
+			o[0] = frlut[t];
+			o[64] = frlut2[t];
+		} else
+			o[0] = o[64] = dblt[*p & 0xFF];
+	}
 	return 0;
 }
 
@@ -549,6 +590,52 @@ int trow()
 	for (c = 0; c < ncnt * 4; c++)
 		trdst[c] = trlut[trsrc[c] & 0xFF];
 	return 0;
+}
+#endif
+
+#ifndef HOST
+/*
+ * Full-resolution terrain draws rows with sprites on them in one pass
+ * that costs about twice the doubled one (ntrow), about 13% of a 6 MHz
+ * frame, so by default it is on only with turbo (c900p --turbo N: N
+ * times the instructions per clock tick). Count how often a loop of
+ * about 6000 instructions runs in 250 ms of the machine's own time:
+ * about 60 at turbo 1, 120 or more at turbo 2 or faster.
+ */
+struct tb {
+	long time;
+	unsigned short millitm;
+	short tz;
+	short dst;
+};
+int ftime();
+
+long nowms()
+{
+	struct tb t;
+
+	ftime(&t);
+	return t.time * 1000L + t.millitm;
+}
+
+int fastcpu()
+{
+	long t0, n, t;
+	register int i;
+
+	t0 = nowms();
+	while (nowms() == t0)
+		;
+	t0 = nowms();
+	n = 0;
+	while ((t = nowms() - t0) < 250) {
+		for (i = 0; i < 2000; i++)
+			;
+		n++;
+	}
+	/* loops a 250 ms, scaled by the time that really passed: a clock
+	   that steps coarser than 250 ms cannot make 6 MHz look fast */
+	return n * 250 >= 100L * t;
 }
 #endif
 
@@ -654,9 +741,26 @@ int blitpf()
 		if (fusing && !rover[r]) {
 			wy = camy + r;
 			frsrc = &ring[((wy >> 3) & 63) * 64 + c];
-			frlut = &fwl[(wy & 7) * 32];
+			frlut = &fwn[(wy & 7) * 64];
+			frlut2 = frlut + 32;
 			frdst = FBROW(PFTOP + r * 2) + c;
-			frow();
+			if (fine)
+				frow();
+			else
+				frow1();
+		} else if (ntile && fine) {
+			/* the tiles at full resolution, except in the bytes
+			   where a sprite or text changed the playfield: those
+			   get the playfield's own pixels, doubled */
+			wy = camy + r;
+			frsrc = &ring[((wy >> 3) & 63) * 64 + c];
+			frlut = &fwn[(wy & 7) * 64];
+			frlut2 = frlut + 32;
+			trlin = (wy & 7) * 32;
+			trlut = &tlut[trlin];
+			dbsrc = &pf[r * LW + c];
+			frdst = FBROW(PFTOP + r * 2) + c;
+			ntrow();
 		} else {
 			dbsrc = &pf[r * LW + c];
 			dbdst = FBROW(PFTOP + r * 2) + c;
@@ -764,6 +868,7 @@ int pfclear()
 	p = pf;
 	for (i = 0; i < LW * LH; i++)
 		*p++ = 0;
+	ntile = 0;
 	return 0;
 }
 
@@ -939,6 +1044,7 @@ int drawtiles()
 		tphase = i;
 		tables();
 	}
+	ntile = 1;
 	for (sy = rdmin; sy <= rdmax; sy++) {
 		if (!rdirty[sy] || (fusing && !rover[sy]))
 			continue;
@@ -957,6 +1063,7 @@ int drawtiles()
 int tables()
 {
 	int i, ln;
+	UW w;
 
 	i = (frame >> 3) & 1;
 	tmap[T_FIRE1] = i ? T_FIRE2 : T_FIRE1;
@@ -966,9 +1073,23 @@ int tables()
 	tmap[T_WATER2] = i ? T_WATER1 : T_WATER2;
 	for (ln = 0; ln < 8; ln++)
 		for (i = 0; i < NTILE; i++)
-			tlut[ln * 32 + i] = tilegfx[tmap[i] * 8 + ln];
-	for (i = 0; i < 8 * 32; i++)
-		fwl[i] = dblt[tlut[i] & 0xFF];
+			tlut[ln * 32 + i] = (fine ? tilegfx : tilegfx8)[tmap[i] * 8 + ln];
+	if (!fine) {
+		/* the 8x8 tiles doubled, the top row of each pair only
+		   (frow1 reads no other) */
+		for (ln = 0; ln < 8; ln++)
+			for (i = 0; i < NTILE; i++)
+				fwn[ln * 64 + i] = dblt[tlut[ln * 32 + i] & 0xFF];
+		return 0;
+	}
+	for (ln = 0; ln < 16; ln++)
+		for (i = 0; i < NTILE; i++) {
+			w = tilegfx16[tmap[i] * 16 + ln];
+#ifdef HOST
+			w = ((w >> 8) | (w << 8)) & 0xFFFF;     /* big-endian */
+#endif
+			fwn[ln * 32 + i] = w;
+		}
 	return 0;
 }
 
@@ -2142,7 +2263,7 @@ int title()
 	for (i = 0; i < 64; i++) {
 		pf[(LH - 8) * LW + i] = 0;
 		for (k = 0; k < 8; k++)
-			pf[(LH - 24 + k) * LW + i] = tilegfx[(i & 3 ? T_FIRE1 : T_BRUSH) * 8 + k];
+			pf[(LH - 24 + k) * LW + i] = (fine ? tilegfx : tilegfx8)[(i & 3 ? T_FIRE1 : T_BRUSH) * 8 + k];
 	}
 	pfmsg(340, "PRESS SPACE TO START", 2);
 	blitall();
@@ -2493,7 +2614,7 @@ int (*fntab[])() = {
 	upents, upspawn, upfire, upbul, shoot, lob, upplayer, scroll, trickle,
 	drawall, upexp, hiload, hisave, waitkey, nament, title, clrstage,
 	stagein, dokey, autop, play, banners, pfsync, render, game, dblit,
-	trow, frow, sprows
+	trow, frow, sprows, ntrow, frow1
 };
 char *fnname[] = {
 	"rnd", "rn", "iabs", "fbwrite", "fbclear", "pinit", "pdone", "getkey",
@@ -2506,7 +2627,7 @@ char *fnname[] = {
 	"upfire", "upbul", "shoot", "lob", "upplayer", "scroll", "trickle",
 	"drawall", "upexp", "hiload", "hisave", "waitkey", "nament", "title",
 	"clrstage", "stagein", "dokey", "autop", "play", "banners", "pfsync",
-	"render", "game", "dblit", "trow", "frow", "sprows"
+	"render", "game", "dblit", "trow", "frow", "sprows", "ntrow", "frow1"
 };
 
 int addrs(pg)
@@ -2558,6 +2679,7 @@ char *argv[];
 			stage0 = atoi(argv[++i]);
 	}
 	nofuse = getenv("FBNOFUSE") != 0;
+	fine = getenv("FBCOARSE") == 0;
 	alwaysfull = getenv("FBFULL") != 0;
 	hifile = "firebreak.hi";
 #else
@@ -2577,8 +2699,13 @@ char *argv[];
 				nowrite = 1;
 			} else if (argv[i][1] == 'w')
 				benchw = atoi(argv[i + 1]);
+			else if (argv[i][1] == 'r')
+				rforce = atoi(argv[i + 1]);
 			i++;
 		}
+	/* -r 0: the terrain doubled from 8x8, -r 1: at full resolution;
+	   by default full resolution only on a turbo machine */
+	fine = rforce < 0 ? fastcpu() : rforce != 0;
 #endif
 	t = time((long *)0);
 	rs = (UW)(t ^ (t >> 16)) & 0xFFFF;

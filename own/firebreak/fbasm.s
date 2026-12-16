@@ -77,11 +77,11 @@ L201:
 	add	r15, $16
 	ret	un
 
-/ frow: part of a tile row with no sprites on it, straight from the
-/ tile ids at frsrc_ to two doubled screen rows at frdst_, through the
-/ 32-entry word table for this tile line at frlut_ (index = 2 * id).
-	.globl	frow_
-frow_:
+/ frow1: frow for the doubled 8x8 terrain (no turbo): both screen
+/ rows are the same, so one table, frlut_ (index = 2 * id), and long
+/ stores of two words.
+	.globl	frow1_
+frow1_:
 	sub	r15, $16
 	ldm	(rr14), r6, $8
 	ldl	rr10, frsrc_
@@ -89,7 +89,7 @@ frow_:
 	ldl	rr6, frlut_
 	clr	r1
 	ld	r0, ncnt_
-L301:
+L311:
 	ldl	rr2, (rr10)
 	inc	r11, $4
 	ldb	rl1, rh2
@@ -109,10 +109,126 @@ L301:
 	ldl	rr8(4), rr4
 	ldl	rr8(132), rr4
 	inc	r9, $8
+	djnz	r0, L311
+	ldm	r6, (rr14), $8
+	add	r15, $16
+	ret	un
+
+/ frow: part of a tile row straight from the tile ids at frsrc_ to two
+/ screen rows at frdst_, at full resolution: each id indexes the word
+/ tables of the two screen lines, frlut_ and frlut2_ (index = 2 * id;
+/ ids are under 32, so rh1 stays 0).
+	.globl	frow_
+frow_:
+	sub	r15, $16
+	ldm	(rr14), r6, $8
+	ldl	rr10, frsrc_
+	ldl	rr8, frdst_
+	ldl	rr6, frlut_
+	ldl	rr12, frlut2_
+	clr	r1
+	ld	r0, ncnt_
+L301:
+	ldl	rr2, (rr10)
+	inc	r11, $4
+	ldb	rl1, rh2
+	add	r1, r1
+	ld	r4, r1(rr6)
+	ld	r5, r1(rr12)
+	ld	(rr8), r4
+	ld	rr8(128), r5
+	ldb	rl1, rl2
+	add	r1, r1
+	ld	r4, r1(rr6)
+	ld	r5, r1(rr12)
+	ld	rr8(2), r4
+	ld	rr8(130), r5
+	ldb	rl1, rh3
+	add	r1, r1
+	ld	r4, r1(rr6)
+	ld	r5, r1(rr12)
+	ld	rr8(4), r4
+	ld	rr8(132), r5
+	ldb	rl1, rl3
+	add	r1, r1
+	ld	r4, r1(rr6)
+	ld	r5, r1(rr12)
+	ld	rr8(6), r4
+	ld	rr8(134), r5
+	inc	r9, $8
 	djnz	r0, L301
 	ldm	r6, (rr14), $8
 	add	r15, $16
 	ret	un
+
+/ ntrow: a tile row at full resolution with the sprites and text on
+/ it, in one pass, two bytes a loop. For each of ncnt_*4 tile ids at
+/ frsrc_ and playfield bytes at dbsrc_: if the byte is the bare tile's
+/ (tlut_[trlin_ + id]), the two screen words come from frlut_ and
+/ frlut_+64 bytes (index = 2 * id); otherwise a sprite or text is there
+/ and the byte is drawn doubled through dblt_. r4 holds trlin_ (under
+/ 256, so rh1 stays 0 after ld r1, r4).
+	.globl	ntrow_
+ntrow_:
+	sub	r15, $16
+	ldm	(rr14), r6, $8
+	ldl	rr10, frsrc_
+	ldl	rr12, dbsrc_
+	ldl	rr8, frdst_
+	ldl	rr6, frlut_
+	ld	r4, trlin_
+	ld	r0, ncnt_
+	add	r0, r0
+L501:
+	ld	r2, (rr10)
+	inc	r11, $2
+	ld	r3, (rr12)
+	inc	r13, $2
+	ld	r1, r4
+	addb	rl1, rh2
+	cpb	rh3, tlut_(r1)
+	jr	ne, L511
+	ldb	rl1, rh2
+	add	r1, r1
+	ld	r5, r1(rr6)
+	ld	(rr8), r5
+	add	r1, $64
+	ld	r5, r1(rr6)
+	ld	rr8(128), r5
+L502:
+	ld	r1, r4
+	addb	rl1, rl2
+	cpb	rl3, tlut_(r1)
+	jr	ne, L512
+	ldb	rl1, rl2
+	add	r1, r1
+	ld	r5, r1(rr6)
+	ld	rr8(2), r5
+	add	r1, $64
+	ld	r5, r1(rr6)
+	ld	rr8(130), r5
+L503:
+	inc	r9, $4
+	djnz	r0, L501
+	ldm	r6, (rr14), $8
+	add	r15, $16
+	ret	un
+L511:
+	clr	r1
+	ldb	rl1, rh3
+	add	r1, r1
+	ld	r5, dblt_(r1)
+	ld	(rr8), r5
+	ld	rr8(128), r5
+	jr	un, L502
+L512:
+	clr	r1
+	ldb	rl1, rl3
+	add	r1, r1
+	ld	r5, dblt_(r1)
+	ld	rr8(2), r5
+	ld	rr8(130), r5
+	jr	un, L503
 
 / sprows: masked sprite rows into the playfield. spsrc_ walks the
 / sprite's (mask, gfx) word pairs; each word lands on three playfield
