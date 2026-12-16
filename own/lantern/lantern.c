@@ -1853,8 +1853,11 @@ trackall()
 
 	sy = scry(p_y - 32);
 	TX(p_x - 16, p_x + 24);
+	/* the key changes whenever Wren shows or hides: keyed on p_inv
+	   alone, the frame her grace runs out on a hidden phase looked
+	   unchanged and she stayed undrawn */
 	track(0, sy, sy + 32, (long)p_x * 64 + psprite() +
-	    ((p_inv && (frame & 2)) ? 32L : 0L));
+	    ((p_inv == 0 || (frame & 2)) ? 0L : 32L));
 	TX(p_x - 48, p_x + 56);
 	if (crew_on)
 		track(1, sy - 4, sy + 60, (long)p_x * 64 + p_st * 4 +
