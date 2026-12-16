@@ -31,8 +31,10 @@ map (`maps/m1.txt`), the CI benchmark in `Commodore_900_V3`
 
 ## Build
 
-On the C900: `cc crmain.c crrend.c crplat.c crmap.c crtab.c`, then
-`mv l.out /bin/coldrelay`.
+On the C900: `cc -i crmain.c crrend.c crplat.c crmap.c crtab.c
+crworld.c crthing.c crspr.c crblit.s crwp.s`, then `mv l.out
+/bin/coldrelay`. `-i` gives data its own 64 KB: code, data and bss
+together no longer fit the small model's one segment.
 
 On a host, for a preview: `sh host/build.sh /tmp/crhost`, then in an
 empty directory `touch fb.bin; printf 'wwddq' | /tmp/crhost;
