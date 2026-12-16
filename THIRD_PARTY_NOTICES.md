@@ -34,8 +34,9 @@ BSD games as freely redistributable.
 
 ### Umoria
 
-Copyright (c) 1981-1986 Robert A. Koeneke, and 1987-2008 James E. Wilson
-and David J. Grabiner, with the Umoria contributors. GPL-3.0-or-later.
+Copyright (c) Robert Alan Koeneke, James E. Wilson, David J. Grabiner
+and the Umoria contributors. GPL-3.0-or-later; the licence text is in
+`ports/moria900/COPYING`.
 The Umoria sources are not copied into this repository: `ports/moria900/
 mkport.py` reads a checkout of dungeons-of-moria/umoria at tag v5.6.0.
 

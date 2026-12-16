@@ -69,4 +69,4 @@ To play: `/usr/games/moria`. It uses Umoria's original key set: digits move you,
 
 ## Licence
 
-Umoria is GPL-3.0-or-later, and so is everything here. Umoria itself is Copyright (c) 1981-1986 Robert A. Koeneke and 1987-2008 James E. Wilson and David J. Grabiner, with the Umoria contributors. The C900 port (`mkport.py`, `segld`, `src/`, the tiles and the build scripts) is Copyright (c) 2026 Andrew Christison and Copyright (c) 2026 Dead Silicon, and is released under the same GPL-3.0-or-later terms, because it is combined with Umoria; it is not MIT-licensed. GNU Unifont is GPL-2.0-or-later with the font embedding exception.
+Umoria is GPL-3.0-or-later, and so is everything here. Umoria itself is Copyright (c) Robert Alan Koeneke, James E. Wilson, David J. Grabiner and the Umoria contributors. The GPL-3.0 text is in `COPYING`. The C900 port (`mkport.py`, `segld`, `src/`, the tiles and the build scripts) is Copyright (c) 2026 Andrew Christison and Copyright (c) 2026 Dead Silicon, and is released under the same GPL-3.0-or-later terms, because it is combined with Umoria; it is not MIT-licensed. GNU Unifont is GPL-2.0-or-later with the font embedding exception.
