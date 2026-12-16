@@ -1,4 +1,4 @@
-mkdir /tmp/uhd
+mkdir -p /tmp/uhd
 cp game.c render.c actor.c hud.c level.c data.c plat.c font.h trig.h levels.inc /tmp/uhd
 cp hdray.h /tmp/uhd/ray.h
 cp hddda.s /tmp/uhd/dda.s

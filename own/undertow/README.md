@@ -22,7 +22,8 @@ asks for it outright.
 
 `-i` (separate code and data) is required: the frame buffer alone is
 30 KB, and the small model puts code, data and stack in one 64 KB
-segment. Run as root (it writes the screen through `/dev/mem`).
+segment. It draws straight into the hi-res bitmap that Coherent maps
+into every process (segments 0x3A/0x3B), so it needs no `/dev/mem`.
 
 ## Boot floppy (no Coherent)
 
