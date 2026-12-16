@@ -1173,8 +1173,10 @@ char *s;
 		w[n] = 0;
 		id = lookup(w);
 		if (id < 0) {
-			scpy(badword, w);
-			badword[15] = 0;
+			/* at most 15 letters: w holds up to 23 */
+			for (n = 0; n < 15 && w[n]; n++)
+				badword[n] = w[n];
+			badword[n] = 0;
 			return -1;
 		}
 		if (id == 255)
