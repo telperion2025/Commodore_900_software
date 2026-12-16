@@ -473,6 +473,7 @@ int mktabs()
 char *dbsrc, *trsrc, *trdst, *trlut, *frsrc;
 UW *dbdst, *frdst, *frlut, *frlut2;
 char tlut[8 * 32];              /* tile id -> pixels, per tile line */
+int trlin;                      /* ntrow: this line's offset in tlut */
 UW fwn[16 * 32];                /* tile id -> 16 screen pixels, per screen line */
 int ntile;                      /* pf holds the tile map (not a text page) */
 int tphase = -1;
@@ -690,7 +691,8 @@ int blitpf()
 			frsrc = &ring[((wy >> 3) & 63) * 64 + c];
 			frlut = &fwn[(wy & 7) * 64];
 			frlut2 = frlut + 32;
-			trlut = &tlut[(wy & 7) * 32];
+			trlin = (wy & 7) * 32;
+			trlut = &tlut[trlin];
 			dbsrc = &pf[r * LW + c];
 			frdst = FBROW(PFTOP + r * 2) + c;
 			ntrow();

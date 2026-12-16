@@ -125,11 +125,12 @@ L301:
 	ret	un
 
 / ntrow: a tile row at full resolution with the sprites and text on
-/ it, in one pass. For each of ncnt_*4 tile ids at frsrc_ and playfield
-/ bytes at dbsrc_: if the byte is the bare tile's (trlut_[id]), the two
-/ screen words come from frlut_ and frlut_+64 bytes (index = 2 * id);
-/ otherwise a sprite or text is there and the byte is drawn doubled
-/ through dblt_. rr4 holds trlut_, and dblt_ while a byte differs.
+/ it, in one pass, two bytes a loop. For each of ncnt_*4 tile ids at
+/ frsrc_ and playfield bytes at dbsrc_: if the byte is the bare tile's
+/ (tlut_[trlin_ + id]), the two screen words come from frlut_ and
+/ frlut_+64 bytes (index = 2 * id); otherwise a sprite or text is there
+/ and the byte is drawn doubled through dblt_. r4 holds trlin_ (under
+/ 256, so rh1 stays 0 after ld r1, r4).
 	.globl	ntrow_
 ntrow_:
 	sub	r15, $16
@@ -138,42 +139,59 @@ ntrow_:
 	ldl	rr12, dbsrc_
 	ldl	rr8, frdst_
 	ldl	rr6, frlut_
-	ldl	rr4, trlut_
-	clr	r1
+	ld	r4, trlin_
 	ld	r0, ncnt_
 	add	r0, r0
-	add	r0, r0
 L501:
-	ldb	rl1, (rr10)
-	inc	r11, $1
-	ldb	rl2, (rr12)
-	inc	r13, $1
-	ldb	rh2, r1(rr4)
-	cpb	rl2, rh2
-	jr	ne, L503
+	ld	r2, (rr10)
+	inc	r11, $2
+	ld	r3, (rr12)
+	inc	r13, $2
+	ld	r1, r4
+	addb	rl1, rh2
+	cpb	rh3, tlut_(r1)
+	jr	ne, L511
+	ldb	rl1, rh2
 	add	r1, r1
-	ld	r3, r1(rr6)
-	ld	(rr8), r3
+	ld	r5, r1(rr6)
+	ld	(rr8), r5
 	add	r1, $64
-	ld	r3, r1(rr6)
-	ld	rr8(128), r3
-	clr	r1
+	ld	r5, r1(rr6)
+	ld	rr8(128), r5
 L502:
-	inc	r9, $2
+	ld	r1, r4
+	addb	rl1, rl2
+	cpb	rl3, tlut_(r1)
+	jr	ne, L512
+	ldb	rl1, rl2
+	add	r1, r1
+	ld	r5, r1(rr6)
+	ld	rr8(2), r5
+	add	r1, $64
+	ld	r5, r1(rr6)
+	ld	rr8(130), r5
+L503:
+	inc	r9, $4
 	djnz	r0, L501
 	ldm	r6, (rr14), $8
 	add	r15, $16
 	ret	un
-L503:
-	ldl	rr4, $dblt_
-	ldb	rl1, rl2
-	add	r1, r1
-	ld	r3, r1(rr4)
-	ld	(rr8), r3
-	ld	rr8(128), r3
-	ldl	rr4, trlut_
+L511:
 	clr	r1
+	ldb	rl1, rh3
+	add	r1, r1
+	ld	r5, dblt_(r1)
+	ld	(rr8), r5
+	ld	rr8(128), r5
 	jr	un, L502
+L512:
+	clr	r1
+	ldb	rl1, rl3
+	add	r1, r1
+	ld	r5, dblt_(r1)
+	ld	rr8(2), r5
+	ld	rr8(130), r5
+	jr	un, L503
 
 / sprows: masked sprite rows into the playfield. spsrc_ walks the
 / sprite's (mask, gfx) word pairs; each word lands on three playfield
