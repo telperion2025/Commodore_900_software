@@ -164,7 +164,11 @@ glm:
 gl1a:
 	call	drawall
 	call	dustdraw
+	ld	r0, frame
+	and	r0, $VSCN
+	jr	nz, gl1s
 	call	scanner
+gl1s:
 	calr	dash
 	ld	r0, frame
 	inc	r0, $1

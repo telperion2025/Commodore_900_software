@@ -32,22 +32,28 @@ To build `farhauls`, the small-window version, use `sh mks` instead.
 a dithered bezel, cockpit struts, a scale above the view and horizon
 marks at its sides. Everything in space is drawn at half the scale of
 the full-size game. The vertical field of view is the same and the
-horizontal one is a little wider. Ships far away go to half-rate
-redraws at 1,250 units instead of 2,500, where they are the same size
-on screen. The docked pages, chart and dashboard are as in the full
+horizontal one is a little wider. To keep normal flight at 30 fps:
+
+- ships beyond 600 units are redrawn every other frame (2,500 in the
+  full game)
+- beyond 800 units the Kestrel, Mule, Corsair and Shard use plainer
+  models (`modelsf` in `ships.s`); the station keeps its slot
+- there are 8 dust specks instead of 14, and the scanner is redrawn
+  every other frame The docked pages, chart and dashboard are as in the full
 game, and both versions use the same `farhaul.sav`.
 
 The only difference between the two builds is `view.s` against
-`views.s`, which set the view's box, centre and scale.
+`views.s`, which set these values and the view's box, centre and scale.
 
 | Benchmark scene | `farhaul` | `farhauls` |
 |---|---|---|
-| 0: station, five ships and a planet, all close | 457,000 cycles, 13.1 fps | 338,000 cycles, 17.8 fps |
-| 1: a typical arrival | 286,000 cycles, 20.9 fps | 214,000 cycles, 28.0 fps |
-| 2: close to the station | 292,000 cycles, 20.5 fps | 224,000 cycles, 26.8 fps |
+| 0: station, five ships and a planet, all close | 460,000 cycles, 13.0 fps | 271,000 cycles, 22.2 fps |
+| 1: a typical arrival | 286,000 cycles, 21.0 fps | 188,000 cycles, 30 fps (31.8 uncapped) |
+| 2: close to the station | 292,000 cycles, 20.6 fps | 213,000 cycles, 28.1 fps |
 
 Cycles are per frame, from the emulator's cycle counter, and fps is at
-6 MHz. The game is capped at 30 fps.
+6 MHz. The game is capped at 30 fps. The benchmarks roll and pitch all
+the time, so every ship moves on screen every frame.
 
 ## Playing
 

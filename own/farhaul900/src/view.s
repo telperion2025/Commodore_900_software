@@ -16,3 +16,6 @@ VDOT	= 8		/ a ship is a dot while R << VDOT < z
 VBX0	= 352		/ the player's laser beams start at the bottom
 VBX1	= 672
 VFAR	= 2500		/ beyond this an object is redrawn every other frame
+VLOD	= 32767		/ beyond this, the plainer models (never, here)
+NDUST	= 14		/ dust specks
+VSCN	= 0		/ scanner redrawn when frame & VSCN = 0: every frame

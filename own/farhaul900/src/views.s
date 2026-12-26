@@ -18,4 +18,7 @@ VXS	= 2		/ side reject: |x| <= z + z >> 2 (320 / 256)
 VDOT	= 7		/ a ship is a dot while R << VDOT < z
 VBX0	= 412		/ the player's laser beams start at the bottom
 VBX1	= 612
-VFAR	= 1250		/ beyond this an object is redrawn every other frame  (as small as at 2500 full-size)
+VFAR	= 600		/ beyond this an object is redrawn every other frame
+VLOD	= 800		/ beyond this, the plainer models (modelsf)
+NDUST	= 8		/ dust specks
+VSCN	= 1		/ scanner redrawn when frame & VSCN = 0: every other

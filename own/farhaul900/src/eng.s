@@ -8,7 +8,7 @@
 
 	.shri
 	.globl	objinit, objnew, objfree, moveall, drawall, dustinit, dustdraw
-	.globl	gline, gplot, gmode, gbox, models, proj
+	.globl	gline, gplot, gmode, gbox, models, modelsf, proj
 	.globl	objs, pspeed, proll, ppitch, frame
 	.globl	lfire, projsafe
 
@@ -589,6 +589,16 @@ build:
 	calr	fit16
 	jp	uge, bfar
 	ld	pz, r3
+/ far enough for the plainer model?
+	cp	r3, $VLOD
+	jr	lt, bu0
+	ldb	rl0, objs+O_TYPE(r9)
+	ldb	rh0, $0
+	sll	r0, $2
+	ld	r1, r0
+	ldl	rr10, modelsf(r1)
+	ld	r3, pz
+bu0:
 / trivial rejects: behind, or off to a side (90 degree view)
 	ld	r4, objs+O_R(r9)
 	ld	r5, r3
@@ -1271,7 +1281,7 @@ absl:
 
 / ------------------------------------------------------------------
 / dust: specks that stream past to show motion
-NDUST	= 14
+/ NDUST, the number of dust specks, comes from view.s or views.s
 dustinit:
 	clr	r9
 di1:
