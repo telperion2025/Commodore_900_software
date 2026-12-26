@@ -2,7 +2,7 @@
 
 	.shri
 	.globl	game_, key_, msec_
-	.globl	ginit, gcls, gview, gwin, gline, gtext, gnum, gfill, gclrows
+	.globl	ginit, gcls, gview, gv3d, gwin, gline, gtext, gnum, gfill, gclrows
 	.globl	objinit, objnew, moveall, drawall, dustinit, dustdraw, rnd
 	.globl	objs, pspeed, proll, ppitch, frame
 	.globl	tinit, mkmarket, docked, dockchk, hypchk, sysname
@@ -27,7 +27,7 @@ game_:
 	ld	bench, r0
 	ld	scene, r1
 	call	ginit
-	call	gview
+	call	gv3d
 	ld	stslot, $-1
 	ld	r0, bench
 	test	r0
@@ -246,6 +246,8 @@ gh1:
 / title: a ship turning slowly over the game's name, until a key
 title:
 	call	gcls
+	calr	deco
+	call	gv3d
 	call	objinit
 	call	dustinit
 	clr	pspeed
@@ -284,6 +286,91 @@ ti1:
 	call	key_
 	cp	r1, $-1
 	jr	z, ti1
+	ret
+
+/ deco: the fixed frame round a small view (nothing for the full one):
+/ a dithered bezel, cockpit struts from the screen's corners, a scale
+/ of ticks above and horizon marks at the sides.  Drawn once, outside
+/ the view, so nothing ever erases it.
+deco:
+	ld	r0, $VX0
+	test	r0
+	ret	z
+	pushl	(rr14), rr8
+	pushl	(rr14), rr10
+	call	gview
+	clr	r0
+	call	gmode
+/ the bezel: a checkerboard 16 pixels wide (VX0 and VX1+1 are byte-
+/ aligned), alternating 0xAA and 0x55 rows
+	ld	r8, $VY0
+	sub	r8, $16
+	ld	r10, $VY1
+	add	r10, $16
+	ldb	rl4, $0xAA
+de1:
+	ld	r0, r8
+	ld	r1, $VX0
+	srl	r1, $3
+	dec	r1, $2
+	ld	r2, $2
+	ld	r3, $1
+	cp	r8, $VY0
+	jr	lt, de2
+	cp	r8, $VY1
+	jr	gt, de2
+/ beside the view: the two side strips
+	pushl	(rr14), rr4
+	call	gfill
+	popl	rr4, (rr14)
+	ld	r0, r8
+	ld	r1, $VX1
+	inc	r1, $1
+	srl	r1, $3
+	ld	r2, $2
+	ld	r3, $1
+	pushl	(rr14), rr4
+	call	gfill
+	popl	rr4, (rr14)
+	jr	de3
+/ above and below: right across
+de2:
+	ld	r2, $VW
+	inc	r2, $1
+	srl	r2, $3
+	inc	r2, $4
+	pushl	(rr14), rr4
+	call	gfill
+	popl	rr4, (rr14)
+de3:
+	comb	rl4
+	inc	r8, $1
+	cp	r8, r10
+	jr	le, de1
+/ the lines: inner and outer frame, struts, ticks and horizon marks
+	ldl	rr10, $declines
+de4:
+	ld	r0, (rr10)
+	cp	r0, $-1
+	jr	z, de5
+	inc	r11, $2
+	ld	r1, (rr10)
+	inc	r11, $2
+	ld	r2, (rr10)
+	inc	r11, $2
+	ld	r3, (rr10)
+	inc	r11, $2
+	pushl	(rr14), rr10
+	call	gline
+	popl	rr10, (rr14)
+	jr	de4
+de5:
+	ldl	rr4, $s_fwd
+	ld	r0, $80
+	ld	r1, $58
+	call	gtext
+	popl	rr10, (rr14)
+	popl	rr8, (rr14)
 	ret
 
 / bounce: push the station half as far away again
@@ -776,7 +863,8 @@ dsi1:
 	ld	r2, $832
 	ld	r3, $660
 	call	gline
-	call	gview
+	calr	deco
+	call	gv3d
 	ld	r0, $-1
 	ld	lspd, r0
 	ld	lfsh, r0
@@ -911,6 +999,27 @@ s_keys2:
 	.ascii	"galactic jump   Q quit"
 	.byte	0
 
+s_fwd:	.ascii	"FORWARD VIEW"
+	.byte	0
+	.even
+/ deco's lines, x0 y0 x1 y1, for the 640x256 view at (192, 128)
+declines:
+	.word	191, 127, 832, 127, 832, 127, 832, 384
+	.word	832, 384, 191, 384, 191, 384, 191, 127
+	.word	175, 111, 848, 111, 848, 111, 848, 400
+	.word	848, 400, 175, 400, 175, 400, 175, 111
+	.word	0, 0, 175, 111, 40, 0, 207, 111
+	.word	1023, 0, 848, 111, 983, 0, 816, 111
+	.word	0, 511, 175, 400, 40, 511, 207, 400
+	.word	1023, 511, 848, 400, 983, 511, 816, 400
+	.word	160, 256, 172, 256, 851, 256, 863, 256
+	.word	192, 104, 192, 108, 256, 104, 256, 108
+	.word	320, 104, 320, 108, 384, 104, 384, 108
+	.word	448, 104, 448, 108, 512, 100, 512, 108
+	.word	576, 104, 576, 108, 640, 104, 640, 108
+	.word	704, 104, 704, 108, 768, 104, 768, 108
+	.word	832, 104, 832, 108
+	.word	-1
 s_fuel:	.ascii	"FUEL "
 	.byte	0
 s_ly:	.ascii	" ly"

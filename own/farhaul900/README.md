@@ -24,11 +24,36 @@ On the Commodore 900, in a directory holding `src/`:
 result with `fh.c`. It writes `farhaul` and the assembler messages to
 `mk.log`.
 
+To build `farhauls`, the small-window version, use `sh mks` instead.
+
+## The small-window version
+
+`farhauls` is the same game with a 640x256 space view in a fixed frame:
+a dithered bezel, cockpit struts, a scale above the view and horizon
+marks at its sides. Everything in space is drawn at half the scale of
+the full-size game. The vertical field of view is the same and the
+horizontal one is a little wider. Ships far away go to half-rate
+redraws at 1,250 units instead of 2,500, where they are the same size
+on screen. The docked pages, chart and dashboard are as in the full
+game, and both versions use the same `farhaul.sav`.
+
+The only difference between the two builds is `view.s` against
+`views.s`, which set the view's box, centre and scale.
+
+| Benchmark scene | `farhaul` | `farhauls` |
+|---|---|---|
+| 0: station, five ships and a planet, all close | 457,000 cycles, 13.1 fps | 338,000 cycles, 17.8 fps |
+| 1: a typical arrival | 286,000 cycles, 20.9 fps | 214,000 cycles, 28.0 fps |
+| 2: close to the station | 292,000 cycles, 20.5 fps | 224,000 cycles, 26.8 fps |
+
+Cycles are per frame, from the emulator's cycle counter, and fps is at
+6 MHz. The game is capped at 30 fps.
+
 ## Playing
 
     farhaul
 
-The game starts at a title screen, then docked at a station. If
+or `farhauls` for the small-window version. The game starts at a title screen, then docked at a station. If
 `farhaul.sav` exists in the current directory, it loads that commander.
 
 ### Docked
@@ -95,6 +120,7 @@ arrival or a scene close to the station takes about 285,000 cycles, about
 | File | |
 |---|---|
 | `src/defs.s` | Shared constants and the object record layout |
+| `src/view.s`, `src/views.s` | The space view's box, centre and scale: full-size and small |
 | `src/gfx.s` | Lines, text and fills, straight to video memory |
 | `src/eng.s` | The 3D engine: objects, rotation, projection, hidden lines, drawing and erasing |
 | `src/ships.s` | Ship models (made by `tools/mkships.py`) |
