@@ -8,7 +8,7 @@
 
 	.shri
 	.globl	objinit, objnew, objfree, moveall, drawall, dustinit, dustdraw
-	.globl	gline, gplot, gmode, gbox, models, proj
+	.globl	gline, gplot, gmode, gbox, models, modelsf, proj
 	.globl	objs, pspeed, proll, ppitch, frame
 	.globl	lfire, projsafe
 
@@ -268,7 +268,7 @@ da1:
 	clr	tmpn
 	cpb	objs+O_TYPE(r9), $0xFF
 	jr	z, da2
-/ beyond 2500 units an object is redrawn every other frame (alternate
+/ beyond VFAR units an object is redrawn every other frame (alternate
 / slots on alternate frames); what is skipped stays on the screen
 	ld	r0, r9
 	srl	r0, $6
@@ -280,8 +280,11 @@ da1:
 	jr	z, da1b
 	testb	objs+O_EX(r9)
 	jr	nz, da1b
+/ a ship firing this frame is always built: the beam lasts one frame
+	bitb	objs+O_FL(r9), $3
+	jr	nz, da1b
 	ldl	rr2, objs+O_Z(r9)
-	cpl	rr2, $2500
+	cpl	rr2, $VFAR
 	jr	lt, da1b
 	clrb	objs+O_DW(r9)
 	jr	da2a
@@ -346,21 +349,21 @@ er1:
 	ld	r1, objs+O_BY0(r9)
 	ld	r2, objs+O_BX1(r9)
 	ld	r3, objs+O_BY1(r9)
-	test	r0
-	jr	pl, fb1
-	clr	r0
+	cp	r0, $VX0
+	jr	ge, fb1
+	ld	r0, $VX0
 fb1:
-	test	r1
-	jr	pl, fb2
-	clr	r1
+	cp	r1, $VY0
+	jr	ge, fb2
+	ld	r1, $VY0
 fb2:
-	cp	r2, $1023
+	cp	r2, $VX1
 	jr	le, fb3
-	ld	r2, $1023
+	ld	r2, $VX1
 fb3:
-	cp	r3, $511
+	cp	r3, $VY1
 	jr	le, fb4
-	ld	r3, $511
+	ld	r3, $VY1
 fb4:
 	ld	r4, r3
 	sub	r4, r1
@@ -543,15 +546,15 @@ sp8:
 proj:
 	ld	r5, r0
 	exts	rr4
-	slal	rr4, $9
+	slal	rr4, $VSH
 	div	rr4, r2
-	add	r5, $512
+	add	r5, $VCX
 	ld	r0, r5
 	ld	r5, r1
 	exts	rr4
-	slal	rr4, $9
+	slal	rr4, $VSH
 	div	rr4, r2
-	ld	r1, $256
+	ld	r1, $VCY
 	sub	r1, r5
 	ret
 
@@ -589,6 +592,16 @@ build:
 	calr	fit16
 	jp	uge, bfar
 	ld	pz, r3
+/ far enough for the plainer model?
+	cp	r3, $VLOD
+	jr	lt, bu0
+	ldb	rl0, objs+O_TYPE(r9)
+	ldb	rh0, $0
+	sll	r0, $2
+	ld	r1, r0
+	ldl	rr10, modelsf(r1)
+	ld	r3, pz
+bu0:
 / trivial rejects: behind, or off to a side (90 degree view)
 	ld	r4, objs+O_R(r9)
 	ld	r5, r3
@@ -601,7 +614,10 @@ build:
 	neg	r6
 bu1:
 	sub	r6, r4
-	cp	r6, r5
+	ld	r7, r5
+	sra	r7, $VXS
+	add	r7, r5
+	cp	r6, r7
 	ret	gt
 	ld	r6, py
 	test	r6
@@ -616,7 +632,7 @@ bu2:
 	cp	r4, $128
 	jr	uge, bu3
 	ld	r5, r4
-	sll	r5, $8
+	sll	r5, $VDOT
 	cp	r5, r3
 	jp	lt, bdot
 bu3:
@@ -755,8 +771,8 @@ be9:
 	ld	r2, pz
 	calr	projsafe
 	ret	nz
-	ld	r2, $512
-	ld	r3, $511
+	ld	r2, $VCX
+	ld	r3, $VY1
 	jp	emit
 
 / bhud: the crosshair, and the player's beams while lfire is set
@@ -784,13 +800,13 @@ bhud:
 	ld	r0, lfire
 	test	r0
 	ret	z
-	ld	r0, $352
-	ld	r1, $511
+	ld	r0, $VBX0
+	ld	r1, $VY1
 	ld	r2, $508
 	ld	r3, $260
 	calr	emit
-	ld	r0, $672
-	ld	r1, $511
+	ld	r0, $VBX1
+	ld	r1, $VY1
 	ld	r2, $516
 	ld	r3, $260
 	jp	emit
@@ -818,16 +834,16 @@ bexpl:
 	ret	nz
 	ld	ecx, r0
 	ld	ecy, r1
-/ r = projected radius (at most 300); spokes run from r*ex/16 out by r/3
+/ r = projected radius (at most VECAP); spokes run from r*ex/16 out by r/3
 	ld	r1, objs+O_R(r9)
 	exts	rr0
-	slal	rr0, $9
+	slal	rr0, $VSH
 	div	rr0, pz
-	cp	r1, $300
+	cp	r1, $VECAP
 	jr	le, bx1
-	ld	r1, $300
+	ld	r1, $VECAP
 bx1:
-	add	r1, $4
+	add	r1, $VEADD
 	ld	r4, r1
 	ldb	rl3, objs+O_EX(r9)
 	ldb	rh3, $0
@@ -1200,18 +1216,18 @@ bp2:
 	cpl	rr0, rr10
 	ret	gt
 	ldl	rr0, rr6
-	slal	rr0, $9
+	slal	rr0, $VSH
 	div	rr0, r5
-	add	r1, $512
+	add	r1, $VCX
 	ld	px, r1
 	ldl	rr0, rr2
-	slal	rr0, $9
+	slal	rr0, $VSH
 	div	rr0, r5
-	ld	r0, $256
+	ld	r0, $VCY
 	sub	r0, r1
 	ld	py, r0
 	ldl	rr0, rr12
-	slal	rr0, $9
+	slal	rr0, $VSH
 	div	rr0, r5
 	ld	prad, r1
 	cp	r1, $2
@@ -1268,7 +1284,7 @@ absl:
 
 / ------------------------------------------------------------------
 / dust: specks that stream past to show motion
-NDUST	= 14
+/ NDUST, the number of dust specks, comes from view.s or views.s
 dustinit:
 	clr	r9
 di1:
@@ -1355,13 +1371,13 @@ dd4:
 	ld	r1, dy(r9)
 	calr	projsafe
 	jr	nz, dd5
-	cp	r0, $0
+	cp	r0, $VX0
 	jr	lt, dd5
-	cp	r0, $1023
+	cp	r0, $VX1
 	jr	gt, dd5
-	cp	r1, $0
+	cp	r1, $VY0
 	jr	lt, dd5
-	cp	r1, $511
+	cp	r1, $VY1
 	jr	gt, dd5
 	ld	dsx(r9), r0
 	ld	dsy(r9), r1

@@ -575,6 +575,16 @@ gb4:
 
 / gview / gdash: select the clip window
 	.globl	gview
+gv3d:
+	ld	clx0_, $VX0
+	ld	clx1_, $VX1
+	ld	cly0_, $VY0
+	ld	cly1_, $VY1
+	ld	clw, $VW
+	ld	clh, $VH
+	ret
+	.globl	gv3d
+/ gview: the whole top half (the chart page)
 gview:
 	clr	clx0_
 	ld	clx1_, $1023

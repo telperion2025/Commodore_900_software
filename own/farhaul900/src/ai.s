@@ -9,7 +9,7 @@
 	.shri
 	.globl	combat, ainit, arefit, hudnew, scanner, spawnat
 	.globl	fsh, ash, energy, nmiss, legal, dead, firek, missk, kills
-	.globl	objs, objnew, objfree, rnd, lfire, gline, gmode, gwin, gview
+	.globl	objs, objnew, objfree, rnd, lfire, gline, gmode, gwin, gview, gv3d
 	.globl	credits, cursys, sysg, held, cargo, msg, pspeed
 	.globl	eqflags, holdcap, ecmk
 
@@ -950,7 +950,7 @@ sc11:
 	add	r13, $8
 	djnz	r12, sc11
 sc12:
-	call	gview
+	call	gv3d
 	popl	rr12, (rr14)
 	popl	rr10, (rr14)
 	popl	rr8, (rr14)
