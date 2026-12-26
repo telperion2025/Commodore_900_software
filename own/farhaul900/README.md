@@ -39,8 +39,11 @@ horizontal one is a little wider. To keep normal flight at 30 fps:
 - beyond 800 units the Kestrel, Mule, Corsair and Shard use plainer
   models (`modelsf` in `ships.s`); the station keeps its slot
 - there are 8 dust specks instead of 14, and the scanner is redrawn
-  every other frame The docked pages, chart and dashboard are as in the full
-game, and both versions use the same `farhaul.sav`.
+  every other frame
+- a ship that is firing is redrawn every frame, so its beam always shows
+
+The docked pages, chart and dashboard are as in the full game, and both
+versions use the same `farhaul.sav`.
 
 The only difference between the two builds is `view.s` against
 `views.s`, which set these values and the view's box, centre and scale.
@@ -51,8 +54,9 @@ The only difference between the two builds is `view.s` against
 | 1: a typical arrival | 286,000 cycles, 21.0 fps | 188,000 cycles, 30 fps (31.8 uncapped) |
 | 2: close to the station | 292,000 cycles, 20.6 fps | 213,000 cycles, 28.1 fps |
 
-Cycles are per frame, from the emulator's cycle counter, and fps is at
-6 MHz. The game is capped at 30 fps. The benchmarks roll and pitch all
+Cycles are per frame, averaged over frames 3 to 62 of each benchmark
+(the cycle counter after `-b 62` less the counter after `-b 2`, user and
+kernel time together), and fps is at 6 MHz. The game is capped at 30 fps. The benchmarks roll and pitch all
 the time, so every ship moves on screen every frame.
 
 ## Playing

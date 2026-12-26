@@ -280,6 +280,9 @@ da1:
 	jr	z, da1b
 	testb	objs+O_EX(r9)
 	jr	nz, da1b
+/ a ship firing this frame is always built: the beam lasts one frame
+	bitb	objs+O_FL(r9), $3
+	jr	nz, da1b
 	ldl	rr2, objs+O_Z(r9)
 	cpl	rr2, $VFAR
 	jr	lt, da1b
@@ -831,16 +834,16 @@ bexpl:
 	ret	nz
 	ld	ecx, r0
 	ld	ecy, r1
-/ r = projected radius (at most 300); spokes run from r*ex/16 out by r/3
+/ r = projected radius (at most VECAP); spokes run from r*ex/16 out by r/3
 	ld	r1, objs+O_R(r9)
 	exts	rr0
-	slal	rr0, $9
+	slal	rr0, $VSH
 	div	rr0, pz
-	cp	r1, $300
+	cp	r1, $VECAP
 	jr	le, bx1
-	ld	r1, $300
+	ld	r1, $VECAP
 bx1:
-	add	r1, $4
+	add	r1, $VEADD
 	ld	r4, r1
 	ldb	rl3, objs+O_EX(r9)
 	ldb	rh3, $0

@@ -22,3 +22,5 @@ VFAR	= 600		/ beyond this an object is redrawn every other frame
 VLOD	= 800		/ beyond this, the plainer models (modelsf)
 NDUST	= 8		/ dust specks
 VSCN	= 1		/ scanner redrawn when frame & VSCN = 0: every other
+VECAP	= 150		/ largest explosion radius, pixels
+VEADD	= 2		/ added to it, so a far explosion still shows
