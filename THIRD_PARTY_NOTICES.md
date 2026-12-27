@@ -62,7 +62,8 @@ The headers in `ports/bsdgames-pool/coherent-kit/sysroot/include/` and the
 Coherent 0.7.3 system that every program here is built with are
 Copyright (c) Mark Williams Company. Mark Williams Company released
 Coherent as open source under the BSD-3-Clause licence in 2015. Whether that
-release covers the Commodore 900 port of 0.7.3 is not yet confirmed.
+release covers the Commodore 900 port of 0.7.3 is not yet confirmed, but
+this is presumed to be the case.
 
 ### Spleen font
 
