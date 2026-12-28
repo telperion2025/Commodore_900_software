@@ -30,11 +30,11 @@ static long keyseen;  /* keys taken from the file so far */
 static struct sgttyb oldtty;  /* terminal settings to put back */
 static char kname[] = "/tmp/fhkXXXXXX";
 
-int
 /* The next key, or -1 if none is waiting. The file only ever grows by one
  * byte for each key, so there is something to read when it is longer than
  * the number of keys already taken.
  */
+int
 key()
 {
 	struct stat st;
@@ -50,10 +50,10 @@ key()
 	return c & 0x7F;
 }
 
-int
 /* Milliseconds, the low 16 bits only: enough to measure short times by
  * subtraction. ftime counts in steps of the system clock, 10 ms.
  */
+int
 msec()
 {
 	struct timeb t;
@@ -65,8 +65,8 @@ msec()
 /* The commander file: one fixed-size block, written and read whole. */
 static char sname[] = "farhaul.sav";
 
-int
 /* Write the n bytes of buf to the save file. 0 if it went well, else -1. */
+int
 fsave(buf, n)
 char *buf;
 int n;
@@ -80,8 +80,8 @@ int n;
 	return r == n ? 0 : -1;
 }
 
-int
 /* Read the save file into buf. -1 if it is missing or too short. */
+int
 fload(buf, n)
 char *buf;
 int n;
@@ -95,10 +95,10 @@ int n;
 	return r == n ? 0 : -1;
 }
 
-static
 /* Make the key file and start the child. The file is unlinked at once: it
  * stays usable through the open descriptors and cannot be left behind.
  */
+static
 keyinit()
 {
 	struct sgttyb t;
@@ -130,8 +130,8 @@ keyinit()
 	return 0;
 }
 
-static
 /* Stop the child and give the terminal back its settings. */
+static
 keydone()
 {
 	if (kidpid > 0) {

@@ -24,8 +24,8 @@ static int ndirty;
 void scene();
 static void sp_init();
 
-void
 /* Make the tables. */
+void
 g_init()
 {
 	int i, j, v, r;
@@ -114,8 +114,8 @@ int x, y, h;
 	g_rect(x, y, 1, h, 1);
 }
 
-void
 /* The outline of a rectangle. */
+void
 g_box(x, y, w, h)
 int x, y, w, h;
 {
@@ -130,18 +130,18 @@ int x, y, w, h;
 static char sdat[2][SPRB], smsk[2][SPRB];  /* pixels and mask, right and left facing */
 static char shr8[8][256], shl8[8][256];	/* b >> s, (b << (8 - s)) & 0xFF */
 
-static int
 /* Where image img starts in the tables. */
+static int
 spoff(img)
 int img;
 {
 	return img < 8 ? img * (48 * SPRW) : 8 * 48 * SPRW + (img - 8) * (32 * SPRW);
 }
 
-static void
 /* Unpack the sprites. The mask is the picture grown by a pixel to the left
  * and to the right.
  */
+static void
 sp_init()
 {
 	int img, h, r, j, o, b[4], m[4];
@@ -288,8 +288,8 @@ int scale;
 	}
 }
 
-int
 /* Width of a text in pixels. */
+int
 g_tlen(s, scale)
 char *s;
 int scale;
@@ -473,10 +473,10 @@ int x, y, w, h;
 	ndirty++;
 }
 
-void
 /* Repaint everything noted by g_dirty. A rectangle that is nearly as wide
  * as the screen is made full width.
  */
+void
 g_flush()
 {
 	int i, a0, a1;

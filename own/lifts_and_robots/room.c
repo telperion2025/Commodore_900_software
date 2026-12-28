@@ -10,16 +10,16 @@ int wnl, wlc[MAXL], wltop[MAXL], wlbot[MAXL];
 int wnb, wbt[MAXB], wbs[MAXB], wba[MAXB], wbb[MAXB];
 int wvs, wvc, wvk;		/* vault: storey, column, board (0 none) */
 
-static int
 /* Two digits as a number. */
+static int
 dig2(p)
 char *p;
 {
 	return (p[0] - '0') * 10 + (p[1] - '0');
 }
 
-static int
 /* The number of a piece of furniture from its letter. */
+static int
 fidx(c)
 int c;
 {
@@ -31,8 +31,8 @@ int c;
 	return 0;
 }
 
-static void
 /* Set a tile, if it is inside the room. */
+static void
 put(r, c, t)
 int r, c, t;
 {
@@ -58,10 +58,10 @@ int k;
 	return !boards[k - 1];
 }
 
-void
 /* Build room ri. The parts are laid down in order, and later ones cover
  * earlier ones.
  */
+void
 w_build(ri)
 int ri;
 {

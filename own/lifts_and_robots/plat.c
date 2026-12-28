@@ -35,8 +35,8 @@ char **argv;
 	return 0;
 }
 
-void
 /* Save the screen as a PBM picture. */
+void
 pl_snap()
 {
 	char name[256];
@@ -133,8 +133,8 @@ pl_key()
 	}
 }
 
-long
 /* Ten frames a second of game time, whatever the host does. */
+long
 pl_time()
 {
 	return hframe / 10;
@@ -194,8 +194,8 @@ int y;
 	return (char *)0x3B000000L + ((unsigned)(y - 512) << 7);
 }
 
-int
 /* Open the screen and start the child process that reads the keyboard. */
+int
 pl_init(argc, argv)
 int argc;
 char **argv;
@@ -242,8 +242,8 @@ char **argv;
 	return 0;
 }
 
-void
 /* Stop the child and restore the terminal. */
+void
 pl_done()
 {
 	if (kidpid > 0) {
@@ -253,8 +253,8 @@ pl_done()
 	stty(0, &oldtty);
 }
 
-void
 /* Write n bytes to the screen at offset off. */
+void
 pl_put(off, buf, n)
 long off;
 char *buf;
@@ -264,8 +264,8 @@ int n;
 	write(memfd, buf, n);
 }
 
-void
 /* Read them back. */
+void
 pl_get(off, buf, n)
 long off;
 char *buf;
@@ -275,10 +275,10 @@ int n;
 	read(memfd, buf, n);
 }
 
-int
 /* The next key, or -1. A key is waiting when the file is longer than what
  * has been read.
  */
+int
 pl_key()
 {
 	struct stat st;

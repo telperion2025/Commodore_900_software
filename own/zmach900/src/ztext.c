@@ -6,6 +6,11 @@
  */
 #include "zm.h"
 
+/* Text is packed as 5-bit codes, three to a word. Codes 6 to 31 pick a
+ * letter from one of three alphabets: small letters, capitals, and digits
+ * with punctuation. The first two places of the last one are never printed:
+ * code 6 there starts a character given in full, and 7 is a new line.
+ */
 static	char	alf[3][27] = {
 	"abcdefghijklmnopqrstuvwxyz",
 	"ABCDEFGHIJKLMNOPQRSTUVWXYZ",
@@ -29,6 +34,7 @@ static int
 alpha(a, i)
 	int a, i;
 {
+	/* Version 5 stories may bring their own alphabets. */
 	if (zalpha != 0L)
 		return (zgetb(zalpha + (long)(a * 26 + i)));
 	if (a == 2 && zver == 1)
@@ -43,11 +49,12 @@ tzchar(c)
 {
 	if (c == 0)
 		return;
+	/* Output to memory takes the character as it is, without translation. */
 	if (iom3 > 0) {
 		io3put(c);
 		return;
 	}
-	if (c == 13 || c == 10) {
+	if (c == 13 || c == 10) {  /* new line is 13 in ZSCII */
 		ioputc('\n');
 		return;
 	}
@@ -80,6 +87,12 @@ tdecod(a)
 	zword w;
 	int c[3], i, k, al, lock, abbr, esc, hi;
 
+	/* - al: alphabet for the next character
+	 * - lock: alphabet to return to after it (versions 1 and 2 can lock one)
+	 * - abbr: 1 to 3 when the next code completes an abbreviation number
+	 * - esc: 1 or 2 while the two halves of a full character code come in
+	 * - hi: the first half
+	 */
 	al = 0;
 	lock = 0;
 	abbr = 0;
@@ -94,6 +107,10 @@ tdecod(a)
 		c[2] = w & 31;
 		for (i = 0; i < 3; i++) {
 			k = c[i];
+			/* Print an abbreviation. The table has 32 for each code 1 to 3, as word
+			 * addresses, hence the 2. They may not be nested; the depth check stops
+			 * a damaged story from running away.
+			 */
 			if (abbr) {
 				if (depth < 3)
 					tdecod((zaddr)zgetw(zabbr + 2L *
@@ -113,7 +130,7 @@ tdecod(a)
 				al = lock;
 				continue;
 			}
-			if (k == 0) {
+			if (k == 0) {  /* code 0 is always a space */
 				tzchar(' ');
 				al = lock;
 				continue;
@@ -127,6 +144,9 @@ tdecod(a)
 				al = lock;
 				continue;
 			}
+			/* Shift codes. From version 3 on they hold for one character only.
+			 * Before that, 2 and 3 hold for one and 4 and 5 lock.
+			 */
 			if (k < 6) {
 				if (zver >= 3) {
 					al = (k == 4) ? 1 : 2;
@@ -150,11 +170,12 @@ tdecod(a)
 			tzchar(alpha(al, k - 6));
 			al = lock;
 		}
-	} while (!(w & 0x8000));
+	} while (!(w & 0x8000));  /* top bit: the last word */
 	depth--;
 	return (a);
 }
 
+/* Small letter for a capital. */
 int
 tlcase(c)
 	int c;
@@ -173,11 +194,17 @@ tenc(a, len, w)
 {
 	int zc[12], n, max, i, j, k, c, found;
 
+	/* Dictionary words are cut to 6 or 9 codes, or filled up with code 5, so
+	 * that all entries have the same size and can be compared as numbers.
+	 */
 	max = (zver <= 3) ? 6 : 9;
 	n = 0;
 	for (i = 0; i < len && n < max; i++) {
 		c = tlcase(zgetb(a + (long)i));
 		found = -1;
+		/* Look in the three alphabets. The third one starts at 1, because its
+		 * first place is not a character.
+		 */
 		for (j = 0; j < 3 && found < 0; j++)
 			for (k = (j == 2) ? 1 : 0; k < 26; k++)
 				if (alpha(j, k) == c) {
@@ -187,6 +214,7 @@ tenc(a, len, w)
 		if (found >= 0 && found < 26)
 			zc[n++] = found + 6;
 		else if (found >= 26) {
+			/* A shift code first, whose number depends on the version. */
 			if (found < 52)
 				zc[n++] = (zver <= 2) ? 2 : 4;
 			else
@@ -194,6 +222,9 @@ tenc(a, len, w)
 			zc[n++] = found % 26 + 6;
 		} else {
 			zc[n++] = (zver <= 2) ? 3 : 5;
+			/* Not in any alphabet: the escape, then the code in two halves. This can
+			 * go past max, and zc has room for that.
+			 */
 			zc[n++] = 6;
 			zc[n++] = (c >> 5) & 31;
 			zc[n++] = c & 31;
@@ -204,7 +235,7 @@ tenc(a, len, w)
 	for (i = 0; i < max / 3; i++)
 		w[i] = (zword)((zc[3 * i] << 10) | (zc[3 * i + 1] << 5) |
 		    zc[3 * i + 2]);
-	w[max / 3 - 1] |= 0x8000;
+	w[max / 3 - 1] |= 0x8000;  /* marks the last word */
 }
 
 /* encode_text */
@@ -217,6 +248,9 @@ tencode(a, len, dst)
 	zword w[3];
 	int i;
 
+	/* The encode_text instruction: the result goes to dst in the story's
+	 * memory.
+	 */
 	tenc(a, len, w);
 	for (i = 0; i < ((zver <= 3) ? 2 : 3); i++)
 		zsetw(dst + 2L * (long)i, (unsigned)w[i]);
@@ -235,6 +269,10 @@ tlook(d, a, len)
 
 	tenc(a, len, w);
 	nw = (zver <= 3) ? 2 : 3;
+	/* Dictionary: count and list of separators, entry length, number of
+	 * entries, then the entries. A negative number of entries says that they
+	 * are not sorted and must be searched one by one.
+	 */
 	d += 1L + (long)zgetb(d);
 	elen = zgetb(d);
 	n = SX(zgetw(d + 1L));
@@ -253,7 +291,7 @@ tlook(d, a, len)
 	}
 	lo = 0L;
 	hi = n - 1L;
-	while (lo <= hi) {
+	while (lo <= hi) {  /* binary search */
 		mid = (lo + hi) / 2L;
 		e = base + mid * (long)elen;
 		c = 0;
@@ -273,6 +311,9 @@ tlook(d, a, len)
 	return (0L);
 }
 
+/* Is c one of the dictionary's separators? Those, such as a comma, end a
+ * word and are words themselves.
+ */
 static int
 tissep(d, c)
 	zaddr d;
@@ -296,6 +337,9 @@ ttoken(t, p, d, flag)
 	int start, end, i, c, max, nw, ws;
 	zaddr e, slot;
 
+	/* The text begins after the length bytes. Up to version 4 a zero ends it,
+	 * later its length is in byte 1.
+	 */
 	if (d == 0L)
 		d = zdict;
 	if (zver <= 4) {
@@ -310,6 +354,11 @@ ttoken(t, p, d, flag)
 	max = zgetb(p);
 	nw = 0;
 	i = start;
+	/* Each word found gets four bytes in the parse buffer: the address of its
+	 * dictionary entry (0 if unknown), its length, and where it starts in the
+	 * text buffer. With flag set, unknown words leave their entry as it was,
+	 * so that a second dictionary can add to the work of the first.
+	 */
 	while (i < end && nw < max) {
 		c = zgetb(t + (long)i);
 		if (c == ' ') {

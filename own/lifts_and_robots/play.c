@@ -44,8 +44,8 @@ static int jamt;  /* frames the jammer still runs */
 static int jumpdy[9] = { -9, -8, -7, -6, -5, -4, -3, -2, 0 };  /* height of each step of a jump */
 static int hopdy[16] = { -5, -4, -4, -3, -2, -1, -1, 0, 0, 1, 1, 2, 3, 4, 4, 5 };  /* and of a hopper's jump */
 
-static int
 /* The tile at a pixel. Outside the room there is nothing. */
+static int
 tile(x, y)
 int x, y;
 {
@@ -96,10 +96,10 @@ int x, f;
 	return 0;
 }
 
-static int
 /* What Juno stands on with her feet at height f. Solid ground under either
  * foot is enough.
  */
+static int
 support(x, f)
 int x, f;
 {
@@ -127,8 +127,8 @@ onlift()
 	return -1;
 }
 
-static int
 /* The storey whose floor is at or below these feet. */
+static int
 storey_of(feet)
 int feet;
 {
@@ -140,8 +140,8 @@ int feet;
 	return NSTO - 1;
 }
 
-static void
 /* Mark the area of an object that moved from (x0, y0) to (x1, y1). */
+static void
 dirty(x0, y0, x1, y1, w, h)
 int x0, y0, x1, y1, w, h;
 {
@@ -154,8 +154,8 @@ int x0, y0, x1, y1, w, h;
 	g_dirty(xa - 2, PY0 + ya, xb - xa + 4, yb - ya);
 }
 
-static void
 /* Put the robots back where they start. */
+static void
 reset_bots()
 {
 	int i;
@@ -172,8 +172,8 @@ reset_bots()
 	jamt = 0;
 }
 
-void
 /* Juno comes into the current room. The lifts are where they were left. */
+void
 p_enter(fromleft)
 int fromleft;
 {
@@ -203,8 +203,8 @@ int fromleft;
 	reset_bots();
 }
 
-static void
 /* An accident: it costs ten minutes of the shift. */
+static void
 die(why)
 char *why;
 {
@@ -216,8 +216,8 @@ char *why;
 	msg(why);
 }
 
-static void
 /* The search of piece k is done: take what is in it. */
+static void
 reveal(k)
 int k;
 {
@@ -247,10 +247,10 @@ int k;
 	g_dirty(0, SBY + 36, 600, 16);
 }
 
-static void
 /* Start to search the piece Juno stands in front of. In the core room the
  * same key ends the game, if all boards are restored.
  */
+static void
 search()
 {
 	int k, f, s, c;
@@ -288,10 +288,10 @@ search()
 	msg("NOTHING TO SEARCH HERE");
 }
 
-void
 /* A key in a room. Walking goes on until stopped, because the terminal does
  * not tell when a key is released.
  */
+void
 p_key(c)
 int c;
 {
@@ -424,8 +424,8 @@ int dy;
 	return 0;
 }
 
-static void
 /* One frame of Juno. */
+static void
 player()
 {
 	int f, sup;
@@ -491,8 +491,8 @@ player()
 		to_shaft(rooms[curroom].gap + 1, rooms[curroom].lev);
 }
 
-static void
 /* Move the lift, with Juno on it. */
+static void
 lifts()
 {
 	int k, old;
@@ -510,10 +510,10 @@ lifts()
 	}
 }
 
-static int
 /* Does robot i touch Juno? The boxes are a little smaller than the
  * pictures.
  */
+static int
 touch(i)
 int i;
 {
@@ -521,8 +521,8 @@ int i;
 	    ry[i] + 6 < py + 47 && ry[i] + 31 > py + 4;
 }
 
-static void
 /* One frame of all robots and their bolts. */
+static void
 robots()
 {
 	int i, oxr, oyr, ofr, lo, hi, s, tx, ty, sp, obx;
@@ -636,8 +636,8 @@ robots()
 	}
 }
 
-void
 /* One frame of the room. */
+void
 p_step()
 {
 	ox = px;

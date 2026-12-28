@@ -33,8 +33,8 @@ void	p_step();
 void	p_draw();
 void	p_key();
 
-int
 /* Pseudo-random number 0..n-1. */
+int
 rnd(n)
 int n;
 {
@@ -42,8 +42,8 @@ int n;
 	return ((rseed >> 4) & 0x7FF) % n;
 }
 
-void
 /* Show a message in the status bar for 90 frames. */
+void
 msg(s)
 char *s;
 {
@@ -58,8 +58,8 @@ char *s;
 
 /* ------------------------------------------------------------ setup */
 
-static int
 /* The room between shafts gap and gap + 1 on a level, or -1. */
+static int
 roomat(gap, lev)
 int gap, lev;
 {
@@ -73,8 +73,8 @@ int gap, lev;
 	return -1;
 }
 
-static void
 /* Add a circuit tile to the list. */
+static void
 additem(kind)
 int kind;
 {
@@ -111,10 +111,10 @@ int item, lim;
 	}
 }
 
-static void
 /* A new shift: every board gets the tiles it needs and one cracked decoy,
  * and they are hidden around the station.
  */
+static void
 newgame()
 {
 	int i, j, k, t;
@@ -159,8 +159,8 @@ newgame()
 
 /* ------------------------------------------------------------ views */
 
-void
 /* Change the view and redraw the screen. */
+void
 setview(v)
 int v;
 {
@@ -168,8 +168,8 @@ int v;
 	g_dirty(0, 0, SCRW, SCRH);
 }
 
-static void
 /* The title line. With -d also the frame count, last key and speed. */
+static void
 draw_top()
 {
 	char *s;
@@ -228,8 +228,8 @@ draw_map()
 	}
 }
 
-void
 /* The status bar: time left, counts, message, help and map. */
+void
 sc_draw()
 {
 	int h, m, i, n, x;
@@ -272,8 +272,8 @@ sc_draw()
 	draw_map();
 }
 
-static void
 /* The lift shaft with five levels, and the way to the rooms at both sides. */
+static void
 draw_shaft()
 {
 	int lv, y, l, r, k, ri, side;
@@ -335,8 +335,8 @@ draw_shaft()
 
 static char *rbname[4] = { "SWEEPER", "SENTRY", "HOPPER", "DRONE" };
 
-static void
 /* The title screen. */
+static void
 draw_title()
 {
 	int y, i;
@@ -364,8 +364,8 @@ draw_title()
 	    "PRESS SPACE TO BEGIN THE SHIFT", 2);
 }
 
-static int
 /* Boards restored. */
+static int
 nsolved()
 {
 	int i, n;
@@ -375,8 +375,8 @@ nsolved()
 	return n;
 }
 
-static int
 /* Rooms seen. */
+static int
 nvisit()
 {
 	int i, n;
@@ -386,8 +386,8 @@ nvisit()
 	return n;
 }
 
-static void
 /* A line of the final result: n, or n/of. */
+static void
 endline(y, what, n, of)
 int y, n, of;
 char *what;
@@ -409,8 +409,8 @@ char *what;
 	g_text(512 + 160 - g_tlen(b, 1), y, b, 1);
 }
 
-static void
 /* The end of the game, won or lost. */
+static void
 draw_end()
 {
 	char *a, *b;
@@ -473,8 +473,8 @@ scene()
 
 /* ------------------------------------------------------------ station */
 
-void
 /* Go to shaft sh on level lv. */
+void
 to_shaft(sh, lv)
 int sh, lv;
 {
@@ -485,8 +485,8 @@ int sh, lv;
 	setview(V_SHAFT);
 }
 
-void
 /* Go into a room by its left or right door. */
+void
 to_room(ri, fromleft)
 int ri, fromleft;
 {
@@ -497,8 +497,8 @@ int ri, fromleft;
 	p_enter(fromleft);
 }
 
-static void
 /* A key in the lift cabin. While it moves, keys are ignored. */
+static void
 shaft_key(c)
 int c;
 {
@@ -531,8 +531,8 @@ int c;
 	}
 }
 
-static void
 /* Move the cabin 8 pixels. */
+static void
 shaft_step()
 {
 	int old;
@@ -576,8 +576,8 @@ tick()
 		g_dirty(0, SBY + 56, 600, 24);
 }
 
-void
 /* All boards restored and the core repaired. */
+void
 win()
 {
 	endwin = 1;
@@ -602,10 +602,10 @@ trace()
 }
 #endif
 
-int
 /* The main loop: a key, one step of the current view, the clock, then
  * repaint what has changed.
  */
+int
 main(argc, argv)
 int argc;
 char **argv;

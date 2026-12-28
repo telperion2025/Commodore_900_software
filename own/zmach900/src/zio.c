@@ -28,21 +28,21 @@ struct sgttyb { int sg_flags; };
 
 char	*strcat(), *strcpy();
 
-int	scrrows = 25, scrcols = 80;
-int	iodumb;
-int	iowin;
-int	iostr = 1;
-int	iobufm = 1;
-int	iom3;
+int	scrrows = 25, scrcols = 80;  /* screen size, set by zmain.c */
+int	iodumb;  /* plain lines only */
+int	iowin;  /* current window */
+int	iostr = 1;  /* screen output on */
+int	iobufm = 1;  /* break lines between words */
+int	iom3;  /* depth of output to memory */
 
 static	struct	sgttyb	ttyold, ttynew;
-static	int	ttyset;
+static	int	ttyset;  /* the terminal must be restored */
 
 static	char	obuf[512];	/* terminal output buffer */
-static	int	on;
+static	int	on;  /* characters in obuf */
 
 static	char	wbuf[100];	/* the word being buffered */
-static	int	wn;
+static	int	wn;  /* characters in wbuf */
 
 static	int	ustat;		/* 1: v1-3 status line on screen row 1 */
 static	int	uh;		/* upper window height */
@@ -52,10 +52,13 @@ static	int	lcount;		/* lines since the last input, for [MORE] */
 static	int	width;		/* usable columns: scrcols - 1 */
 
 static	zaddr	s3tab[16];	/* stream 3 tables */
-static	int	s3n[16];
+static	int	s3n[16];  /* characters in each table so far */
 
 /* ------------------------------------------------------- raw output */
 
+/* Send what is waiting to the terminal. Without the buffer every character
+ * would be a system call.
+ */
 static void
 oflush()
 {
@@ -64,6 +67,7 @@ oflush()
 	on = 0;
 }
 
+/* Put a character into the terminal buffer. */
 static void
 oc(c)
 	int c;
@@ -73,6 +77,7 @@ oc(c)
 	obuf[on++] = c;
 }
 
+/* Put a string there. */
 static void
 os(s)
 	register char *s;
@@ -81,6 +86,7 @@ os(s)
 		oc(*s++);
 }
 
+/* Put a decimal number there. */
 static void
 onum(n)
 	int n;
@@ -113,6 +119,7 @@ dline(r)
 	os("[M");
 }
 
+/* Rows taken by the status line and the upper window. */
 static int
 top()
 {
@@ -121,6 +128,9 @@ top()
 
 /* -------------------------------------------------------- keyboard */
 
+/* Wait for a key; -1 at end of input. What the player should see must be on
+ * the screen before that.
+ */
 static int
 getk()
 {
@@ -134,6 +144,10 @@ getk()
 
 /* ---------------------------------------------------- lower window */
 
+/* New line in the lower window. In the last row the window moves up,
+ * because its first row is deleted. After a full window of text, wait, so
+ * that nothing scrolls away unread.
+ */
 static void
 lnl()
 {
@@ -158,6 +172,7 @@ lnl()
 	}
 }
 
+/* Put a character into the lower window. A full line wraps. */
 static void
 lput(c)
 	int c;
@@ -176,7 +191,7 @@ wflush()
 
 	if (wn == 0)
 		return;
-	if (lcol > 0 && lcol + wn > width)
+	if (lcol > 0 && lcol + wn > width)  /* the word does not fit */
 		lnl();
 	for (i = 0; i < wn; i++)
 		lput(wbuf[i]);
@@ -185,6 +200,7 @@ wflush()
 
 /* -------------------------------------------------------- output API */
 
+/* Show everything, including a word not yet complete. */
 void
 ioflush()
 {
@@ -192,6 +208,9 @@ ioflush()
 	oflush();
 }
 
+/* Output stream 3 writes to a table in the story's memory: two bytes for
+ * the length, filled in at the end, then the characters.
+ */
 void
 io3put(c)
 	int c;
@@ -205,6 +224,10 @@ io3put(c)
 	s3n[iom3 - 1] = n + 1;
 }
 
+/* Print a character to where output currently goes. In the lower window,
+ * letters are collected until a space or a new line shows where the word
+ * ends.
+ */
 void
 ioputc(c)
 	int c;
@@ -251,6 +274,7 @@ ioputc(c)
 	wbuf[wn++] = c;
 }
 
+/* Print a string. */
 void
 ioputs(s)
 	register char *s;
@@ -259,6 +283,7 @@ ioputs(s)
 		ioputc(*s++);
 }
 
+/* Print a signed number. */
 void
 ionum(n)
 	long n;
@@ -308,6 +333,10 @@ blank(a, b)
 	}
 }
 
+/* Set the height of the upper window. The text of the lower window stays
+ * where it is; only its cursor may have to move down. Version 3 also clears
+ * the new window.
+ */
 void
 iosplit(n)
 	int n;
@@ -334,6 +363,9 @@ iosplit(n)
 	}
 }
 
+/* Choose the window for the output. Going to the upper one always starts at
+ * its top left; the lower one keeps its place.
+ */
 void
 iosetw(w)
 	int w;
@@ -350,6 +382,10 @@ iosetw(w)
 		cup(lrow, lcol + 1);
 }
 
+/* Clear window w; -1 clears all and removes the upper window, -2 clears all
+ * and keeps it. The terminal has no clear command, so rows are deleted or
+ * overwritten with spaces.
+ */
 void
 ioerase(w)
 	int w;
@@ -367,6 +403,7 @@ ioerase(w)
 			uh = 0;
 		for (r = 0; r < scrrows; r++)
 			dline(ustat + 1);
+		/* Text starts at the top from version 5 on, and at the bottom before. */
 		lrow = (zver >= 5) ? top() + 1 : scrrows;
 		lcol = 0;
 		urow = 1;
@@ -391,6 +428,7 @@ ioerase(w)
 	lcount = 0;
 }
 
+/* Clear from the cursor to the end of the line, upper window only. */
 void
 ioeline()
 {
@@ -403,6 +441,7 @@ ioeline()
 	cup(ustat + urow, ucol);
 }
 
+/* Move the cursor in the upper window, kept inside it. */
 void
 iocursor(r, c)
 	int r, c;
@@ -422,6 +461,7 @@ iocursor(r, c)
 	cup(ustat + r, c);
 }
 
+/* Where is the cursor, counted from 1 in its window? */
 void
 iogetcur(r, c)
 	int *r, *c;
@@ -454,6 +494,9 @@ iostat()
 	if (zver > 3)
 		return;
 	wflush();
+	/* The first three global variables, numbers 16 to 18, hold the room, the
+	 * score or hour, and the moves or minutes. Bit 1 of the flags says which.
+	 */
 	h = (int)zvar(17);
 	m = (int)zvar(18);
 	if (zver == 3 && (zgetb((zaddr)H_FLAGS1) & 0x02)) {
@@ -465,6 +508,9 @@ iostat()
 	}
 	if (iodumb) {
 		oc('[');
+		/* The room name is printed by the normal routines, so their settings are
+		 * changed for a moment and put back after.
+		 */
 		savew = iowin; savebm = iobufm; save3 = iom3;
 		iowin = 0; iobufm = 0; iom3 = 0;
 		if (zvar(16) != 0)
@@ -486,6 +532,9 @@ iostat()
 	ucol = 2;
 	if (zvar(16) != 0)
 			tdecod(oname((int)zvar(16)));
+	/* Fill with spaces up to the right-hand part. A long room name is
+	 * overwritten by it.
+	 */
 	w = width - (int)strlen(right) - 1;
 	while (ucol < w) {
 		oc(' ');
@@ -509,6 +558,7 @@ iostat()
 
 /* ---------------------------------------------------- stream 3 */
 
+/* Begin output to the table at t. Calls can be nested. */
 void
 iostr3(t)
 	zaddr t;
@@ -522,6 +572,7 @@ iostr3(t)
 	iom3++;
 }
 
+/* End it and store the length in the table. */
 void
 iostr3e()
 {
@@ -545,6 +596,9 @@ rline(b, max, n0)
 	wflush();
 	lcount = 0;
 	n = n0;
+	/* Without a terminal the line is not edited. What was read before the end
+	 * of the input still counts.
+	 */
 	if (iodumb) {
 		oflush();
 		for (;;) {
@@ -558,12 +612,19 @@ rline(b, max, n0)
 		}
 		return (n);
 	}
+	/* The line editor: printing characters, backspace and Ctrl-U. A line
+	 * cannot be longer than the rest of the screen line, so that editing stays
+	 * simple.
+	 */
 	for (;;) {
 		c = getk();
 		if (c < 0)
 			return (-1);
 		if (c == '\n' || c == '\r')
 			break;
+		/* Backspace: step back, write a space over the character, step back
+		 * again.
+		 */
 		if (c == 8 || c == 127) {
 			if (n > 0 && lcol > 0) {
 				n--;
@@ -606,6 +667,10 @@ ioread(t, p)
 	if (zver <= 3)
 		iostat();
 	ioflush();
+	/* Byte 0 of the text buffer says how much fits. Up to version 4 that
+	 * includes the zero at the end. From version 5 on, byte 1 can say that
+	 * some characters are there already.
+	 */
 	max = zgetb(t);
 	if (zver <= 4)
 		max--;
@@ -635,6 +700,7 @@ ioread(t, p)
 	} else
 		lnl();
 	lcount = 0;
+	/* Store the line in small letters and split it into words. */
 	for (i = 0; i < n; i++)
 		zsetb(t + (long)off + (long)i, tlcase(b[i] & 0xFF));
 	if (zver <= 4)
@@ -643,6 +709,7 @@ ioread(t, p)
 		zsetb(t + 1L, n);
 	if (p != 0L)
 		ttoken(t, p, 0L, 0);
+	/* The key that ended the line: always Return here. */
 	return (13);
 }
 
@@ -652,6 +719,7 @@ iochar()
 {
 	int c;
 
+	/* One key, with Return as 13 and either delete key as 8. */
 	ioflush();
 	lcount = 0;
 	c = getk();
@@ -668,8 +736,11 @@ iochar()
 
 /* ------------------------------------------------- save / restore */
 
-static char	savname[32];
+static char	savname[32];  /* the name last used */
 
+/* Ask for the name of the save file. An empty answer takes the name shown.
+ * Returns 0 at the end of the input.
+ */
 static int
 askname(prompt)
 	char *prompt;
@@ -677,6 +748,10 @@ askname(prompt)
 	char b[40];
 	int n, i;
 
+	/* The first time, make a name from the story's: no directory, no
+	 * extension, and ten characters at most, because Coherent allows 14 with
+	 * the ".sav".
+	 */
 	if (savname[0] == 0) {
 		/* story name without its directory and extension, + .sav */
 		n = 0;
@@ -709,7 +784,7 @@ askname(prompt)
 	return (1);
 }
 
-static char	magic[] = "ZM9S";
+static char	magic[] = "ZM9S";  /* first bytes of a save file */
 
 /* the header bytes that identify a story: release, serial, checksum */
 static void
@@ -726,6 +801,7 @@ storyid(b)
 		b[8 + i] = zmem[H_CHECKSUM + i];
 }
 
+/* Write n bytes, in pieces that fit a 16-bit count. 0 on success. */
 static int
 wr(fd, p, n)
 	int fd;
@@ -744,6 +820,7 @@ wr(fd, p, n)
 	return (0);
 }
 
+/* Read exactly n bytes, in the same way. */
 static int
 rd(fd, p, n)
 	int fd;
@@ -762,6 +839,11 @@ rd(fd, p, n)
 	return (0);
 }
 
+/* Save the game: a header that identifies the file and the story, the
+ * registers, the stack and the calls in use, and all of dynamic memory.
+ * Returns 1 if that worked. The file is in this program's own format and
+ * suits the machine it was written on.
+ */
 int
 iosave()
 {
@@ -794,6 +876,9 @@ iosave()
 	return (1);
 }
 
+/* Restore it. Everything that can be checked is checked first, because once
+ * the stack has been read there is no way back.
+ */
 int
 iorest()
 {
@@ -809,6 +894,7 @@ iorest()
 		return (0);
 	}
 	storyid(id);
+	/* Check the kind of file, then the story, then the sizes. */
 	if (rd(fd, m, 4) || rd(fd, fid, 10) || rd(fd, (char *)v, sizeof v))
 		goto bad;
 	for (i = 0; i < 4; i++)
@@ -823,6 +909,9 @@ iorest()
 	if (v[3] != (long)zdyn || v[1] < 0L || v[1] > (long)STKSIZE ||
 	    v[2] < 0L || v[2] > (long)MAXFRAME)
 		goto bad;
+	/* The transcript and fixed-pitch bits belong to the player, not to the
+	 * saved game. zhdrset() then writes the size of this screen again.
+	 */
 	keep = zmem[H_FLAGS2 + 1] & 0x03;
 	zsp = (int)v[1];
 	zfp = (int)v[2];
@@ -845,6 +934,9 @@ bad:
 
 /* ------------------------------------------------------ start / end */
 
+/* Set up the terminal: a key at a time, no echo. If that fails, there is no
+ * terminal, and plain lines are used.
+ */
 void
 ioinit()
 {
@@ -860,7 +952,7 @@ ioinit()
 	ttynew.sg_flags &= ~ECHO;
 	ioctl(0, TIOCSETP, &ttynew);
 	ttyset = 1;
-	ustat = (zver <= 3) ? 1 : 0;
+	ustat = (zver <= 3) ? 1 : 0;  /* only these have a status line */
 	uh = 0;
 	ioerase(-1);
 	if (ustat)
@@ -870,6 +962,9 @@ ioinit()
 	cup(lrow, 1);
 }
 
+/* Leave the cursor below the text and put the terminal back. Safe to call
+ * twice.
+ */
 void
 ioend()
 {

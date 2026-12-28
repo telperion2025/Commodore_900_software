@@ -27,10 +27,10 @@ static int pzb, pzc, pzi;  /* board, cell and tile in hand selected */
 
 static int base[4] = { 0, 5, 3, 7 };	/* straight N|S, corner N|E, tee N|E|S */
 
-static int
 /* Turn a trace r quarter turns clockwise. Bits: 1 north, 2 east, 4 south, 8
  * west.
  */
+static int
 rotm(m, r)
 int m, r;
 {
@@ -39,16 +39,16 @@ int m, r;
 	return m;
 }
 
-static int
 /* The number of a tile shape from its letter. */
+static int
 ttype(c)
 int c;
 {
 	return c == 'S' ? 1 : (c == 'C' ? 2 : 3);
 }
 
-void
 /* Set up all boards from the text in world.c: two characters a cell. */
+void
 pz_init()
 {
 	int b, i;
@@ -268,8 +268,8 @@ pz_draw()
 		g_text(IX - 8, PY0 + 72, "NONE", 1);
 }
 
-int
 /* A key at the terminal. Returns 1 to leave it. */
+int
 pz_key(c)
 int c;
 {

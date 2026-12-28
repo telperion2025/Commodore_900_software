@@ -11,6 +11,7 @@
 char	*malloc();
 long	lseek();
 
+/* The machine's state; zm.h says what each one is. */
 int	zver;
 zaddr	zpc;
 zaddr	zflen;
@@ -29,10 +30,13 @@ static	int	zfd = -1;		/* the story file, open for paging */
 static	unsigned char *pgdat;		/* NPAGE * PGSIZE bytes */
 static	long	pgtag[NPAGE];		/* page number held, -1 if none */
 static	long	pguse[NPAGE];		/* last use, for LRU */
-static	long	pgclock;
+static	long	pgclock;  /* counts page accesses */
 static	int	pglast;			/* most recently used slot */
 static	int	npage;			/* slots actually allocated */
 
+/* Stop with a message. ioend() comes first, so that the terminal is usable
+ * again and the message is not lost.
+ */
 void
 zfatal(s)
 	char *s;
@@ -56,6 +60,9 @@ zsx(v)
 	return (v);
 }
 
+/* A story that writes outside dynamic memory is broken, or this program is.
+ * Say where it happened.
+ */
 static void
 zbadw(a)
 	zaddr a;
@@ -80,6 +87,9 @@ zfread(off, buf, len)
 		return (-1);
 	got = 0;
 	while (got < len) {
+		/* At most 8 KB in one read: the count is a 16-bit int, so a large one
+		 * would turn negative.
+		 */
 		chunk = len - got;
 		if (chunk > 8192)
 			chunk = 8192;
@@ -102,12 +112,16 @@ zpage(p)
 	int victim;
 	long oldest;
 
+	/* Most reads follow the one before in the same page. */
 	if (pgtag[pglast] == p) {
 		pguse[pglast] = ++pgclock;
 		return (pgdat + pglast * PGSIZE);
 	}
 	victim = 0;
 	oldest = pguse[0];
+	/* Look for the page, and on the way for the slot used longest ago. A slot
+	 * never used has time 0 and is taken first.
+	 */
 	for (i = 0; i < npage; i++) {
 		if (pgtag[i] == p) {
 			pglast = i;
@@ -127,6 +141,9 @@ zpage(p)
 	return (pgdat + victim * PGSIZE);
 }
 
+/* The byte at address a. The answer comes from memory, from the page cache,
+ * or is 0 outside the story.
+ */
 int
 zgetb(a)
 	register zaddr a;
@@ -138,6 +155,9 @@ zgetb(a)
 	return (zpage(a >> PGSHIFT)[(int)(a & (PGSIZE - 1))]);
 }
 
+/* The word at a, high byte first. The short way needs both bytes in memory;
+ * a word across the border goes byte by byte.
+ */
 zword
 zgetw(a)
 	register zaddr a;
@@ -151,6 +171,9 @@ zgetw(a)
 	return ((zword)((zgetb(a) << 8) | zgetb(a + 1)));
 }
 
+/* Store a byte. Only dynamic memory can be written, and that is always in
+ * memory, so pages never have to go back to disk.
+ */
 void
 zsetb(a, v)
 	zaddr a;
@@ -161,6 +184,7 @@ zsetb(a, v)
 	zmem[(unsigned)a] = v;
 }
 
+/* Store a word, high byte first. */
 void
 zsetw(a, v)
 	zaddr a;
@@ -173,6 +197,7 @@ zsetw(a, v)
 }
 
 /* instruction stream */
+/* The next byte of the instruction stream. The pc moves on. */
 int
 znextb()
 {
@@ -184,6 +209,7 @@ znextb()
 	return (zgetb(a));
 }
 
+/* The next word. */
 zword
 znextw()
 {
@@ -194,6 +220,10 @@ znextw()
 }
 
 /* unpack a packed address; S is 1 for strings, 0 for routines */
+/* Packed addresses let 16 bits reach the whole file: the real address is
+ * the number times 2, 4 or 8, depending on the version. Version 7 also adds
+ * an offset, which differs for routines and strings.
+ */
 zaddr
 zunpk(p, s)
 	unsigned p;
@@ -219,6 +249,9 @@ zhdrset()
 
 	f = zmem[H_FLAGS1];
 	if (zver <= 3) {
+		/* The bits differ between versions. Up to 3, bit 4 set would mean that
+		 * there is no status line.
+		 */
 		f &= ~0x70;		/* status line available, no split */
 		f |= 0x20;		/* screen splitting available */
 	} else {
@@ -227,11 +260,15 @@ zhdrset()
 	}
 	zmem[H_FLAGS1] = f;
 	/* flags 2: no pictures, undo, mouse, colours, sound, menus */
+	/* Clearing a bit here tells the story that a feature it asked for is not
+	 * available.
+	 */
 	zmem[H_FLAGS2 + 1] &= ~(0x08 | 0x10 | 0x20 | 0x40 | 0x80);
 	zmem[H_INTERP] = 6;		/* "IBM PC": a plain text console */
 	zmem[H_INTERP + 1] = 'C';
 	zmem[H_SCRROWS] = scrrows;
 	zmem[H_SCRCOLS] = scrcols;
+	/* Screen units are characters, so a character is 1 by 1. */
 	if (zver >= 5) {
 		zmem[H_SCRW] = 0;
 		zmem[H_SCRW + 1] = scrcols;
@@ -263,6 +300,7 @@ zreset()
 	zpc = (zaddr)zgetw((zaddr)H_INITPC);
 }
 
+/* Open the story, read its header and load as much as possible. */
 void
 zload(name)
 	char *name;
@@ -280,6 +318,9 @@ zload(name)
 	zver = hdr[H_VERSION];
 	if (zver < 1 || zver > 8 || zver == 6)
 		zfatal("unsupported story version (zm plays 1-5, 7 and 8)");
+	/* Dynamic memory, the part the story may change, ends where static memory
+	 * starts. The length field counts in units that grow with the version.
+	 */
 	zdyn = (hdr[H_STATIC] << 8) | hdr[H_STATIC + 1];
 	zflen = (long)((hdr[H_FLEN] << 8) | hdr[H_FLEN + 1]);
 	if (zver <= 3)
@@ -301,6 +342,9 @@ zload(name)
 	if (want < (long)zdyn + 2)
 		want = (long)zdyn + 2;
 	zmem = (unsigned char *)0;
+	/* Take what malloc will give, 2 KB less at each try, but never less than
+	 * dynamic memory.
+	 */
 	while (want >= (long)zdyn + 2) {
 		zmem = (unsigned char *)malloc((unsigned)want);
 		if (zmem != (unsigned char *)0)
@@ -316,6 +360,9 @@ zload(name)
 		zfatal("story file read error");
 
 	npage = 0;
+	/* Something is left on disk: set up the page cache, with fewer slots if
+	 * memory is short.
+	 */
 	if (zres < zflen) {
 		for (i = NPAGE; i >= 4; i -= 4) {
 			pgdat = (unsigned char *)malloc((unsigned)(i * PGSIZE));
@@ -331,6 +378,7 @@ zload(name)
 		}
 	}
 
+	/* Read the addresses of the tables once. They do not change. */
 	zabbr = (zaddr)zgetw((zaddr)H_ABBREVS);
 	zobjt = (zaddr)zgetw((zaddr)H_OBJECTS);
 	zglob = (zaddr)zgetw((zaddr)H_GLOBALS);
