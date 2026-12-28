@@ -6,6 +6,16 @@
 / Hidden lines: a face is drawn when the camera is in front of its
 / plane; an edge is drawn when either of its faces is.
 
+	/  How the parts work together, once a frame:
+	/    moveall   moves and turns every object (the player never moves)
+	/    drawall   builds each object's lines, erases what has changed and
+	/              draws it again
+	/    dustdraw  does the same for the specks of dust
+	/  Angles are small enough that sin a = a and cos a = 1. The two halves
+	/  of each rotation use the new value of the first half in the second,
+	/  which keeps the length of a vector from growing.
+	/  Vectors are in 1.14 fixed point: 16384 stands for 1.
+	/  r9 is the offset of the current object in objs nearly everywhere.
 	.shri
 	.globl	objinit, objnew, objfree, moveall, drawall, dustinit, dustdraw
 	.globl	gline, gplot, gmode, gbox, models, modelsf, proj
@@ -28,6 +38,8 @@ oi1:
 / The new object sits at the origin, facing +z, at rest.
 objnew:
 	clr	r9
+/ A free slot still has lines on the screen until the next drawall, so such
+/ a slot is passed over.
 on1:
 	cpb	objs+O_TYPE(r9), $0xFF
 	jr	nz, on2
@@ -40,6 +52,7 @@ on2:
 	jr	ult, on1
 	ld	r9, $-1
 	ret
+/ Clear the record, then give it straight axes and full energy.
 on3:
 	ldb	objs+O_TYPE(r9), rl0
 	clrb	objs+O_FL(r9)
@@ -62,6 +75,7 @@ on4:
 	ldb	rh0, $0
 	sll	r0, $2
 	ld	r1, r0
+	/ The radius is at offset 4 of the model.
 	ldl	rr2, models(r1)
 	inc	r3, $4
 	ld	r0, (rr2)
@@ -94,6 +108,8 @@ ma1:
 	ld	r12, r9
 	ld	r10, r9
 	ld	r13, $3
+/ The speed was multiplied by 4 above, since the vectors have 14 bits after
+/ the point and only the high word of the product is used.
 ma1a:
 	ld	r1, objs+O_NX(r12)
 	mult	rr0, r6
@@ -207,6 +223,8 @@ vrot3v:
 	jr	rot2
 
 / lrot2: the same for longs: A -= hi(k*B), B += hi(k*A)  (k = r8)
+/ Positions are longs. Near objects fit in 16 bits, where a multiplication
+/ takes far less time.
 lrot2:
 / both within +-16384: 16-bit products
 	ldl	rr2, objs(r12)
@@ -230,6 +248,8 @@ lrot2:
 	exts	rr2
 	ldl	objs(r13), rr2
 	ret
+/ The long way: rq0 is the 64-bit product, and the longword from r1 and r2
+/ is the product shifted down by 16.
 lr2:
 	ldl	rr2, objs(r13)
 	ld	r5, r8
@@ -264,6 +284,7 @@ drawall:
 	pushl	(rr14), rr12
 	clr	nerase
 	clr	r9
+/ First pass. tmpn is the number of lines in tmpl, the new picture.
 da1:
 	clr	tmpn
 	cpb	objs+O_TYPE(r9), $0xFF
@@ -297,6 +318,7 @@ da2a:
 	cp	r9, $NOBJ*OSZ
 	jr	ult, da1
 	clr	r9
+/ Second pass.
 da3:
 	calr	drawsl
 	add	r9, $OSZ
@@ -324,6 +346,7 @@ erase:
 	jp	z, er0
 	clr	r10
 	ld	r8, r13
+/ The same number of lines: compare all the coordinates.
 ec1:
 	ld	r0, tmpl(r10)
 	cp	r0, lbuf(r8)
@@ -342,6 +365,8 @@ ec1:
 	djnz	r11, ec1
 	clrb	objs+O_DW(r9)
 	ret
+/ r13 = slot * 384 is this object's place in lbuf (r9 = slot * 64, times
+/ 6). r0 to r3 become the box of the old picture, cut to the view.
 er1:
 	test	r12
 	jp	z, ep0
@@ -364,6 +389,8 @@ fb3:
 	cp	r3, $VY1
 	jr	le, fb4
 	ld	r3, $VY1
+/ Note the box in ebox. Then choose: clearing the box costs rows * (bytes +
+/ 5) / 4 in units of 40 cycles, and clearing the lines costs O_LC.
 fb4:
 	ld	r4, r3
 	sub	r4, r1
@@ -393,6 +420,7 @@ fb4a:
 	jr	uge, fb5
 	call	gbox
 	jr	ep0
+/ Draw the old lines again with the pixels cleared.
 fb5:
 	ld	r0, $1
 	call	gmode
@@ -421,6 +449,8 @@ ep0:
 	ld	r7, r5
 	clr	r8
 	clr	r12
+/ Copy a line to lbuf and widen the box: r4 to r7 are the smallest and
+/ largest x, then the smallest and largest y.
 ep1:
 	ld	r0, tmpl(r12)
 	ld	lbuf(r13), r0
@@ -459,6 +489,8 @@ ep7:
 	cp	r2, r3
 	jr	ge, ep7a
 	ld	r2, r3
+/ A line has as many pixels as its longer side, up to the screen's width;
+/ the 8 stands for the fixed cost of a line.
 ep7a:
 	cp	r2, $1024
 	jr	ule, ep8
@@ -491,6 +523,7 @@ drawsl:
 	test	r10
 	ret	z
 	clr	r8
+/ Does the object's box touch any erased box?
 ds1:
 	ld	r0, ebox(r8)
 	cp	r0, objs+O_BX1(r9)
@@ -508,6 +541,7 @@ ds2:
 	add	r8, $8
 	djnz	r10, ds1
 	ret
+/ Draw all its lines.
 ds3:
 	ld	r13, r9
 	add	r13, r13
@@ -538,11 +572,14 @@ emit:
 	ld	tmpn, r4
 	ret
 
+/ The eight directions of an explosion's spokes, 8 units long.
 sp8:
 	.word	8, 0, 6, 6, 0, 8, -6, 6, -8, 0, -6, -6, 0, -8, 6, -6
 
 / proj: r0 = x, r1 = y, r2 = z (z >= NEAR, |x|,|y| <= 16z)
 / -> r0, r1 = screen x, y.  Clobbers r4, r5.
+/ screen = centre + coordinate * 2^VSH / z. y grows downwards on the screen
+/ and upwards in space.
 proj:
 	ld	r5, r0
 	exts	rr4
@@ -559,6 +596,7 @@ proj:
 	ret
 
 / fit16: is the long rr2 within +-FAR?  Z set if so (r3 is the value).
+/ A single unsigned compare does for both limits.
 fit16:
 	ldl	rr4, rr2
 	addl	rr4, $FAR
@@ -578,6 +616,10 @@ build:
 	ldb	rh0, $0
 	sll	r0, $2
 	ld	r1, r0
+	/ rr10 = the model, from ships.s: counts of vertices, edges and faces, the
+	/ radius, then the vertices, the faces and the edges. Each vertex has
+	/ three words; a face has a normal of three bytes, a filler byte and its
+	/ distance; an edge has two vertices and the two faces that meet there.
 	ldl	rr10, models(r1)
 / near enough for a wireframe?
 	ldl	rr2, objs+O_X(r9)
@@ -601,6 +643,7 @@ build:
 	ld	r1, r0
 	ldl	rr10, modelsf(r1)
 	ld	r3, pz
+/ r5 = z + R is the farthest depth of any part of the object.
 bu0:
 / trivial rejects: behind, or off to a side (90 degree view)
 	ld	r4, objs+O_R(r9)
@@ -629,7 +672,7 @@ bu2:
 	cp	r6, r5
 	ret	gt
 / tiny?  then a dot
-	cp	r4, $128
+	cp	r4, $128  / big ones are never a dot
 	jr	uge, bu3
 	ld	r5, r4
 	sll	r5, $VDOT
@@ -648,6 +691,8 @@ bu3:
 	sral	rr0, $14
 	neg	r1
 	ld	camx, r1
+	/ Since the axes are at right angles, the reverse of the rotation is three
+	/ dot products, one with each axis.
 	ld	r1, px
 	mult	rr0, objs+O_RX(r9)
 	ld	r3, py
@@ -679,6 +724,7 @@ bu3:
 	add	r1, r0
 	add	r1, r1
 	clr	r13
+/ No vertex has been transformed yet. rr6 is moved past them, to the faces.
 bv0:
 	clrb	vf(r13)
 	inc	r13, $1
@@ -691,6 +737,8 @@ bv0:
 	ldb	rh0, $0
 	ld	r12, r0
 	clr	r13
+/ The camera is in front of a face when the dot product with the normal is
+/ greater than the face's distance from the centre.
 bf1:
 	ldb	rl1, (rr6)
 	extsb	r1
@@ -721,6 +769,7 @@ bf1:
 	ldb	rl0, (rr2)
 	ldb	rh0, $0
 	ld	r12, r0
+/ rl0 and rl1 = the two vertices, rl2 and rl3 = the two faces.
 be1:
 	ldb	rl0, (rr6)
 	inc	r7, $1
@@ -742,6 +791,7 @@ be1:
 	ld	ea, r0
 	ld	eb, r1
 	ld	r8, r0
+	/ Vertices are transformed only when an edge needs them, and only once.
 	calr	vert
 	ld	r8, eb
 	calr	vert
@@ -749,6 +799,7 @@ be1:
 	ld	r3, eb
 	ldb	rl0, vf(r2)
 	andb	rl0, vf(r3)
+	/ vf is 1 for a vertex on the screen and 2 for one that needs clipping.
 	cpb	rl0, $1
 	jr	nz, be2
 	add	r2, r2
@@ -776,6 +827,7 @@ be9:
 	jp	emit
 
 / bhud: the crosshair, and the player's beams while lfire is set
+/ Four short lines around the centre, which stays empty.
 bhud:
 	ld	r0, $488
 	ld	r1, $256
@@ -812,6 +864,7 @@ bhud:
 	jp	emit
 
 / bexpl: an exploding object - eight spokes flying out from its centre
+/ O_EX, the age of the explosion, sets how far the spokes have moved out.
 bexpl:
 	ldl	rr2, objs+O_X(r9)
 	calr	fit16
@@ -854,6 +907,7 @@ bx1:
 	add	r4, r3
 	ld	r11, r4
 	clr	r12
+/ One spoke: r10 and r11 are the distances of its two ends.
 bx2:
 	ld	r5, sp8(r12)
 	ld	r7, sp8+2(r12)
@@ -884,6 +938,10 @@ bx2:
 	ret
 
 / vert: make sure vertex r8 is transformed (and projected if it can be)
+/ r8 = the vertex number. Its three model coordinates go to r4, r5 and r2.
+/ position = x * side + y * roof + z * nose + centre of the object. The
+/ model is in units of 4, so the high word of the product with a 1.14
+/ number is the right size as it is.
 vert:
 	ldb	rl0, vf(r8)
 	testb	rl0
@@ -960,6 +1018,7 @@ vt2:
 vt3:
 	cp	r4, r3
 	ret	gt
+/ On the screen, or near enough to it for 16-bit coordinates.
 vt1:
 	ldb	vf(r8), $1
 	calr	proj
@@ -980,6 +1039,7 @@ clipedge:
 	popl	rr10, (rr14)
 	popl	rr6, (rr14)
 	ret
+/ Copy both ends to ept, where they may be changed.
 clipe:
 	ld	r2, ea
 	add	r2, r2
@@ -998,6 +1058,9 @@ clipe:
 	ld	r0, vzv(r2)
 	ld	ept+10, r0
 	clr	r6
+/ For each of the five planes in turn (r6). ef0 and ef1 say how far each
+/ end is outside. Both outside: the edge is not visible. Both inside:
+/ nothing to do. Else move the outer end to the plane.
 ce1:
 	clr	r7
 	calr	pf
@@ -1032,6 +1095,8 @@ ce4:
 / out = r8, in = r10; num = fout (rr2), den = fout - fin
 	ldl	rr0, rr2
 	subl	rr0, rr4
+/ Halve numerator and denominator until they fit 16 bits; their ratio is
+/ what counts.
 ce5:
 	cpl	rr0, $32768
 	jr	ult, ce6
@@ -1042,6 +1107,7 @@ ce6:
 	ld	enum, r3
 	ld	eden, r1
 	ld	r13, $3
+/ new = out + (in - out) * num / den, for x, y and z.
 ce7:
 	ld	r1, ept(r10)
 	sub	r1, ept(r8)
@@ -1056,6 +1122,7 @@ ce7:
 	test	r6
 	jr	nz, ce8
 	ld	r0, ept+4(r8)
+	/ Rounding must not leave z below the near plane.
 	cp	r0, $NEAR
 	jr	ge, ce8
 	ld	ept+4(r8), $NEAR
@@ -1089,6 +1156,7 @@ pf:
 	sub	r1, r4
 	exts	rr0
 	ret
+/ The side planes: f = (+-x or +-y) - 16 z.
 pf1:
 	ld	r3, r4
 	exts	rr2
@@ -1124,6 +1192,7 @@ bfar:
 	ret	z
 	ldl	rr6, objs+O_X(r9)
 	ldl	rr2, objs+O_Y(r9)
+/ Halve all three until z is small enough. The direction stays the same.
 bd1:
 	cpl	rr4, $2048
 	jr	ult, bd2
@@ -1131,6 +1200,7 @@ bd1:
 	sral	rr6, $1
 	sral	rr2, $1
 	jr	bd1
+/ Off the screen if x or y still needs more than 16 bits.
 bd2:
 	ld	r1, r7
 	exts	rr0
@@ -1175,6 +1245,7 @@ ps1:
 	calr	proj
 	cp	r0, r0
 	ret
+/ Not visible: leave with Z clear.
 ps9:
 	ld	r3, $1
 	test	r3
@@ -1194,6 +1265,7 @@ bplanet:
 	ldl	rr2, objs+O_Y(r9)
 	ld	r13, objs+O_R(r9)
 	clr	r12
+/ Scale the position and the radius down together, as above.
 bp1:
 	cpl	rr4, $16384
 	jr	ult, bp2
@@ -1237,6 +1309,7 @@ bp2:
 	ld	r2, r0
 	ld	r3, r1
 	jp	emit
+/ A small circle needs only half the points.
 bp3:
 	ld	r12, $4
 	cp	r1, $32
@@ -1247,6 +1320,7 @@ bp4:
 	calr	cpt
 	ld	r6, r2
 	ld	r7, r3
+/ From each point to the next, all the way round.
 bp5:
 	add	r13, r12
 	calr	cpt
@@ -1260,6 +1334,9 @@ bp5:
 	ret
 
 / cpt: point r13/2 of the circle (px,py,prad) -> r2, r3
+/ The sine comes from the same table, 8 entries (16 bytes) on: that is a
+/ quarter of a turn further, which gives -sin. The sign does not matter, as
+/ the circle is closed.
 cpt:
 	ld	r1, prad
 	mult	rr0, costab(r13)
@@ -1296,6 +1373,7 @@ di1:
 	ret
 
 / dnew: a new speck r9 somewhere ahead
+/ x in -2048..2047, y in -1024..1023, z in 600..2647.
 dnew:
 	calr	rnd
 	and	r0, $4095
@@ -1318,6 +1396,7 @@ dustdraw:
 	ld	r0, $1
 	call	gmode
 	clr	r9
+/ Clear all the old specks first; -1 means nothing is on the screen.
 dd0:
 	ld	r0, dsx(r9)
 	cp	r0, $-1
@@ -1332,6 +1411,7 @@ dd0a:
 	call	gmode
 	clr	r9
 dd1:
+/ The same motion as in moveall, on 16-bit coordinates.
 dd2:
 	ld	r0, dz(r9)
 	sub	r0, pspeed
@@ -1361,6 +1441,8 @@ dd3:
 	mult	rr0, r8
 	add	r0, dz(r9)
 	ld	dz(r9), r0
+/ A speck that has gone past, or is outside the view, is replaced by a new
+/ one ahead.
 dd4:
 	ld	r2, dz(r9)
 	cp	r2, $64
@@ -1421,43 +1503,43 @@ costab:
 
 	.prvd
 	.even
-seed:	.word	0x1D2B
-pspeed:	.word	0
+seed:	.word	0x1D2B  / of the random numbers
+pspeed:	.word	0  / the player's speed, roll and pitch
 proll:	.word	0
 ppitch:	.word	0
-frame:	.word	0
-tmpn:	.word	0
-lfire:	.word	0
-ecx:	.word	0
+frame:	.word	0  / frames since the start
+tmpn:	.word	0  / lines in tmpl
+lfire:	.word	0  / the player's laser is on
+ecx:	.word	0  / centre of an explosion
 ecy:	.word	0
-nerase:	.word	0
-ebox:	.blkw	4*NOBJ
-px:	.word	0
+nerase:	.word	0  / boxes erased this frame
+ebox:	.blkw	4*NOBJ  / those boxes
+px:	.word	0  / position of the object being built
 py:	.word	0
 pz:	.word	0
-prad:	.word	0
-camx:	.word	0
+prad:	.word	0  / radius of a circle
+camx:	.word	0  / the camera in model space
 camy:	.word	0
 camz:	.word	0
-ea:	.word	0
+ea:	.word	0  / the two vertices of the edge
 eb:	.word	0
-enum:	.word	0
+enum:	.word	0  / clipping ratio
 eden:	.word	0
-ef0:	.long	0
+ef0:	.long	0  / how far each end is outside
 ef1:	.long	0
-ept:	.blkw	6
-vxv:	.blkw	32
+ept:	.blkw	6  / the two ends being clipped
+vxv:	.blkw	32  / vertices: position in space
 vyv:	.blkw	32
 vzv:	.blkw	32
-sxv:	.blkw	32
+sxv:	.blkw	32  / vertices: position on the screen
 syv:	.blkw	32
-vf:	.blkb	32
-fv:	.blkb	16
-dx:	.blkw	NDUST
+vf:	.blkb	32  / vertices: 0 not done, 1 visible, 2 to clip
+fv:	.blkb	16  / faces: 1 = turned to the camera
+dx:	.blkw	NDUST  / dust: position in space
 dy:	.blkw	NDUST
 dz:	.blkw	NDUST
-dsx:	.blkw	NDUST
+dsx:	.blkw	NDUST  / dust: position on the screen
 dsy:	.blkw	NDUST
-tmpl:	.blkb	LSZ
-objs:	.blkb	NOBJ*OSZ
-lbuf:	.blkb	NOBJ*LSZ
+tmpl:	.blkb	LSZ  / the new lines of one object
+objs:	.blkb	NOBJ*OSZ  / the objects
+lbuf:	.blkb	NOBJ*LSZ  / the lines on the screen, for each object

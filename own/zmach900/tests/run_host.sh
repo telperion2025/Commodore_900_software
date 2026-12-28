@@ -11,6 +11,8 @@ work=${WORK:-/tmp/zm900-test}
 mkdir -p "$work"
 sh "$here/fetch_stories.sh" "$work/stories"
 CC=${CC:-cc}
+# The sanitizers find the memory errors that a 16-bit machine would hide.
+# SANITIZE=0 leaves them out.
 FLAGS="-std=gnu89 -DHOST -w -g"
 [ "${SANITIZE:-1}" = 1 ] && FLAGS="$FLAGS -fsanitize=address,undefined -fno-sanitize-recover=all"
 $CC $FLAGS -o "$work/zm" "$src"/*.c

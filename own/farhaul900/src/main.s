@@ -13,12 +13,13 @@
 	.globl	fsh, ash, energy, nmiss, legal, dead, firek, missk
 	.globl	ecmk, galjump, cload, credits, eqflags, holdcap
 
-MAXSPD	= 40
-MAXROLL	= 2400
-MAXPIT	= 1600
+MAXSPD	= 40  / speed, units a frame
+MAXROLL	= 2400  / roll, 0.16 radians a frame
+MAXPIT	= 1600  / pitch, the same
 
 / game_(bench): bench = 0 to play, or the number of frames to run with
 / fixed controls (for timing) before returning.
+/ A C function: its arguments are on the stack and it keeps r8 to r13.
 game_:
 	ld	r0, 4(r15)
 	ld	r1, 6(r15)
@@ -29,6 +30,7 @@ game_:
 	call	ginit
 	call	gv3d
 	ld	stslot, $-1
+	/ A timing run goes straight to a fixed scene, with no title screen.
 	ld	r0, bench
 	test	r0
 	jr	z, play
@@ -50,13 +52,15 @@ play:
 	calr	title
 	call	cload
 	ld	r0, scene
+/ The scenes 6 to 9 are the test starts of fh.c. 0 is a normal game, which
+/ begins with the title and loads the saved commander if there is one.
 pl7:
 	cp	r0, $6
 	jr	nz, pl7a
 / farhaul -r: a rich commander with everything fitted (shop test)
 	ldl	rr2, $50000
 	ldl	credits, rr2
-	ld	eqflags, $31
+	ld	eqflags, $31  / all five items
 	ld	holdcap, $35
 	jp	pdock
 pl7a:
@@ -64,6 +68,7 @@ pl7a:
 	jr	z, pl8
 	cp	r0, $8
 	jr	nz, pl9
+/ The target is put 2500 units straight ahead, whatever spawnat chose.
 pl8:
 / farhaul -c: start in flight with a pirate ahead (combat test)
 	call	gcls
@@ -109,6 +114,8 @@ pl9:
 	ld	pspeed, $6
 	calr	dashinit
 	jr	gl0
+/ In the station: repair, new prices, then the docked screens until the
+/ player launches (r0 = 0) or quits.
 pdock:
 	call	arefit
 	call	mkmarket
@@ -123,12 +130,16 @@ pdock:
 	calr	dashinit
 	ldl	rr4, $m_launch
 	calr	msg
+/ Start of a flight: take the time, and stop any turn.
 gl0:
 	call	msec_
 	ld	tlast, r1
 	ld	tsec, r1
 	clr	rroll
 	clr	rpitch
+/ The main loop, once a frame. The keys set flags, which are dealt with
+/ here: quit, jump, galactic jump. Then comes combat, movement, the test
+/ for docking, and all the drawing.
 gl1:
 	calr	input
 	ld	r0, quit
@@ -155,7 +166,7 @@ glm:
 	call	dockchk
 	cp	r0, $1
 	jr	z, gdock
-	cp	r0, $2
+	cp	r0, $2  / ran into the station
 	jr	nz, gl1a
 	clr	pspeed
 	ldl	rr4, $m_hit
@@ -206,6 +217,7 @@ gd1:
 	jr	z, gd1
 	clr	pspeed
 	jp	play
+/ A jump. hypchk says whether the selected system can be reached.
 ghyp:
 	clr	hypf
 	call	hypchk
@@ -218,6 +230,7 @@ ghyp:
 gh0:
 	calr	msg
 	jr	gl1a
+/ A galactic jump, if the drive is fitted.
 ggal:
 	clr	galf
 	call	galjump
@@ -236,6 +249,7 @@ gg1:
 	ldl	rr4, $m_galjmp
 	calr	msg
 	jp	gl0
+/ Arrived: empty space and set up the new system.
 gh1:
 	call	gcls
 	call	objinit
@@ -260,6 +274,7 @@ title:
 	ldb	rl0, $T_CORSAIR
 	ldl	rr4, $0
 	ldl	rr6, $0
+	/ A Corsair 260 units ahead, turning about two of its axes.
 	ldl	rr2, $260
 	ld	r8, $220
 	ld	r10, $140
@@ -283,6 +298,7 @@ title:
 	call	msec_
 	ld	tlast, r1
 	ld	tsec, r1
+/ Nothing else moves here, so the usual loop is cut down to this.
 ti1:
 	call	moveall
 	call	drawall
@@ -312,6 +328,8 @@ deco:
 	ld	r10, $VY1
 	add	r10, $16
 	ldb	rl4, $0xAA
+/ One pixel row at a time. rl4 is the pattern, turned over after each row,
+/ which gives the checkerboard.
 de1:
 	ld	r0, r8
 	ld	r1, $VX0
@@ -353,6 +371,7 @@ de3:
 	jr	le, de1
 / the lines: inner and outer frame, struts, ticks and horizon marks
 	ldl	rr10, $declines
+/ Four words a line, up to the -1 at the end of the table.
 de4:
 	ld	r0, (rr10)
 	cp	r0, $-1
@@ -413,6 +432,8 @@ msg:
 pace:
 / the clock ticks every 10 ms, so keep a running target (+33 ms a
 / frame) rather than waiting 33 ms from now, which would cap at 25 fps
+/ Wait for the 33 ms to pass. The unsigned subtraction is right even when
+/ the 16-bit clock wraps.
 pc1:
 	call	msec_
 	ld	r0, r1
@@ -424,6 +445,8 @@ pc1:
 	cp	r0, $100
 	jr	ult, pc2
 	ld	r2, r1
+/ More than 100 ms late: start again from now, rather than run too fast to
+/ catch up. Once a second, work out the frames per second.
 pc2:
 	ld	tlast, r2
 	ld	r0, r1
@@ -449,6 +472,7 @@ input:
 	ld	ppitch, $300
 	ld	pspeed, $12
 	ret
+/ gotr and gotp note whether a roll or pitch key came in this frame.
 in0:
 	clr	gotr
 	clr	gotp
@@ -456,51 +480,52 @@ in1:
 	call	key_
 	cp	r1, $-1
 	jp	z, in8
-	cpb	rl1, $44
+	cpb	rl1, $44  / ,
 	jr	z, inrl
-	cpb	rl1, $60
+	cpb	rl1, $60  / <
 	jr	z, inrl
-	cpb	rl1, $46
+	cpb	rl1, $46  / .
 	jr	z, inrr
-	cpb	rl1, $62
+	cpb	rl1, $62  / >
 	jr	z, inrr
-	cpb	rl1, $115
+	cpb	rl1, $115  / s
 	jr	z, inpu
-	cpb	rl1, $120
+	cpb	rl1, $120  / x
 	jr	z, inpd
-	cpb	rl1, $32
+	cpb	rl1, $32  / space
 	jr	z, infa
-	cpb	rl1, $47
+	cpb	rl1, $47  / slash
 	jr	z, insl
-	cpb	rl1, $97
+	cpb	rl1, $97  / a: fire
 	jr	nz, in1a
 	ld	firek, $1
 	jr	in1
 in1a:
-	cpb	rl1, $109
+	cpb	rl1, $109  / m: missile
 	jr	nz, in1b
 	ld	missk, $1
 	jr	in1
 in1b:
-	cpb	rl1, $104
+	cpb	rl1, $104  / h: jump
 	jr	nz, in1c
 	ld	hypf, $1
 	jp	in1
 in1c:
-	cpb	rl1, $101
+	cpb	rl1, $101  / e: ECM
 	jr	nz, in1d
 	ld	ecmk, $1
 	jp	in1
 in1d:
-	cpb	rl1, $103
+	cpb	rl1, $103  / g: galactic jump
 	jr	nz, in1q
 	ld	galf, $1
 	jp	in1
 in1q:
-	cpb	rl1, $113
+	cpb	rl1, $113  / q: quit
 	jp	nz, in1
 	ld	quit, $1
 	ret
+/ Each key adds to the turn, so holding it down turns faster.
 inrl:
 	ld	r0, rroll
 	sub	r0, $800
@@ -598,6 +623,7 @@ demo:
 	ldl	rr2, $450
 	ldl	objs+O_Z(r9), rr2
 	ret
+/ Scene 0: many ships near by, for the slowest case.
 demo0:
 	test	r0
 	jp	nz, demo1
@@ -779,6 +805,8 @@ place:
 
 / ------------------------------------------------------------------
 / the dashboard (rows 512-799)
+/ Draw the parts of the dashboard that do not change. The values follow in
+/ dash, which draws only those that differ from the last time.
 dashinit:
 	ld	r0, $514
 	clr	r1
@@ -793,6 +821,7 @@ dashinit:
 	ld	r0, bench
 	test	r0
 	jr	nz, dsi1
+	/ The name of the system and the fuel, on the title line.
 	call	tclr
 	ld	r9, cursys
 	call	sysname
@@ -857,6 +886,7 @@ dsi1:
 	ld	r2, r0
 	ld	r3, $528
 	call	gline
+	/ A small arrow in the middle of the scanner is the player.
 	ld	r0, $824
 	ld	r1, $660
 	ld	r2, $828
@@ -869,6 +899,7 @@ dsi1:
 	call	gline
 	calr	deco
 	call	gv3d
+	/ Forget the values shown, so that dash draws them all.
 	ld	r0, $-1
 	ld	lspd, r0
 	ld	lfsh, r0
@@ -879,6 +910,7 @@ dsi1:
 	ld	lfps, r0
 	ret
 
+/ A label at the left edge of row r0.
 dlabel:
 	ld	r1, $2
 	jp	gtext
@@ -902,6 +934,8 @@ bar:
 	ldb	rl4, $0xFF
 	jp	gfill
 
+/ Each value has a copy of what is on the screen: lspd for the speed, lfsh
+/ and lash for the shields, and so on.
 dash:
 	ld	r2, pspeed
 	cp	r2, lspd
@@ -940,6 +974,7 @@ da4:
 	ld	r1, $12
 	ld	r3, $1
 	call	gnum
+/ Below 32 the legal record is clean, below 96 an offender.
 da5:
 	ld	r2, legal
 	cp	r2, lleg
@@ -1055,23 +1090,23 @@ m_arrive:	.ascii	"Jump complete.  The station is ahead."
 
 	.prvd
 	.even
-bench:	.word	0
-scene:	.word	0
+bench:	.word	0  / frames to run, 0 = play
+scene:	.word	0  / special start, 0 = normal
 quit:	.word	0
-tlast:	.word	0
-tsec:	.word	0
-fsec:	.word	0
-fps:	.word	0
-lfps:	.word	-1
+tlast:	.word	0  / clock at the last frame
+tsec:	.word	0  / clock at the last full second
+fsec:	.word	0  / frame number then
+fps:	.word	0  / frames per second
+lfps:	.word	-1  / values shown on the dashboard
 lspd:	.word	-1
 lfsh:	.word	-1
 lash:	.word	-1
 lenr:	.word	-1
 lmis:	.word	-1
 lleg:	.word	-1
-rroll:	.word	0
+rroll:	.word	0  / turn built up by the keys
 rpitch:	.word	0
-gotr:	.word	0
+gotr:	.word	0  / a key was seen this frame
 gotp:	.word	0
-hypf:	.word	0
-galf:	.word	0
+hypf:	.word	0  / jump asked for
+galf:	.word	0  / galactic jump asked for

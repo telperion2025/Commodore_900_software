@@ -10,23 +10,26 @@
  */
 #include "lr.h"
 
-#define GX	384
+#define GX	384  /* the grid on the screen */
 #define GY	(PY0 + 112)
-#define CS	112
-#define IX	872
+#define CS	112  /* size of a cell */
+#define IX	872  /* the tiles in hand */
 
 extern int nhave;
 int rnd();
 
 static int pcell[NBOARD][16];	/* 0 free, -1 burnt, -2 fixed, else item */
-static char prot[NBOARD][16];
+static char prot[NBOARD][16];  /* quarter turns of the tile in a cell */
 static char pfix[NBOARD][16];	/* fixed tile type 1..3 */
-static char irot[NITEM];
-static char pwr[16];
-static int pzb, pzc, pzi;
+static char irot[NITEM];  /* the same for a tile in hand */
+static char pwr[16];  /* cells with power, set by flood */
+static int pzb, pzc, pzi;  /* board, cell and tile in hand selected */
 
 static int base[4] = { 0, 5, 3, 7 };	/* straight N|S, corner N|E, tee N|E|S */
 
+/* Turn a trace r quarter turns clockwise. Bits: 1 north, 2 east, 4 south, 8
+ * west.
+ */
 static int
 rotm(m, r)
 int m, r;
@@ -36,6 +39,7 @@ int m, r;
 	return m;
 }
 
+/* The number of a tile shape from its letter. */
 static int
 ttype(c)
 int c;
@@ -43,6 +47,7 @@ int c;
 	return c == 'S' ? 1 : (c == 'C' ? 2 : 3);
 }
 
+/* Set up all boards from the text in world.c: two characters a cell. */
 void
 pz_init()
 {
@@ -263,6 +268,7 @@ pz_draw()
 		g_text(IX - 8, PY0 + 72, "NONE", 1);
 }
 
+/* A key at the terminal. Returns 1 to leave it. */
 int
 pz_key(c)
 int c;
@@ -287,11 +293,13 @@ int c;
 			break;
 		it = pcell[b][pzc];
 		if (it > 0) {
+			/* Take the tile back. */
 			ihave[it] = 1;
 			irot[it] = prot[b][pzc];
 			pcell[b][pzc] = 0;
 			nhave++;
 		} else if (it == 0 && n > 0) {
+			/* Put down the selected tile. */
 			it = inv(b, pzi);
 			ihave[it] = 2;
 			pcell[b][pzc] = it;
@@ -312,6 +320,7 @@ int c;
 		}
 		break;
 	}
+	/* A board stays restored once its trace is complete. */
 	if (!was && flood(b)) {
 		boards[b] = 1;
 		for (n = 0; n < NBOARD && boards[n]; n++)

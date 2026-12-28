@@ -12,6 +12,8 @@ from mkdata import (G, has, hasnt, here, flag, noflag, nearx, chance,
 G.title = 'Brick Hammerstrom and the Velvet Nebula'
 G.start = ('bridge', 14, 470)
 
+# Verbs of the story, each with its synonyms. The nouns come with the
+# objects below.
 v = G.vocab
 v('talk', 'speak chat converse ask greet hello hi')
 v('flirt', 'wink seduce woo charm compliment smile kiss smooch romance')

@@ -28,6 +28,7 @@ STEPS = [
 ]
 
 
+# The commands as they would be typed, with or without the "!" lines.
 def keys(host=True, dumpdir=''):
     out = []
     for s in STEPS:
@@ -38,7 +39,7 @@ def keys(host=True, dumpdir=''):
             if host:
                 out.append(s + '\n')
         elif s.startswith('W'):
-            d, n = s[1], int(s.split()[1])
+            d, n = s[1], int(s.split()[1])  # the key and how often
             out.append(d * n)
         else:
             out.append(s + '\n')

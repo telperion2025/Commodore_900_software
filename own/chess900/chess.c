@@ -52,6 +52,10 @@ long time();
 /* ------------------------------------------------------------------ */
 /* Board representation                                                */
 
+/* The board is an array of 128 squares, 16 for each rank, of which only the
+ * first 8 exist. A step that leaves the board always gives a square with a
+ * bit of 0x88 set, so OFFB needs just one test.
+ */
 #define EMPTY   0
 #define PAWN    1
 #define KNIGHT  2
@@ -61,15 +65,15 @@ long time();
 #define KING    6
 #define WHITE   0
 #define BLACK   1
-#define BLK     8
+#define BLK     8  /* added to a black piece */
 
 #define COLOR(p)    ((p) >> 3)
 #define TYPE(p)     ((p) & 7)
-#define SQ64(s)     (((s) + ((s) & 7)) >> 1)
+#define SQ64(s)     (((s) + ((s) & 7)) >> 1)  /* 0x88 square to 0-63 */
 #define FILEOF(s)   ((s) & 7)
 #define RANKOF(s)   ((s) >> 4)
 #define OFFB(s)     ((s) & 0x88)
-#define ZI(p)       (COLOR(p) * 6 + TYPE(p) - 1)
+#define ZI(p)       (COLOR(p) * 6 + TYPE(p) - 1)  /* index 0-11 of a piece in zob */
 
 /* moves: from | to << 7 | promo << 14 (promo 0=Q 1=R 2=B 3=N) */
 #define MFROM(m)    ((int)((m) & 127))
@@ -78,16 +82,17 @@ long time();
 #define MKMOVE(f, t, pr) ((unsigned)(f) | ((unsigned)(t) << 7) | ((unsigned)(pr) << 14))
 #define PROPIECE(m) (QUEEN - MPRO(m))
 
-#define INF     32000
-#define MATE    30000
-#define MATEIN  29000
-#define MAXPLY  48
+#define INF     32000  /* above every real score */
+#define MATE    30000  /* mate now; mate in n plies is MATE - n */
+#define MATEIN  29000  /* any score above this is a mate */
+#define MAXPLY  48  /* deepest line of the search */
 #define MAXM    1600
-#define MAXHIST 300
+#define MAXHIST 300  /* half-moves in a game */
 #ifndef TTSIZE
 #define TTSIZE  1024
 #endif
 
+/* What a stored score means: exact, at least this, or at most this. */
 #define TT_EXACT 1
 #define TT_LOWER 2
 #define TT_UPPER 3
@@ -96,11 +101,12 @@ int board[128];
 int side;               /* side to move */
 int castle;             /* 1 WK, 2 WQ, 4 BK, 8 BQ */
 int ep;                 /* en-passant target square or -1 */
-int fifty;
-int ksq[2];
-long hkey;
-int hply;
+int fifty;  /* half-moves since a capture or pawn move */
+int ksq[2];  /* squares of the kings */
+long hkey;  /* hash of the position */
+int hply;  /* half-moves made so far */
 
+/* One entry for each move made, with everything unmake cannot work out. */
 unsigned h_move[MAXHIST];
 int h_capt[MAXHIST];    /* captured piece; | 32 = en passant */
 int h_piece[MAXHIST];   /* the piece that moved */
@@ -109,27 +115,38 @@ int h_ep[MAXHIST];
 int h_fifty[MAXHIST];
 long h_key[MAXHIST];
 
+/* Zobrist hashing: a random number for every piece on every square, and for
+ * castling rights, en-passant file and side. The hash is the XOR of those
+ * that apply, so a move changes it with a few operations.
+ */
 long zob[12][64];
 long zcas[16];
 long zep[8];
 long zside;
 
-int cmask[128];
+int cmask[128];  /* castling rights left after a move here */
 int aligned[240];       /* [k - f + 119]: k and f share a line */
 int lhint = -1;         /* 0: side to move is known not to be in check */
 
+/* The moves of all plies follow each other; those of ply p are the entries
+ * from first[p] to first[p + 1] - 1.
+ */
 unsigned mlist[MAXM];
 int mscore[MAXM];
 int first[MAXPLY + 2];
 
+/* Transposition table: results of positions already searched. The low bits
+ * of the hash select the entry, 16 other bits check that it is the right
+ * one.
+ */
 unsigned tt_lock[TTSIZE];
 unsigned tt_move[TTSIZE];
 int tt_score[TTSIZE];
 char tt_depth[TTSIZE];
 char tt_flag[TTSIZE];
 
-unsigned killer[MAXPLY][2];
-int hist[12][64];
+unsigned killer[MAXPLY][2];  /* quiet moves that were good at this ply */
+int hist[12][64];  /* how often a move cut off the search */
 
 int kdir[8] = { 1, -1, 16, -16, 17, 15, -17, -15 };
 int ndir[8] = { 33, 31, 18, 14, -33, -31, -18, -14 };
@@ -138,9 +155,9 @@ long nodes;
 long maxnodes;
 long t_start;
 long t_limit;
-int stopped;
-unsigned rootbest;
-unsigned prevbest;
+int stopped;  /* 1 = the time is up, leave the search */
+unsigned rootbest;  /* best move so far in this iteration */
+unsigned prevbest;  /* best move of the iteration before */
 
 int start_from_initial;     /* book only applies to normal games */
 int pondering;              /* searching on the opponent's time */
@@ -200,7 +217,7 @@ void init_tables()
 			aligned[kdir[i] * j + 119] = 1;
 }
 
-long zkey_calc()
+long zkey_calc()  /* the hash from scratch, after set_fen */
 {
 	long k;
 	int s, p;
@@ -339,10 +356,13 @@ void new_game()
 /* ------------------------------------------------------------------ */
 /* Piece lists and incrementally kept material + piece-square score     */
 
+/* Piece values in hundredths of a pawn, for the middlegame (mg) and the
+ * endgame (eg). The two scores are mixed by the material that is left.
+ */
 int val_mg[7] = { 0, 90, 310, 330, 480, 950, 0 };
 int val_eg[7] = { 0, 110, 300, 320, 530, 980, 0 };
 int phase_w[7] = { 0, 0, 1, 1, 2, 4, 0 };
-int pass_mg[8] = { 0, 2, 5, 10, 18, 30, 50, 0 };
+int pass_mg[8] = { 0, 2, 5, 10, 18, 30, 50, 0 };  /* passed pawn, by its rank */
 int pass_eg[8] = { 0, 8, 14, 24, 40, 65, 100, 0 };
 
 int ph32[25];           /* game phase 0..24 -> 0..32 */
@@ -358,7 +378,7 @@ int h_sc[MAXHIST][5];
 long pkey;              /* hash of the pawns alone */
 long h_pkey[MAXHIST];
 
-void pl_add(s)
+void pl_add(s)  /* add square s to the piece list */
 int s;
 {
 	int c;
@@ -368,7 +388,7 @@ int s;
 	plist[c][pnum[c]++] = s;
 }
 
-void pl_del(s, c)
+void pl_del(s, c)  /* remove it; the last entry fills the gap */
 int s, c;
 {
 	int i, last;
@@ -389,6 +409,7 @@ int f, t, c;
 	pindex[t] = i;
 }
 
+/* Add a piece to the scores. For black the board is mirrored (sq ^ 56). */
 void sc_add(p, s)
 int p, s;
 {
@@ -492,6 +513,10 @@ int c;
 		}
 	}
 	for (i = 0; i < 8; i++) {
+		/* Go from s in each direction to the first piece. A king counts only on
+		 * the next square, a queen always, a rook in the first four directions
+		 * and a bishop in the others.
+		 */
 		d = kdir[i];
 		t = s + d;
 		if (OFFB(t))
@@ -559,6 +584,9 @@ int f, t, pr;
 		mlist[mcnt++] = MKMOVE(f, t, pr);
 }
 
+/* A pawn move, or four of them on the last rank. The capture search looks
+ * at the queen only.
+ */
 void add_pawn(f, t, caps)
 int f, t, caps;
 {
@@ -688,6 +716,10 @@ int ply, caps;
 
 void unmake();
 
+/* Make move m. If it leaves the own king in check, it is taken back and the
+ * result is 0. Moves are generated without that test because it is cheaper
+ * to do it only for moves that are really tried.
+ */
 int make(m)
 unsigned m;
 {
@@ -749,7 +781,7 @@ unsigned m;
 
 	if (TYPE(p) == KING) {
 		ksq[COLOR(p)] = t;
-		if (t - f == 2) {
+		if (t - f == 2) {  /* castling: move the rook too */
 			board[f + 1] = board[f + 3];
 			board[f + 3] = EMPTY;
 			hkey ^= zob[ZI(board[f + 1])][SQ64(f + 3)];
@@ -781,7 +813,7 @@ unsigned m;
 		    (!OFFB(t - 1) && board[t - 1] == cs))
 			ep = (f + t) >> 1;
 	}
-	castle &= cmask[f] & cmask[t];
+	castle &= cmask[f] & cmask[t];  /* king or rook moved, or rook taken */
 	hkey ^= zcas[castle];
 	if (ep >= 0)
 		hkey ^= zep[FILEOF(ep)];
@@ -887,6 +919,9 @@ void init_pst()
 {
 	int t, s, f, r, fd, rd, cd, mg, eg;
 
+	/* f is the file, r the rank, fd and rd the distance from the middle files
+	 * and ranks, and cd their sum. A small cd means a square near the centre.
+	 */
 	for (t = 0; t <= 24; t++)
 		ph32[t] = (t * 32 + 12) / 24;
 
@@ -996,7 +1031,7 @@ int ph_eg[PHSIZE];
 int ph_files[PHSIZE];   /* files with white pawns | files with black << 8 */
 int ph_count[PHSIZE];   /* white pawns | black pawns << 8 */
 
-int taper(mg, eg, ph)
+int taper(mg, eg, ph)  /* mix both scores by the game phase */
 int mg, eg, ph;
 {
 	return (int)(((long)mg * ph32[ph] + (long)eg * (32 - ph32[ph])) >> 5);
@@ -1006,11 +1041,12 @@ int mg, eg, ph;
 int pawn_entry()
 {
 	int i, c, j, s, f, r, rr, mg, eg;
-	int pcnt[2][10], pmax[2][10], pmin[2][10];
+	int pcnt[2][10], pmax[2][10], pmin[2][10];  /* pawns on a file; the ends stay empty */
 	unsigned lock;
 
 	i = (int)(pkey & (long)(PHSIZE - 1));
 	lock = (unsigned)((pkey >> 16) & 0xFFFFL) | 1;
+	/* Pawns move rarely, so the result is nearly always still in the table. */
 	if (ph_lock[i] == lock)
 		return i;
 	for (c = 0; c < 2; c++)
@@ -1046,14 +1082,17 @@ int pawn_entry()
 			ph_files[i] |= (1 << (f - 1)) << (c * 8);
 			ph_count[i] += c ? 256 : 1;
 			if (c == WHITE)
+				/* r becomes 1 for a passed pawn: no enemy pawn on its file or beside it
+				 * can still stop it.
+				 */
 				r = pmax[1][f - 1] <= RANKOF(s) && pmax[1][f] <= RANKOF(s)
 				    && pmax[1][f + 1] <= RANKOF(s);
 			else
 				r = pmin[0][f - 1] >= RANKOF(s) && pmin[0][f] >= RANKOF(s)
 				    && pmin[0][f + 1] >= RANKOF(s);
 			if (c == WHITE) {
-				if (pcnt[c][f] > 1) { mg -= 6; eg -= 12; }
-				if (pcnt[c][f - 1] == 0 && pcnt[c][f + 1] == 0) { mg -= 10; eg -= 12; }
+				if (pcnt[c][f] > 1) { mg -= 6; eg -= 12; }  /* doubled */
+				if (pcnt[c][f - 1] == 0 && pcnt[c][f + 1] == 0) { mg -= 10; eg -= 12; }  /* isolated */
 				if (r) { mg += pass_mg[rr]; eg += pass_eg[rr]; }
 			} else {
 				if (pcnt[c][f] > 1) { mg += 6; eg += 12; }
@@ -1138,6 +1177,7 @@ int alpha, beta;
 				mg[c] += (n - 7) * 2;
 				eg[c] += (n - 7) * 4;
 				f = 1 << FILEOF(s);
+				/* No own pawn on the file of the rook: half open, or open. */
 				if (!(files & (f << (c * 8)))) {
 					if (!(files & (f << ((c ^ 1) * 8)))) {
 						mg[c] += 20;
@@ -1153,6 +1193,9 @@ int alpha, beta;
 				break;
 			case KING:
 				rr = c == WHITE ? RANKOF(s) : 7 - RANKOF(s);
+				/* King shelter: own pawns in front of the king are good, an open file
+				 * beside it is bad.
+				 */
 				if (rr <= 1) {
 					dir = c == WHITE ? 16 : -16;
 					for (i = -1; i <= 1; i++) {
@@ -1227,7 +1270,7 @@ long now()
 #endif
 }
 
-void check_limits()
+void check_limits()  /* called every 1024 nodes */
 {
 	if (maxnodes && nodes >= maxnodes)
 		stopped = 1;
@@ -1235,6 +1278,9 @@ void check_limits()
 		stopped = 1;
 }
 
+/* 1 if the position occurred before. Only positions since the last capture
+ * or pawn move can be equal.
+ */
 int repetition()
 {
 	int i, lim;
@@ -1325,6 +1371,9 @@ int i, ply;
 	return mlist[i];
 }
 
+/* Search only captures and promotions until the position is quiet. The
+ * result can be the static value itself, because nobody has to capture.
+ */
 int quiesce(alpha, beta, ply)
 int alpha, beta, ply;
 {
@@ -1369,6 +1418,9 @@ int alpha, beta, ply;
 	return alpha;
 }
 
+/* Keep a result. Mate scores are stored as the distance from this position,
+ * not from the root.
+ */
 void tt_store(depth, score, flag, m, ply)
 int depth, score, flag, ply;
 unsigned m;
@@ -1393,6 +1445,10 @@ unsigned m;
 
 int known_check = -1;   /* set just before a child search call */
 
+/* Alpha-beta search. alpha is the score the side to move already has for
+ * sure, and beta the score at which the opponent would avoid this position.
+ * The result is seen from the side to move, so it changes sign at each ply.
+ */
 int search(alpha, beta, depth, ply, donull)
 int alpha, beta, depth, ply, donull;
 {
@@ -1429,6 +1485,9 @@ int alpha, beta, depth, ply, donull;
 			return alpha;
 	}
 
+	/* A window of 1 asks only "better or not". Only the main line is searched
+	 * with a wider one, and there no shortcuts are taken.
+	 */
 	pv = beta - alpha > 1;
 	ttm = 0;
 	ti = (int)(hkey & (long)(TTSIZE - 1));
@@ -1501,6 +1560,9 @@ int alpha, beta, depth, ply, donull;
 				unmake();
 				continue;
 			}
+			/* Late moves are rarely the best. Search them less deep at first, and
+			 * again in full depth only if they turn out better than expected.
+			 */
 			red = 0;
 			if (depth >= 3 && legal > 3 && !iscap && !ispro && !incheck && !gc
 			    && m != killer[ply][0] && m != killer[ply][1]) {
@@ -1551,7 +1613,7 @@ int alpha, beta, depth, ply, donull;
 			}
 		}
 	}
-	if (legal == 0)
+	if (legal == 0)  /* checkmate or stalemate */
 		return incheck ? -MATE + ply : 0;
 	if (best >= beta)
 		flag = TT_LOWER;
@@ -1608,6 +1670,10 @@ long secs;
 		think_depth = 0;
 		return only;
 	}
+	/* Each round goes one ply deeper and starts with the best move of the
+	 * last. That makes the search faster in total, and a move is ready at any
+	 * time.
+	 */
 	for (d = 1; d <= maxdepth; d++) {
 		rootbest = 0;
 		s = search(-INF, INF, d, 0, 1);
@@ -1637,6 +1703,9 @@ long secs;
 /* ------------------------------------------------------------------ */
 /* Perft (move generator test)                                         */
 
+/* Count all positions after so many plies. The right numbers are known, so
+ * any error in the move generator shows.
+ */
 long perft(depth, ply)
 int depth, ply;
 {
@@ -1918,12 +1987,12 @@ int game_state()
 #define FB_H     800
 #define BX       5      /* board left edge, in bytes (x = 40) */
 #define BY       48     /* board top edge */
-#define SQ       88
+#define SQ       88  /* size of a square in pixels */
 #define SQB      11
 #define PX       98     /* panel left edge, in bytes (x = 784) */
 #define PCOLS    29
 
-#define L_TITLE  40
+#define L_TITLE  40  /* lines of the panel (y) */
 #define L_SIDES  92
 #define L_LEVEL  108
 #define L_STATUS 140
@@ -2033,13 +2102,13 @@ char *s;
 /* ------------------------------------------------------------------ */
 /* Board drawing                                                       */
 
-int flip;
+int flip;  /* black at the bottom */
 int cur = 0x14;     /* cursor square */
 int sel = -1;       /* selected square */
 int lastf = -1, lastt = -1;
-int dirty[8];
+int dirty[8];  /* rows that must be drawn again */
 
-int disp_sq(dr, dc)
+int disp_sq(dr, dc)  /* square at row dr, column dc of the screen */
 int dr, dc;
 {
 	if (flip)
@@ -2060,6 +2129,9 @@ int s;
 		dirty[disp_row(s)] = 1;
 }
 
+/* Draw one row of squares, line by line: the ground, the piece, the frame
+ * of the last move, the cursor.
+ */
 void draw_rank(dr)
 int dr;
 {
@@ -2086,6 +2158,9 @@ int dr;
 					sv = pc_s[o + k] & 0xFF;
 					lv = pc_l[o + k] & 0xFF;
 					v = b[k + 1] & 0xFF;
+					/* sv is the body of the piece and lv its lines. White has a lit body
+					 * and dark lines, black the opposite.
+					 */
 					if (COLOR(p) == WHITE)
 						v = (v & ~sv) | (sv & ~lv);
 					else
@@ -2156,13 +2231,16 @@ void flush_board()
 int human = WHITE;
 int level = 4;
 int over;
-long clk[2];
+long clk[2];  /* seconds used by each side */
 long turn_start;
 char san_hist[MAXHIST][8];
 int gstart_ply;
 int quiet;          /* no screen (test modes) */
 
 #define NLEVELS 8
+/* For each level: the deepest search, a random part of the score that makes
+ * it play worse, and the seconds for a move.
+ */
 int lv_depth[NLEVELS + 1] = { 0, 1, 2, 64, 64, 64, 64, 64, 64 };
 int lv_noise[NLEVELS + 1] = { 0, 80, 25, 0, 0, 0, 0, 0, 0 };
 long lv_secs[NLEVELS + 1] = { 0L, 0L, 1L, 3L, 10L, 30L, 60L, 120L, 300L };
@@ -2394,7 +2472,7 @@ void draw_all()
 	draw_input();
 }
 
-void tick_clock()
+void tick_clock()  /* charge the time to the side to move */
 {
 	long t;
 
@@ -2485,7 +2563,7 @@ void cpu_move()
 	announce();
 }
 
-void undo()
+void undo()  /* take back the reply and the own move */
 {
 	if (hply <= 0)
 		return;

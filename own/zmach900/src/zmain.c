@@ -14,6 +14,7 @@
 char	*getenv();
 long	time();
 
+/* Say how to call the program, and stop. */
 static void
 usage()
 {
@@ -21,6 +22,7 @@ usage()
 	exit(2);
 }
 
+/* The interrupt key: restore the terminal before leaving. */
 static int
 interrupt(s)
 	int s;
@@ -40,6 +42,9 @@ main(argc, argv)
 
 	story = (char *)0;
 	seed = 0L;
+	/* The environment gives the screen size, unless an option does. Values
+	 * that cannot be right are ignored.
+	 */
 	if ((e = getenv("LINES")) != (char *)0 && atoi(e) > 4)
 		scrrows = atoi(e);
 	if ((e = getenv("COLUMNS")) != (char *)0 && atoi(e) > 20)
@@ -60,6 +65,7 @@ main(argc, argv)
 	}
 	if (story == (char *)0)
 		usage();
+	/* Keep the size within what the header can hold and a game can use. */
 	if (scrrows < 5)
 		scrrows = 5;
 	if (scrrows > 60)
@@ -68,7 +74,8 @@ main(argc, argv)
 		scrcols = 30;
 	if (scrcols > 132)
 		scrcols = 132;
-	zsrand(seed != 0L ? seed : time((long *)0));
+	zsrand(seed != 0L ? seed : time((long *)0));  /* the clock, unless -s is given */
+	/* The story comes first: ioinit() needs its version. */
 	zload(story);
 	ioinit();
 	signal(SIGINT, interrupt);

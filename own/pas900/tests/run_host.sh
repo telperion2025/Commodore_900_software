@@ -11,11 +11,15 @@ work=${WORK:-/tmp/pas900-test}
 rm -rf "$work"
 mkdir -p "$work"
 CC=${CC:-cc}
+# The sanitizers find memory errors that a 16-bit machine would hide.
+# SANITIZE=0 leaves them out.
 FLAGS="-std=gnu89 -w -g"
 [ "${SANITIZE:-1}" = 1 ] && FLAGS="$FLAGS -fsanitize=address,undefined -fno-sanitize-recover=all"
 $CC $FLAGS -o "$work/pc" "$src"/pclex.c "$src"/pcexpr.c "$src"/pcstmt.c
 fail=0
 cd "$work"
+# For each program: translate it, compile the C, run it and compare what it
+# prints with the .exp file.
 for t in $(cat "$here/tests.list"); do
 	cp "$here/$t.pas" .
 	if ! ./pc -c "$t.pas" 2>"$t.err"; then

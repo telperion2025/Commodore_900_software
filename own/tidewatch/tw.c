@@ -26,25 +26,26 @@ int alarm();
 void exit();
 
 struct state st;
-int mode = -1;
-char inbuf[90];
-int inlen;
+int mode = -1;  /* screen shown, -1 none */
+char inbuf[90];  /* the line being typed */
+int inlen;  /* its length */
 
 extern int crow, ccol, cursor_on;
 
 static long t0;            /* host time at start / load */
 static long base;          /* st.elapsed at t0 */
 #ifndef HOST
-static struct sgttyb sg0, sg1;
+static struct sgttyb sg0, sg1;  /* terminal modes: old, ours */
 #endif
-static int ttyok;
+static int ttyok;  /* sg0 is valid: put it back */
 static void show7();
 
-#define SAVEFILE "tidewatch.sav"
-#define MAGIC    0x7E57
+#define SAVEFILE "tidewatch.sav"  /* in the current directory */
+#define MAGIC    0x7E57  /* first word of a save file */
 
 /* ---------------------------------------------------------- strings */
 
+/* The length of a string. */
 int s_len(s)
 char *s;
 {
@@ -55,6 +56,7 @@ char *s;
 	return n;
 }
 
+/* Are two strings the same? 1 for yes, unlike strcmp. */
 int s_eq(a, b)
 char *a, *b;
 {
@@ -65,6 +67,7 @@ char *a, *b;
 	return *a == *b;
 }
 
+/* Copy s to d. */
 void s_cpy(d, s)
 char *d, *s;
 {
@@ -72,6 +75,7 @@ char *d, *s;
 		;
 }
 
+/* Add s to the end of d. */
 void s_cat(d, s)
 char *d, *s;
 {
@@ -95,6 +99,9 @@ int w;
 		*d++ = '-';
 		n = -n;
 	}
+	/* The digits come out last one first, so they are collected in t and
+	 * copied backwards.
+	 */
 	i = 0;
 	do {
 		t[i++] = '0' + (int)(n % 10);
@@ -109,6 +116,7 @@ int w;
 
 static char hexd[] = "0123456789ABCDEF";
 
+/* Append v as w hexadecimal digits. */
 static void s_hex(d, v, w)
 char *d;
 int v, w;
@@ -120,6 +128,7 @@ int v, w;
 	*d = 0;
 }
 
+/* Change a string to capitals, in place. */
 void s_up(s)
 char *s;
 {
@@ -128,6 +137,7 @@ char *s;
 			*s -= 'a' - 'A';
 }
 
+/* The number at the start of s, with an optional minus sign. */
 int s_atoi(s)
 char *s;
 {
@@ -143,6 +153,7 @@ char *s;
 	return neg ? -n : n;
 }
 
+/* Is s made of digits only? An empty string is not a number. */
 static int isnum(s)
 char *s;
 {
@@ -154,6 +165,9 @@ char *s;
 	return 1;
 }
 
+/* The value of a hexadecimal number up to FF, or -1. The input is in
+ * capitals already.
+ */
 static int hexval(s)
 char *s;
 {
@@ -176,6 +190,7 @@ char *s;
 	return v;
 }
 
+/* Copy n bytes from s to d. */
 static void mcopy(s, d, n)
 char *s, *d;
 int n;
@@ -187,9 +202,13 @@ int n;
 /* ------------------------------------------------------------ clock */
 
 #ifdef HOST
+/* Host tests can move this clock by hand. */
 long hostskew;
 #endif
 
+/* The time of day in seconds. It is only noted, never used to move the
+ * game's clock: see spend().
+ */
 long now()
 {
 	long t;
@@ -213,6 +232,9 @@ int secs;
 	st.elapsed += secs;
 }
 
+/* Once advanced a real-time clock. The clock now moves only in spend(), and
+ * the calls are left where they were.
+ */
 void tick()
 {
 }
@@ -230,11 +252,15 @@ long g;
 	s_num(d, g % 60, 2);
 }
 
+/* The station's time of day in seconds after midnight. */
 static long gametime()
 {
 	return START_SECS + st.elapsed + st.penalty;
 }
 
+/* The level of the tide in centimetres, from 4.20 m at the start to 6.10 m
+ * at high water.
+ */
 static int tidecm()
 {
 	long t;
@@ -245,6 +271,7 @@ static int tidecm()
 	return 420 + (int)((t * 190L) / (HW_SECS - START_SECS));
 }
 
+/* Build the status bar in d. term.c draws it. */
 void statusline(d)
 char *d;
 {
@@ -255,6 +282,9 @@ char *d;
 	clockstr(t, gametime());
 	s_cat(d, t);
 	s_cat(d, "      HIGH WATER 03:50:00      TIDE ");
+	/* Metres and centimetres are printed apart, because s_num prints whole
+	 * numbers only.
+	 */
 	cm = tidecm();
 	s_num(d, (long)(cm / 100), 1);
 	s_cat(d, ".");
@@ -269,6 +299,9 @@ char *d;
 
 /* ------------------------------------------------------------ input */
 
+/* The timer version of getkey(), which is not compiled normally. The signal
+ * handler has to install itself again each time.
+ */
 static int ticked;
 
 static int onalrm()
@@ -282,6 +315,9 @@ static int onalrm()
 extern unsigned char hostfb[];
 static int shotno;
 
+/* Host only: save the screen as shotNN.pbm. In a PBM file a 1 is black, so
+ * the bits are inverted.
+ */
 static void hostdump()
 {
 	FILE *f;
@@ -311,7 +347,7 @@ int getkey()
 		n = getchar();
 		if (n == EOF)
 			return K_EOF;
-		if (n == '|') {
+		if (n == '|') {  /* a script asks for a picture */
 			hostdump();
 			continue;
 		}
@@ -319,7 +355,7 @@ int getkey()
 			st.elapsed += 60;
 			return K_TICK;
 		}
-		if (n == '\n')
+		if (n == '\n')  /* scripts have no carriage return */
 			n = '\r';
 		return n;
 	}
@@ -340,6 +376,7 @@ int getkey()
 		return K_EOF;
 	return K_TICK;
 #else
+	/* Wait for a key, however long it takes. */
 	n = read(0, &c, 1);
 	if (n == 1)
 		return c & 0x7F;
@@ -348,6 +385,9 @@ int getkey()
 #endif
 }
 
+/* Set the terminal to hand over each key at once, without echo: the game
+ * draws everything itself. The old modes are kept for cookedtty().
+ */
 static void rawtty()
 {
 #ifndef HOST
@@ -365,6 +405,7 @@ static void rawtty()
 #endif
 }
 
+/* Put the terminal back as it was. */
 static void cookedtty()
 {
 #ifndef HOST
@@ -375,14 +416,18 @@ static void cookedtty()
 
 /* ------------------------------------------------------- the scene */
 
-static int titlephase;
+static int titlephase;  /* steps the sea of the title */
 
+/* The title picture: sky, lettering, the station on its rock with two beams
+ * from its lamp, and the sea.
+ */
 static void drawtitle()
 {
 	int x, y, i;
 
 	/* sky dots */
 	for (i = 0; i < 60; i++) {
+		/* Scattered stars, the same on every run. The products stay below 32768. */
 		x = (i * 397 + 71) % FB_W;
 		y = (i * 211 + 37) % 300;
 		pset(x, y);
@@ -412,11 +457,15 @@ static void drawtitle()
 	gtextc(512, 770, "FONT: SPLEEN 8X16 (C) FREDERIC CAMBUS, BSD-2", 0);
 }
 
+/* The last page is printed on the terminal, so it is drawn the same way. */
 static void drawend()
 {
 	drawterm();
 }
 
+/* Draw the current screen into the current band. present() in gfx.c calls
+ * this for every band to be drawn.
+ */
 void drawscene()
 {
 	switch (mode) {
@@ -438,6 +487,7 @@ void drawscene()
 	}
 }
 
+/* Change to screen m and draw all of it. */
 static void setmode(m)
 int m;
 {
@@ -447,6 +497,7 @@ int m;
 
 /* --------------------------------------------------------- saving */
 
+/* SAVE: write the state to disk. */
 static void dosave()
 {
 	int fd;
@@ -462,6 +513,9 @@ static void dosave()
 	tline("STATE SAVED TO TIDEWATCH.SAV. THE TIDE DOES NOT WAIT FOR SAVES.");
 }
 
+/* LOAD: read it back. It goes to a second structure first, so a damaged
+ * file does not spoil the game in progress.
+ */
 static void doload()
 {
 	int fd;
@@ -487,10 +541,14 @@ static void doload()
 
 /* ------------------------------------------------------------ verbs */
 
-static char *w[6];
-static int nw;
-static char wbuf[90];
+static char *w[6];  /* the words of the command */
+static int nw;  /* how many */
+static char wbuf[90];  /* the line cut into words */
 
+/* Cut the typed line into words, in capitals. Spaces and commas separate
+ * them. Unused entries of w point to an empty string, so the code can look
+ * at w[1] or w[2] without checking the count.
+ */
 static void split()
 {
 	char *p;
@@ -512,11 +570,13 @@ static void split()
 	}
 	while (nw < 6)
 		w[nw++] = "";
+	/* The loop above has set nw to 6: count the real words again. */
 	nw = 0;
 	while (nw < 6 && *w[nw])
 		nw++;
 }
 
+/* Is word v in the list? */
 static int is(v, list)
 char *v;
 char **list;
@@ -527,6 +587,9 @@ char **list;
 	return 0;
 }
 
+/* Every verb goes by several names. The player is told none of them and has
+ * to try, so the usual guesses all work.
+ */
 static char *v_help[] = { "HELP", "?", "MENU", "COMMANDS", "INFO", 0 };
 static char *v_stat[] = { "STATUS", "STAT", "ST", "REPORT", 0 };
 static char *v_who[] = { "WHO", "WHOAMI", "USERS", "FINGER", 0 };
@@ -546,6 +609,9 @@ static char *v_dump[] = { "DUMP", "PEEK", "MEM", "HEX", 0 };
 static char *v_decode[] = { "DECODE", "DECIPHER", "DECRYPT", 0 };
 static char *v_engage[] = { "ENGAGE", "CLOSE", "SHUT", 0 };
 
+/* Answers to unknown verbs, used in turn. The longer ones are hints for a
+ * player who is stuck.
+ */
 static char *misses[] = {
 	"?VERB",
 	"NOT A STATION VERB.",
@@ -558,6 +624,7 @@ static char *misses[] = {
 	0
 };
 
+/* Answer a verb that is not known. */
 static void unknown()
 {
 	int i;
@@ -566,11 +633,13 @@ static void unknown()
 	tline(misses[i]);
 }
 
+/* Refuse a stranger. */
 static void keeperonly()
 {
 	tline("KEEPER ONLY.");
 }
 
+/* STATUS: the state of the station, and the reason for the hurry. */
 static void v_status()
 {
 	char t[100];
@@ -600,6 +669,7 @@ static void v_status()
 	    "CHANNEL LAMP DARK.");
 }
 
+/* WHO: names the keeper and his boat, which is the password. */
 static void v_whois()
 {
 	tline("LINE 1   YOU            DIALLED IN 03:10");
@@ -612,6 +682,7 @@ static void v_whois()
 	tline("VESSEL   KR/7-B 'PETREL', 18 FT, MOORED EAST STEPS");
 }
 
+/* DIR: the catalogue of files. */
 static void v_dirlist()
 {
 	if (!st.keeper) {
@@ -625,7 +696,7 @@ static void v_dirlist()
 static char *fnames[] = { "NOTICE", "GATES", "BEACON", "TIDES",
 	"LOG.1", "LOG.2", "LOG.3", "LOG.4", "LOG.5", "LOG.6", "LOG.7", 0 };
 
-static char fname[16];
+static char fname[16];  /* name found by findfile() */
 
 /* normalise "LOG 3", "LOG3", "LOG.3" -> "LOG.3"; returns index or -1 */
 static int findfile(a, b)
@@ -637,6 +708,7 @@ char *a, *b;
 	if (s_eq(a, "LOG") && *b >= '1' && *b <= '7' && !b[1]) {
 		s_cpy(fname, "LOG.");
 		s_cat(fname, b);
+	/* The form without a space or a full stop. */
 	} else if (a[0] == 'L' && a[1] == 'O' && a[2] == 'G' &&
 	    a[3] >= '1' && a[3] <= '7' && !a[4]) {
 		s_cpy(fname, "LOG.");
@@ -649,6 +721,10 @@ char *a, *b;
 	return -1;
 }
 
+/* READ: show a file, which costs 25 seconds. File 10 is LOG.7. It is stored
+ * enciphered as section LOG.7X and is shown in clear once the player has
+ * broken it.
+ */
 static void v_readfile()
 {
 	int i;
@@ -666,7 +742,7 @@ static void v_readfile()
 		tline("NO SUCH FILE.");
 		return;
 	}
-	st.readmask |= 1 << i;
+	st.readmask |= 1 << i;  /* noted, but nothing depends on it */
 	spend(25);
 	if (i == 10) {
 		if (st.decoded)
@@ -682,6 +758,9 @@ static void v_readfile()
 
 /* ------- DECODE: shift the enciphered log back by n letters ------- */
 
+/* Move the letter c back by n places in the alphabet. Other characters
+ * stay.
+ */
 static int unshift(c, n)
 int c, n;
 {
@@ -705,6 +784,9 @@ int n;
 	s_cat(t, ":");
 	tline(t);
 	lines = dat_print("LOG.7X", 0);
+	/* The text now fills the rows above the cursor. mkdat.py makes sure that
+	 * it is short enough to be on the screen whole.
+	 */
 	for (r = crow - lines; r < crow; r++)
 		if (r >= 0)
 			for (c = 0; c < TCOLS; c++)
@@ -713,6 +795,9 @@ int n;
 	present();
 }
 
+/* DECODE: try a shift on LOG.7. Any shift is carried out, right or wrong,
+ * and the player must see which one gives words. The right one is 7.
+ */
 static void v_decodefile()
 {
 	int n, i;
@@ -725,6 +810,9 @@ static void v_decodefile()
 		tline("DECODE <FILE> <SHIFT>    E.G. DECODE LOG.7 3");
 		return;
 	}
+	/* The shift is always the last word. With four words the name was typed in
+	 * two parts, as in "LOG 7".
+	 */
 	i = findfile(w[1], nw > 3 ? w[2] : "");
 	if (i < 0) {
 		tline("NO SUCH FILE.");
@@ -747,7 +835,9 @@ static void v_decodefile()
 
 /* -------------------------- DUMP: controller memory, 32 pages ---- */
 
+/* The auth word for ENGAGE: SEAHOLLY. */
 static char secret[] = "YLLOHAES";   /* written backwards */
+/* A header, then sets of four bytes that look like a tide table. */
 static unsigned char tidetbl[] = {
 	0x54, 0x49, 0x44, 0x45, 0x2E, 0x54, 0x42, 0x4C,      /* TIDE.TBL */
 	0x0E, 0x0B, 0x2A, 0x3D, 0x13, 0x07, 0x2E, 0x3C,
@@ -756,6 +846,11 @@ static unsigned char tidetbl[] = {
 	0xFF, 0xFF
 };
 
+/* A byte of the imaginary controller's memory. Page 0A holds the tide table
+ * followed by the auth word, page 00 a header, and page 1F a signature.
+ * Everything else is noise that depends on the address only, so a page
+ * looks the same each time.
+ */
 static int membyte(page, off)
 int page, off;
 {
@@ -779,7 +874,7 @@ int page, off;
 	}
 	if (page == 0x1F && off >= 0xE0 && off < 0xE0 + 13)
 		return "JO WAS HERE. "[off - 0xE0];
-	v = (unsigned)(page * 256 + off) * 25173 + 13849;
+	v = (unsigned)(page * 256 + off) * 25173 + 13849;  /* a small scramble */
 	v ^= v >> 7;
 	v = v * 3 + page;
 	if (page >= 0x10 && page < 0x1F)
@@ -787,6 +882,9 @@ int page, off;
 	return (v >> 5) & 0xFF;
 }
 
+/* DUMP: show a page of 256 bytes, in hexadecimal and as text. The text
+ * column shows the auth word written backwards.
+ */
 static void v_dumpmem()
 {
 	char t[100];
@@ -815,7 +913,8 @@ static void v_dumpmem()
 		s_cat(t, " |");
 		for (c = 0; c < 16; c++) {
 			b = membyte(pg, r * 16 + c);
-			b = (b >= 32 && b < 127) ? b : '.';
+			b = (b >= 32 && b < 127) ? b : '.';  /* a dot for the unprintable */
+			/* Append one character: move the end first, then fill the gap. */
 			t[s_len(t) + 1] = 0;
 			t[s_len(t)] = b;
 		}
@@ -826,6 +925,9 @@ static void v_dumpmem()
 
 /* ------------------------------------------------- ENGAGE G2 WORD -- */
 
+/* ENGAGE: close gate 2, one of the two goals. It needs power on bus A and
+ * the auth word.
+ */
 static void v_engagegate()
 {
 	char *g, *word;
@@ -836,11 +938,12 @@ static void v_engagegate()
 	}
 	g = w[1];
 	word = w[2];
+	/* Accept "ENGAGE GATE 2 WORD" as well as "ENGAGE G2 WORD". */
 	if (s_eq(g, "GATE")) {
 		g = w[2];
 		word = w[3];
 	}
-	if (g[0] == 'G' && g[1])
+	if (g[0] == 'G' && g[1])  /* skip the G of G2 */
 		g++;
 	if (!*g || g[1] || *g < '1' || *g > '4') {
 		tline("ENGAGE G<N> <AUTH WORD>    CLOSES SEA GATE N.");
@@ -854,6 +957,9 @@ static void v_engagegate()
 		tline("GATE 2 IS ALREADY SEATED.");
 		return;
 	}
+	/* Power is checked before the word, so the player learns what is missing
+	 * first.
+	 */
 	if (!gate_power()) {
 		tline("G2 MOTOR: NO SUPPLY. THE GATE MOTOR HANGS OFF BUS A, RELAY 5.");
 		return;
@@ -865,7 +971,7 @@ static void v_engagegate()
 	if (!s_eq(word, "SEAHOLLY")) {
 		st.authfail++;
 		tline("AUTH REFUSED.");
-		if (st.authfail == 3)
+		if (st.authfail == 3)  /* a hint after three tries */
 			tline("(THE KEEPER KEPT HIS WORDS SOMEWHERE THE CONTROLLER COULD READ THEM.)");
 		return;
 	}
@@ -877,6 +983,9 @@ static void v_engagegate()
 	present();
 }
 
+/* TUNE: the oscilloscope, for the other goal, the channel lamp. It needs
+ * power on bus B.
+ */
 static void v_tunelamp()
 {
 	if (!st.keeper) {
@@ -901,8 +1010,9 @@ static void v_tunelamp()
 		tline("NO LOCK.");
 }
 
-static int quitting;
+static int quitting;  /* set by QUIT: leave the main loop */
 
+/* QUIT: offer to save first. */
 static void v_quitgame()
 {
 	int k;
@@ -921,12 +1031,18 @@ static void v_quitgame()
 	quitting = 1;
 }
 
+/* Carry out the typed line. Every command costs 20 seconds, known or not,
+ * and the slower ones add more themselves.
+ */
 static void command()
 {
 	split();
 	if (nw == 0)
 		return;
 	spend(20);
+	/* The boat's name makes the player the keeper. It may be the second word,
+	 * as in "LOGIN PETREL".
+	 */
 	if (s_eq(w[0], "PETREL") || s_eq(w[1], "PETREL")) {
 		if (st.keeper)
 			tline("YES, JORY. I KNOW.");
@@ -953,6 +1069,9 @@ static void command()
 	} else if (is(w[0], v_login))
 		tline(st.keeper ? "YOU ARE THE KEEPER." :
 		    "NO ACCOUNTS ON THIS STATION. IT KNOWS ITS KEEPER BY HIS BOAT.");
+	/* From here on the chain mixes verbs with words that are only worth an
+	 * answer.
+	 */
 	else if (s_eq(w[0], "BOAT") || s_eq(w[0], "VESSEL"))
 		tline(st.keeper ? "PETREL IS MOORED AT THE EAST STEPS." :
 		    "WHICH BOAT? SAY HER NAME.");
@@ -960,6 +1079,9 @@ static void command()
 		v_dirlist();
 	else if (is(w[0], v_read))
 		v_readfile();
+	/* The schematic and the oscilloscope take the screen over. Coming back,
+	 * setmode() draws the terminal again from tbuf.
+	 */
 	else if (is(w[0], v_scan)) {
 		if (!st.keeper)
 			keeperonly();
@@ -995,6 +1117,7 @@ static void command()
 		    "GATE 2 IS JAMMED 40% OPEN. THE BASIN FILLS THROUGH IT.");
 	else if (s_eq(w[0], "SEAHOLLY"))
 		tline("A GOOD WORD. IT WANTS A VERB AND A GATE.");
+	/* A greeting to Adventure. */
 	else if (s_eq(w[0], "XYZZY") || s_eq(w[0], "PLUGH"))
 		tline("WRONG CAVE.");
 	else
@@ -1003,12 +1126,19 @@ static void command()
 
 /* ------------------------------------------------------------ flow */
 
+/* Print the prompt and show the screen. */
 static void prompt()
 {
 	tputs("> ");
 	present();
 }
 
+/* Has the story ended? Returns the ending, 0 if none:
+ * - 1: gate and lamp done, and the last log read
+ * - 2: gate and lamp done
+ * - 3: high water, with only the gate shut
+ * - 4: high water, gate open
+ */
 static int checkend()
 {
 	if (st.ending)
@@ -1020,6 +1150,7 @@ static int checkend()
 	return st.ending;
 }
 
+/* Print the ending and wait for a key. */
 static void ending()
 {
 	static char *names[] = { "", "END.1", "END.2", "END.3", "END.4" };
@@ -1037,6 +1168,7 @@ static void ending()
 	while (k == K_TICK);
 }
 
+/* The game: introduction, then the terminal until the end or QUIT. */
 static void play()
 {
 	int k;
@@ -1050,7 +1182,7 @@ static void play()
 	base = st.elapsed;
 	prompt();
 	inlen = 0;
-	shown = -1;
+	shown = -1;  /* game time last drawn */
 	for (;;) {
 		k = getkey();
 		if (k == K_EOF)
@@ -1059,6 +1191,7 @@ static void play()
 		if (st.elapsed != shown) {
 			/* the clock and the tide move on with each key */
 			shown = st.elapsed;
+			/* The status bar and the tide gauge. */
 			markdirty(8, 39);
 			markdirty(720, 799);
 		}
@@ -1070,6 +1203,9 @@ static void play()
 			present();
 			continue;
 		}
+		/* The line is complete: carry it out, then see whether that ended the
+		 * story.
+		 */
 		if (k == '\r' || k == '\n') {
 			inbuf[inlen] = 0;
 			tnl();
@@ -1092,6 +1228,7 @@ static void play()
 				inlen--;
 				tputc('\b');
 			}
+		/* A printing character. The terminal has capitals only. */
 		} else if (k >= 32 && k < 127 && inlen < 80) {
 			if (k >= 'a' && k <= 'z')
 				k -= 'a' - 'A';
@@ -1104,6 +1241,7 @@ static void play()
 		ending();
 }
 
+/* Show the title until a key is pressed. Each tick moves the sea. */
 static void title()
 {
 	int k;
@@ -1120,6 +1258,7 @@ static void title()
 	}
 }
 
+/* Blank the screen and give the terminal back. */
 static void cleanup()
 {
 	mode = -1;
@@ -1146,12 +1285,17 @@ char **argv;
 	/* tidewatch -sN: fixed seed (scripted play-throughs) */
 	if (argc > 1 && argv[1][0] == '-' && argv[1][1] == 's')
 		st.seed = s_atoi(argv[1] + 2);
+	/* The switches as the keeper left them. Both buses are live, but neither
+	 * the gate motor nor the lamp is connected, and the loads already on leave
+	 * too little power for them.
+	 */
 	st.relay[0] = 1;   /* turbine -> bus A */
 	st.relay[6] = 1;   /* bus A -> drainage pumps */
 	st.relay[3] = 1;   /* battery -> bus B */
 	st.relay[7] = 1;   /* bus B -> quarters heating */
 	st.freq = 4;
 	st.phase = 0;
+	/* The sync to be matched changes with the seed. */
 	st.tfreq = 7 + st.seed % 3;
 	st.tphase = 3 + st.seed % 11;
 	title();

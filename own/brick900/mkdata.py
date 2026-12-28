@@ -49,9 +49,12 @@ NOISE = ('the a an at to on with in into from my some of for about '
          'is are am i\'m im it\'s its quickly carefully').split()
 
 V_ENTER, V_TURN, V_EXITL, V_EXITR, V_EXITU, V_EXITD = 250, 251, 252, 253, 254, 255
+# These numbers appear in brick.c with the same names.
 N_ANY, N_NONE = 0, 254
 
 
+# Collects everything that script.py declares. Texts, flags, counters and
+# words get their numbers in the order in which they first appear.
 class Game:
     def __init__(self):
         self.words = {}        # word -> id
@@ -74,6 +77,8 @@ class Game:
             ws = [grp[0]] + (grp[1].split() if len(grp) > 1 else [])
             self.vocab(*ws)
         for w in NOISE:
+            # The program skips words with the id 255. Only 12 letters
+            # count, as in the program's table.
             self.words[w[:12]] = 255
 
     # -- vocabulary
@@ -99,6 +104,8 @@ class Game:
             self.words[k] = i
         return i
 
+    # Id of a word in a rule. A new word is added, so a rule may use a word
+    # that was not declared.
     def wid(self, w):
         if w == '*':
             return N_ANY
@@ -109,6 +116,8 @@ class Game:
             return self.vocab(w)
         return self.words[k]
 
+    # Number of a text. Line breaks and double blanks are removed, and
+    # equal texts are stored once.
     def msg(self, text):
         text = ' '.join(text.split()).replace('| ', '|')
         if text not in self.msgidx:
@@ -116,6 +125,7 @@ class Game:
             self.msgs.append(text)
         return self.msgidx[text]
 
+    # Number of a flag. The name exists only here.
     def flag(self, name):
         if name not in self.flagidx:
             self.flagidx[name] = len(self.flagidx)
@@ -150,6 +160,7 @@ class Game:
         EXITL/EXITR/EXITU/EXITD; * = any noun, - = no noun (default
         for a missing noun is '-' so 'look' only matches bare LOOK)"""
         ws = pattern.split()
+        # Events have no nouns, so any noun fits.
         special = dict(ENTER=V_ENTER, TURN=V_TURN, EXITL=V_EXITL,
                        EXITR=V_EXITR, EXITU=V_EXITU, EXITD=V_EXITD)
         if ws[0] in special:
@@ -157,6 +168,8 @@ class Game:
         else:
             v = self.wid(ws[0])
             n = self.wid(ws[1]) if len(ws) > 1 else N_NONE
+            # A rule with one noun accepts any second noun. A bare verb
+            # accepts none.
             n2 = self.wid(ws[2]) if len(ws) > 2 else (N_ANY if len(ws) > 1 else N_NONE)
         self.rules.append((room, v, n, n2, list(conds), list(acts)))
 
@@ -168,15 +181,15 @@ G = Game()
 # order).
 
 
-def _o(k):
+def _o(k):  # number of an object
     return lambda: G.objidx[k]
 
 
-def _c(op, a=lambda: 0, b=lambda: 0):
+def _c(op, a=lambda: 0, b=lambda: 0):  # a condition
     return ('c', op, a, b)
 
 
-def _a(op, a=lambda: 0, b=lambda: 0):
+def _a(op, a=lambda: 0, b=lambda: 0):  # an action
     return ('a', op, a, b)
 
 
@@ -184,6 +197,7 @@ def k(v):
     return lambda: v
 
 
+# The conditions. The numbers are the cases in cond() of brick.c.
 has = lambda o: _c(1, _o(o))
 hasnt = lambda o: _c(2, _o(o))
 here = lambda o: _c(3, _o(o))
@@ -206,6 +220,8 @@ def say(text):
     return _a(1, k(m >> 8), k(m & 255))
 
 
+# The actions. The numbers are the cases in act() of brick.c. A row is
+# stored divided by 4, because a value has only one byte.
 get = lambda o: _a(2, _o(o))
 drop = lambda o: _a(3, _o(o))
 destroy = lambda o: _a(4, _o(o))
@@ -231,6 +247,8 @@ def pos(x, y):
     return _a(9, k(x), k(y // 4))
 
 
+# Give points once. The name makes sure that the same feat in two rules
+# counts only once, also in the highest score.
 def points(name, n):
     if name not in G.scoreidx:
         G.scoreidx[name] = len(G.scoreidx)
@@ -252,6 +270,8 @@ def win(text):
 # ---------------------------------------------------------------------
 # compile
 
+# Lists in lists become one list, so that a rule can contain a group of
+# actions such as goto().
 def flatten(xs):
     out = []
     for x in xs:
@@ -263,7 +283,7 @@ def flatten(xs):
 
 
 def compile_all(outdir, preview):
-    import script   # noqa: F401  (populates G)
+    import script   # noqa: F401  (populates G)  # runs the declarations
 
     out = bytearray(b'BRK1')
     wl = sorted(G.words.items())
@@ -297,6 +317,9 @@ def compile_all(outdir, preview):
     extra = [(r[0], ex) + r[2:] for r in G.rules
              if r[1] == lk and r[2] != N_NONE and (r[0], r[2], r[3]) not in have]
     G.rules.extend(extra)
+    # The rules of single rooms are written first, then those for all
+    # rooms. The closures are called here, when every object and room has
+    # its number.
     rb = bytearray()
     order = [r for r in G.rules if r[0] != '*'] + [r for r in G.rules if r[0] == '*']
     for room, v, n, n2, conds, acts in order:
@@ -312,7 +335,8 @@ def compile_all(outdir, preview):
             av, bv = a(), b()
             assert 0 <= av < 256 and 0 <= bv < 256, (room, v, op, av, bv)
             rb += bytes([op, av, bv])
-    if len(rb) > 9000:
+    # MAXRULE and MAXMSG in brick.c.
+    if len(rb) > 6000:
         raise SystemExit(f'rules too big: {len(rb)}')
     out += struct.pack('>H', len(rb)) + rb
 
@@ -323,8 +347,9 @@ def compile_all(outdir, preview):
     for m in G.msgs:
         offs.append(len(blob))
         blob += m.encode('ascii')
+    # The extra entry marks the end of the last text.
     offs.append(len(blob))
-    if len(offs) > 700:
+    if len(offs) > 400:
         raise SystemExit('too many messages')
     out += struct.pack('>H', len(offs))
     for o in offs:
@@ -352,6 +377,7 @@ def compile_all(outdir, preview):
           f'{len(G.words)} words, {len(G.objs)} objects, '
           f'{len(G.rooms)} rooms, {len(G.flagidx)} flags, '
           f'max score {G.points}; total {total} bytes')
+    # The program has a buffer of 1400 bytes for one text.
     for m in G.msgs:
         if len(m) > 1390:
             raise SystemExit(f'message too long: {m[:60]}')

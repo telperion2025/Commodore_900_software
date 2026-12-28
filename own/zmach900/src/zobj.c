@@ -10,6 +10,10 @@ zaddr
 oaddr(o)
 	int o;
 {
+	/* The table starts with the default property values: 31 words up to
+	 * version 3, 63 words after. Then come the objects, 9 or 14 bytes each,
+	 * numbered from 1.
+	 */
 	if (o <= 0)
 		zfatal("reference to object 0");
 	if (zver <= 3)
@@ -17,6 +21,9 @@ oaddr(o)
 	return (zobjt + 126L + 14L * (long)(o - 1));
 }
 
+/* Is attribute a of object o set? Attribute 0 is the highest bit of the
+ * first byte. Object 0 means "nothing" and has no attributes.
+ */
 int
 oattr(o, a)
 	int o, a;
@@ -26,6 +33,7 @@ oattr(o, a)
 	return ((zgetb(oaddr(o) + (long)(a >> 3)) >> (7 - (a & 7))) & 1);
 }
 
+/* Set or clear an attribute. */
 void
 oattrs(o, a, on)
 	int o, a, on;
@@ -51,11 +59,15 @@ olink(o, which)
 {
 	if (o == 0)
 		return (0);
+	/* The links are bytes up to version 3 and words after, because later
+	 * stories can have more than 255 objects.
+	 */
 	if (zver <= 3)
 		return (zgetb(oaddr(o) + 4L + (long)which));
 	return ((int)zgetw(oaddr(o) + 6L + 2L * (long)which));
 }
 
+/* Change a link. */
 static void
 oslink(o, which, v)
 	int o, which, v;
@@ -66,6 +78,7 @@ oslink(o, which, v)
 		zsetw(oaddr(o) + 6L + 2L * (long)which, (unsigned)v);
 }
 
+/* The object that contains o. */
 int
 oparent(o)
 	int o;
@@ -73,6 +86,7 @@ oparent(o)
 	return (olink(o, 0));
 }
 
+/* The next object with the same parent. */
 int
 osibling(o)
 	int o;
@@ -80,6 +94,7 @@ osibling(o)
 	return (olink(o, 1));
 }
 
+/* The first object inside o. */
 int
 ochild(o)
 	int o;
@@ -87,6 +102,10 @@ ochild(o)
 	return (olink(o, 2));
 }
 
+/* Take o out of the tree. The children of an object form a chain, so either
+ * the parent's child link or the sibling link of the one before must be
+ * moved past o. What o contains goes with it.
+ */
 void
 oremov(o)
 	int o;
@@ -114,6 +133,7 @@ oremov(o)
 	oslink(o, 1, 0);
 }
 
+/* Move o into d, as its first child. */
 void
 oinsert(o, d)
 	int o, d;
@@ -131,6 +151,7 @@ zaddr
 oname(o)
 	int o;
 {
+	/* The property table begins with a length byte; the name follows. */
 	if (zver <= 3)
 		return ((zaddr)zgetw(oaddr(o) + 7L) + 1L);
 	return ((zaddr)zgetw(oaddr(o) + 12L) + 1L);
@@ -143,6 +164,7 @@ ofirst(o)
 {
 	zaddr p;
 
+	/* Skip the name. Its length byte counts words. */
 	if (zver <= 3)
 		p = (zaddr)zgetw(oaddr(o) + 7L);
 	else
@@ -165,6 +187,11 @@ ophdr(p, len)
 		*len = 0;
 		return (0);
 	}
+	/* Versions 1 to 3: the size is in the top three bits, the number in the
+	 * other five. Later the number has six bits. Bit 7 then says that a second
+	 * byte holds the size, where 0 means 64. Without it, bit 6 chooses between
+	 * 2 bytes and 1.
+	 */
 	if (zver <= 3) {
 		*len = (b >> 5) + 1;
 		return (b & 31);
@@ -193,6 +220,9 @@ opaddr(o, n)
 	p = ofirst(o);
 	for (;;) {
 		m = ophdr(&p, &len);
+		/* The list is in descending order and ends with a 0, so it can stop
+		 * early.
+		 */
 		if (m == 0 || m < n)
 			return (0L);
 		if (m == n)
@@ -201,6 +231,9 @@ opaddr(o, n)
 	}
 }
 
+/* The size of a property, given the address of its data. The byte before
+ * the data is a size byte in every form of the header.
+ */
 int
 oplen(a)
 	zaddr a;
@@ -219,6 +252,9 @@ oplen(a)
 	return ((b & 0x40) ? 2 : 1);
 }
 
+/* The value of property n: one or two bytes, or the default from the head
+ * of the object table if o does not have it.
+ */
 zword
 ogetp(o, n)
 	int o, n;
@@ -235,6 +271,9 @@ ogetp(o, n)
 	return (zgetw(p));
 }
 
+/* The number of the property after n, or of the first one if n is 0. 0 at
+ * the end of the list.
+ */
 int
 onextp(o, n)
 	int o, n;
@@ -255,6 +294,7 @@ onextp(o, n)
 	return (ophdr(&p, &len));
 }
 
+/* Store into a property. It must exist: a story cannot add one. */
 void
 oputp(o, n, v)
 	int o, n;

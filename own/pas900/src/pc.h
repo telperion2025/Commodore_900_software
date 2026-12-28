@@ -8,32 +8,58 @@
  *
  * MIT licence, (c) 2026 Andrew Christison.  See ../LICENSE.
  */
+/* How the pieces fit:
+ * - pclex.c reads the source and keeps the tables of types and symbols
+ * - pcexpr.c turns expressions into C text
+ * - pcstmt.c handles declarations and statements, writes the C file and
+ * runs cc
+ *
+ * Everything happens in one pass and no tree is built. A routine of the
+ * compiler reads its piece of Pascal and at once writes or returns the C
+ * for it. This keeps the compiler small enough for the C900.
+ *
+ * Names in the C it writes are a letter and a number, so that they cannot
+ * clash with C's own names or with each other. Coherent's C looks only at
+ * the first few characters of a name.
+ * - G5 a variable of the program, P5 a routine, T5 a type, S5 a record
+ * - struct F5 the frame of routine P5: its parameters and variables
+ * - in a frame, v7 is a variable, r5 the result and u5 the frame of the
+ * routine around this one
+ * - f5 a field of a record
+ * - a5 a parameter as it arrives, before it is copied to the frame
+ * - L1, C1, W1 temporaries of for, case and with
+ *
+ * C has no nested routines. Pascal's can use the variables of the routines
+ * around them. That is why the variables are in a struct: a pointer to it
+ * is handed to each inner routine.
+ */
 #include <stdio.h>
 
 /* ---- limits (sized for Coherent's 64 KB data segment) ---- */
 #define MAXSYM	400		/* symbols in scope at once */
 #define NAMEPOOL 6000		/* bytes of identifier text */
-#define MAXTYPE	300
+#define MAXTYPE	300  /* types, the unnamed ones too */
 #define ARENA	6000		/* expression text */
 #define MAXLEV	12		/* procedure nesting */
 #define MAXPAR	300		/* parameter list entries */
 #define MAXFLD	300		/* record fields */
-#define MAXWITH	8
-#define IDLEN	40
-#define STRMAX	255
+#define MAXWITH	8  /* with statements inside each other */
+#define MAXIN	4		/* "in" tests inside each other */
+#define IDLEN	40  /* characters of a name that count */
+#define STRMAX	255  /* longest string */
 
 /* ---- tokens ---- */
-#define T_EOF	0
-#define T_ID	1
-#define T_INT	2
-#define T_REAL	3
-#define T_STR	4
+#define T_EOF	0  /* end of the source */
+#define T_ID	1  /* a name, in tokstr */
+#define T_INT	2  /* whole number, in tokint */
+#define T_REAL	3  /* real number, as text in tokstr */
+#define T_STR	4  /* string, in tokstr with toklen */
 /* punctuation: single chars use their ASCII code; these are two-char */
 #define T_ASSIGN 200	/* := */
-#define T_LE	201
-#define T_GE	202
-#define T_NE	203
-#define T_DOTDOT 204
+#define T_LE	201  /* <= */
+#define T_GE	202  /* >= */
+#define T_NE	203  /* <> */
+#define T_DOTDOT 204  /* .. */
 /* keywords */
 #define K_AND	300
 #define K_ARRAY	301
@@ -84,7 +110,7 @@
 #define TY_BOOL	4
 #define TY_REAL	5	/* double */
 #define TY_STR	6	/* shortstring, len byte + chars */
-#define TY_ENUM	7
+#define TY_ENUM	7  /* (red, green, blue) */
 #define TY_SUBR	8	/* subrange of base */
 #define TY_ARRAY 9
 #define TY_REC	10
@@ -92,8 +118,11 @@
 #define TY_SET	12
 #define TY_TEXT	13	/* text file */
 #define TY_NIL	14	/* type of nil */
-#define TY_VOID	15
+#define TY_VOID	15  /* no value: a procedure */
 
+/* A type is known by its index in types[]. Two types are the same only if
+ * their index is, apart from subranges, which count as their base type.
+ */
 struct type {
 	char tkind;
 	char temit;		/* typedef written */
@@ -106,16 +135,16 @@ struct type {
 };
 
 /* ---- symbols ---- */
-#define S_CONST	1
+#define S_CONST	1  /* constant, or a value of an enum */
 #define S_TYPE	2
 #define S_VAR	3	/* variable or value parameter */
 #define S_VARP	4	/* var parameter (a pointer in C) */
 #define S_PROC	5
 #define S_FUNC	6
 #define S_FIELD	7
-#define S_LABEL	8
+#define S_LABEL	8  /* label of a goto */
 #define S_STD	9	/* builtin procedure / function */
-#define S_PROG	10
+#define S_PROG	10  /* not used */
 
 struct sym {
 	short sname;		/* offset in namepool */
@@ -130,6 +159,9 @@ struct sym {
 	short ssval;		/* S_CONST real/string: text offset in namepool */
 };
 
+/* Parameters are kept apart from the symbols, because a call must still
+ * know them when the routine's own scope is gone.
+ */
 struct param {
 	short ptype;
 	char pbyref;
@@ -153,15 +185,15 @@ extern struct sym flds[];
 extern int ntypes, nsyms, npars, nflds;
 extern int scopebase[];
 extern char namepool[];
-extern int tok;
-extern char tokstr[];
-extern int toklen;
-extern long tokint;
+extern int tok;  /* the current token */
+extern char tokstr[];  /* its text, names in small letters */
+extern int toklen;  /* length of a string */
+extern long tokint;  /* value of a whole number */
 extern int lineno;
-extern FILE *out;
-extern int level;
-extern int cidseq;
-extern int t_int, t_long, t_char, t_bool, t_real, t_str, t_text, t_nil, t_void;
+extern FILE *out;  /* the C file being written */
+extern int level;  /* 0 in the program, 1 in a routine... */
+extern int cidseq;  /* next number for a C name */
+extern int t_int, t_long, t_char, t_bool, t_real, t_str, t_text, t_nil, t_void;  /* index of the built-in types */
 extern int curfunc[];		/* symbol of the routine at each level */
 
 /* functions that return non-int */
@@ -171,6 +203,8 @@ char *cat3();
 char *cat4();
 char *cat5();
 char *nm_();
+char *lnm();
+char *intarg();
 /* K&R has no prototypes: an int passed where a long is expected breaks
    on Coherent (16-bit int), so these widen their argument */
 #define nm(v)		nm_((long)(v))

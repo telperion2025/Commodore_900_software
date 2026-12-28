@@ -35,9 +35,10 @@
 #define RLX 640    /* load relays */
 #define LBX 760    /* load boxes */
 
-static char msg[100];
+static char msg[100];  /* last message, bottom line */
 extern void tick();
 
+/* The power fed into bus 0 (A) or 1 (B), in kW. */
 static int supply(bus)
 int bus;
 {
@@ -54,6 +55,7 @@ int bus;
 	return s;
 }
 
+/* The power asked of a bus, in kW. */
 static int load(bus)
 int bus;
 {
@@ -70,22 +72,29 @@ int bus;
 	return l;
 }
 
+/* Does the bus have a source that can carry its load? */
 int bus_live(bus)
 int bus;
 {
 	return supply(bus) > 0 && load(bus) <= supply(bus);
 }
 
+/* Can the motor of gate 2 run? */
 int gate_power()
 {
 	return st.relay[R_GATE] && bus_live(0);
 }
 
+/* Can the channel lamp be lit? */
 int lamp_power()
 {
 	return st.relay[R_LAMP] && bus_live(1);
 }
 
+/* Operate relay r. A source can feed only one bus at a time, so closing its
+ * second relay is refused. Then each bus is checked for overload. A bus
+ * with no source at all is just dead and trips nothing.
+ */
 static void toggle(r)
 int r;
 {
@@ -112,6 +121,9 @@ int r;
 			s_cat(msg, " KW ASKED OF ");
 			s_num(msg, (long)supply(bus), 1);
 			s_cat(msg, " KW. RESET TOOK 2 MINUTES.");
+			/* The breaker opens both source relays of the bus. The load relays stay
+			 * as they are.
+			 */
 			if (bus == 0) {
 				st.relay[R_TA] = 0;
 				st.relay[R_BA] = 0;
@@ -147,6 +159,10 @@ int x0, y0, x1, y1, live;
 }
 
 /* horizontal wire that hops over bus B */
+/* Horizontal wire from x0 to x1 that hops over bus B: a wire, a small arch
+ * drawn with three lines, and a wire again. A live one gets a second arch
+ * just above, to look thicker.
+ */
 static void hopwire(x0, x1, y, live)
 int x0, x1, y, live;
 {
@@ -162,6 +178,11 @@ int x0, x1, y, live;
 	wire(XB + 9, y, x1, y, live);
 }
 
+/* Draw relay n with its label. A vertical one reaches 40 pixels down from
+ * x, y and a horizontal one 40 pixels to the right. Closed, it is a piece
+ * of wire; open, a slanted arm. live tells whether a closed one carries
+ * current.
+ */
 static void relay(x, y, vert, n, live)
 int x, y, vert, n, live;
 {
@@ -192,6 +213,9 @@ int x, y, vert, n, live;
 	}
 }
 
+/* Draw a source or a load: double frame, name, power and a line of text. A
+ * box shown inverted (inv) is one that needs the player's attention.
+ */
 static void box(x0, y0, x1, y1, name, kw, state, inv)
 int x0, y0, x1, y1;
 char *name;
@@ -201,7 +225,7 @@ int inv;
 {
 	char t[16];
 
-	gfill(x0, y0, x1, y1, 0, 1);
+	gfill(x0, y0, x1, y1, 0, 1);  /* clear what lies below */
 	grect(x0, y0, x1, y1);
 	grect(x0 + 2, y0 + 2, x1 - 2, y1 - 2);
 	if (inv)
@@ -214,6 +238,7 @@ int inv;
 	gtext(x0 + 10, y0 + 30, state, inv ? T_INV : 0);
 }
 
+/* Build the summary of a bus: supply, load, and dead, live or overloaded. */
 static void busline(t, bus)
 char *t;
 int bus;
@@ -228,12 +253,18 @@ int bus;
 	s_cat(t, supply(bus) == 0 ? "DEAD" : (bus_live(bus) ? "LIVE" : "OVER"));
 }
 
+/* Draw the schematic, or the part of it in the current band. The wires show
+ * what is live, so the drawing answers why a load does not run.
+ */
 void drawschem()
 {
 	char t[100];
 	int la, lb, tl, bl;
 
 	/* skip bands with nothing on them */
+	/* la, lb: is bus A or B live? tl, bl: is the turbine or the battery
+	 * connected to anything?
+	 */
 	la = bus_live(0);
 	lb = bus_live(1);
 	tl = st.relay[R_TA] || st.relay[R_TB];
@@ -305,6 +336,7 @@ void drawschem()
 	    st.relay[R_HEAT] && lb ? "RUNNING" : "COLD", 0);
 
 	/* bus summary and messages */
+	/* The numbers behind the picture, at the top right. */
 	busline(t, 0);
 	gtext(620, 200, t, 0);
 	busline(t, 1);
@@ -319,6 +351,10 @@ void drawschem()
 		gtext(60, 768, msg, T_INV);
 }
 
+/* SCAN: let the player operate the relays until Q is pressed or the tide is
+ * in. Every switch costs 15 seconds. The whole screen is drawn again, since
+ * one relay can change wires everywhere.
+ */
 void schem_run()
 {
 	int k;

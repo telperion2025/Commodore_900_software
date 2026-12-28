@@ -5,7 +5,10 @@
 int alarm();
 int read();
 void exit();
-int got;
+int got;  /* how often the handler ran */
+/* The two handlers do the same. One is static, because the first version of
+ * the game had a static handler and that was a suspect.
+ */
 int onal()
 {
 	signal(SIGALRM, onal);
@@ -25,12 +28,15 @@ char **argv;
 	char c;
 	int n, i, st;
 
-	st = argc > 1;
+	st = argc > 1;  /* any argument: use the static one */
 	for (i = 0; i < 3; i++) {
 		if (st)
 			signal(SIGALRM, sonal);
 		else
 			signal(SIGALRM, onal);
+		/* Wait for a key for at most a second. If all is well and nothing is
+		 * typed, the read ends with n = -1 and got goes up by one each time.
+		 */
 		alarm(1);
 		n = read(0, &c, 1);
 		alarm(0);

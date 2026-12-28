@@ -5,7 +5,7 @@
  */
 #include "zm.h"
 
-int	zquit;
+int	zquit;  /* 1 ends zrun() */
 
 static	zword	op[8];		/* operands of the current instruction */
 static	int	nop;		/* how many */
@@ -17,6 +17,7 @@ long	time();
 
 /* ---------------------------------------------------------------- RNG */
 
+/* Start the generator. 0 is avoided, though it would work. */
 void
 zsrand(s)
 	long s;
@@ -26,6 +27,9 @@ zsrand(s)
 		rseed = 1L;
 }
 
+/* The next number, 0 to 32767. The high bits are used, because the low ones
+ * of such a generator repeat after a few steps.
+ */
 static int
 zrnd15()
 {
@@ -33,6 +37,9 @@ zrnd15()
 	return ((int)((rseed >> 16) & 0x7FFFL));
 }
 
+/* The random instruction. A positive r gives a number from 1 to r, a
+ * negative one makes the sequence repeatable, and 0 makes it random again.
+ */
 int
 zrand(r)
 	int r;		/* signed range */
@@ -58,11 +65,18 @@ zrand(r)
 			rcount = 1;
 		return ((rcount - 1) % r + 1);
 	}
+	/* One more bit, so that the largest range, 32767, is covered evenly
+	 * enough.
+	 */
 	return ((int)(((long)zrnd15() * 2L + (long)(zrnd15() & 1)) % (long)r) + 1);
 }
 
 /* ---------------------------------------------------------- variables */
 
+/* Read a variable: 0 takes a value off the stack, 1 to 15 are the locals of
+ * the current routine, 16 to 255 the globals. A routine cannot take values
+ * that its caller pushed.
+ */
 zword
 zvar(v)
 	register int v;
@@ -80,6 +94,7 @@ zvar(v)
 	return (zgetw(zglob + 2L * (long)(v - 16)));
 }
 
+/* Write a variable. 0 pushes a value. */
 void
 zsetv(v, x)
 	register int v;
@@ -114,6 +129,7 @@ zivar(v)
 	return (zvar(v));
 }
 
+/* The same for writing. */
 static void
 zisetv(v, x)
 	int v;
@@ -128,6 +144,9 @@ zisetv(v, x)
 	zsetv(v, x);
 }
 
+/* Store the result of an instruction. The variable's number is the next
+ * byte of the code.
+ */
 static void
 zstore(x)
 	long x;
@@ -135,6 +154,11 @@ zstore(x)
 	zsetv(znextb(), x);
 }
 
+/* The branch at the end of a test. Bit 7 of its first byte says whether to
+ * branch on true or on false. Bit 6 says that the distance is short, six
+ * bits; otherwise it is 14 bits with a sign. The distances 0 and 1 mean:
+ * return false or true from the routine.
+ */
 static void
 zbranch(c)
 	int c;
@@ -155,7 +179,7 @@ zbranch(c)
 		zret((long)off);
 		return;
 	}
-	zpc += (long)off - 2L;
+	zpc += (long)off - 2L;  /* counted from after the branch */
 }
 
 /* --------------------------------------------------------- call/return */
@@ -173,11 +197,15 @@ zcall(r, na, args, s)
 	int nl, i;
 	zword w;
 
+	/* Address 0 is allowed: nothing is called and the result is false. */
 	if (r == 0) {
 		if (s >= 0)
 			zsetv(s, 0L);
 		return;
 	}
+	/* A routine begins with the number of its locals. Up to version 4 their
+	 * first values follow. The arguments replace the first of them.
+	 */
 	a = zunpk(r, 0);
 	nl = zgetb(a++);
 	if (nl > 15)
@@ -206,6 +234,7 @@ zcall(r, na, args, s)
 	zpc = a;
 }
 
+/* Return x from the current routine and drop its part of the stack. */
 void
 zret(x)
 	long x;
@@ -220,7 +249,7 @@ zret(x)
 	f = &zfr[--zfp];
 	zsp = f->f_bp;
 	zpc = f->f_pc;
-	s = f->f_store;
+	s = f->f_store;  /* negative: nobody wants the result */
 	if (s >= 0)
 		zsetv(s, x);
 }
@@ -240,6 +269,9 @@ dosave()
 		zstore((long)ok);
 }
 
+/* Restore. If it works, the program goes on after the save that wrote the
+ * file, which now appears to give a second answer: 2, or a true branch.
+ */
 static void
 dorest()
 {
@@ -262,6 +294,9 @@ dorest()
 
 /* --------------------------------------------------------- operations */
 
+/* Two operands. je can have up to four; it compares the first with all the
+ * others. Results are cut to 16 bits by zsetv().
+ */
 static void
 op2(n)
 	int n;
@@ -285,6 +320,7 @@ op2(n)
 	case 3:		/* jg */
 		zbranch(SX(a) > SX(b));
 		break;
+	/* Count down, then branch if below. The arithmetic wraps at 16 bits. */
 	case 4:		/* dec_chk */
 		a = SX((SX(zivar((int)a)) - 1L) & WMASK);
 		zisetv((int)op[0], a);
@@ -364,6 +400,9 @@ op2(n)
 		break;
 	case 27:	/* set_colour: no colours on the C900 console */
 		break;
+	/* Return from the routine that did the catch, however deep the calls are
+	 * now.
+	 */
 	case 28:	/* throw */
 		if ((int)b > zfp || (int)b < 1)
 			zfatal("bad throw");
@@ -375,6 +414,7 @@ op2(n)
 	}
 }
 
+/* One operand. */
 static void
 op1(n)
 	int n;
@@ -425,6 +465,7 @@ op1(n)
 	case 11:	/* ret */
 		zret(a);
 		break;
+	/* The distance is counted like that of a branch. */
 	case 12:	/* jump */
 		zpc += SX(a) - 2L;
 		break;
@@ -443,6 +484,7 @@ op1(n)
 	}
 }
 
+/* No operands. */
 static void
 op0(n)
 	int n;
@@ -454,6 +496,7 @@ op0(n)
 	case 1:		/* rfalse */
 		zret(0L);
 		break;
+	/* The text follows the instruction in the code. */
 	case 2:		/* print */
 		zpc = tdecod(zpc);
 		break;
@@ -518,6 +561,11 @@ copytab(f, t, n)
 {
 	long i;
 
+	/* Copy n bytes from f to t; with t = 0, clear them instead. When the areas
+	 * overlap, the direction is chosen so that the copy is right. A negative n
+	 * asks for a forward copy whatever happens, which stories use to fill an
+	 * area with a pattern.
+	 */
 	if (t == 0L) {
 		for (i = 0L; i < (n < 0L ? -n : n); i++)
 			zsetb(f + i, 0);
@@ -542,6 +590,10 @@ prtab(a, w, h, skip)
 {
 	int r, c, y, x;
 
+	/* Print a rectangle of text, w wide and h high, with skip bytes left out
+	 * between the rows. In the upper window each row starts in the column of
+	 * the first.
+	 */
 	iogetcur(&y, &x);
 	for (r = 0; r < h; r++) {
 		if (r > 0) {
@@ -556,6 +608,9 @@ prtab(a, w, h, skip)
 	}
 }
 
+/* A variable number of operands. Missing ones get their default values
+ * here.
+ */
 static void
 opvar(n)
 	int n;
@@ -571,6 +626,7 @@ opvar(n)
 		zcall(op[0], nop - 1, &op[1], znextb());
 		break;
 	case 1:		/* storew */
+		/* Addresses wrap at 64 KB, as the standard asks. */
 		zsetw((a + 2L * SX(b)) & WMASK, (unsigned)op[2]);
 		break;
 	case 2:		/* storeb */
@@ -655,6 +711,9 @@ opvar(n)
 	case 22:	/* read_char */
 		zstore((long)iochar());
 		break;
+	/* Search a table for a word or a byte. The top bit of the form says word,
+	 * the rest is the size of an entry.
+	 */
 	case 23:	/* scan_table */
 		if (nop < 4)
 			op[3] = 0x82;
@@ -713,6 +772,7 @@ opvar(n)
 	}
 }
 
+/* Extended instructions, version 5 on. */
 static void
 opext(n)
 	int n;
@@ -733,6 +793,7 @@ opext(n)
 			zstore(0L);
 		break;
 	case 2:		/* log_shift */
+		/* A positive count shifts left, a negative one right. */
 		p = (int)SX(b);
 		if (p >= 0)
 			r = (a << p) & WMASK;
@@ -748,6 +809,9 @@ opext(n)
 		else if (a >= 0L)
 			r = a >> (-p);
 		else
+			/* C does not say how a negative number shifts right. Inverted, the
+			 * number is not negative.
+			 */
 			r = ~((~a) >> (-p));
 		zstore(r);
 		break;
@@ -778,6 +842,7 @@ static zword
 operand(t)
 	int t;
 {
+	/* The types: 0 a word, 1 a byte, 2 a variable. */
 	switch (t) {
 	case 0:
 		return (znextw());
@@ -796,6 +861,7 @@ types(b)
 {
 	int s, t;
 
+	/* Four types of two bits, the first at the top. 3 ends the list. */
 	for (s = 6; s >= 0; s -= 2) {
 		t = (b >> s) & 3;
 		if (t == 3)
@@ -805,6 +871,13 @@ types(b)
 	return (1);
 }
 
+/* Carry out instructions until the story quits. The first byte gives the
+ * form of the instruction, the types of its operands and its number.
+ * - below 80: two operands, each a byte or a variable
+ * - 80 to BF: one operand or none; BE leads to the extended set
+ * - C0 and up: up to four operands, or eight for two of the calls, with
+ * their types in the next byte or two
+ */
 void
 zrun()
 {

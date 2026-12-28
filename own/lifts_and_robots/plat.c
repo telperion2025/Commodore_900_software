@@ -17,12 +17,12 @@
 #include <string.h>
 
 static unsigned char hfb[PITCH * SCRH];
-static char *hkeys;
-static long hframe;
-static int hshot;
+static char *hkeys;  /* the script */
+static long hframe;  /* frames so far */
+static int hshot;  /* number of the next snapshot */
 static char *hprefix = "shot";
-static int hwait;
-long hbytes, hputs, hgets;
+static int hwait;  /* frames still to wait */
+long hbytes, hputs, hgets;  /* statistics */
 
 int
 pl_init(argc, argv)
@@ -35,6 +35,7 @@ char **argv;
 	return 0;
 }
 
+/* Save the screen as a PBM picture. */
 void
 pl_snap()
 {
@@ -132,6 +133,7 @@ pl_key()
 	}
 }
 
+/* Ten frames a second of game time, whatever the host does. */
 long
 pl_time()
 {
@@ -169,12 +171,12 @@ long time();
 void exit();
 char *mktemp();
 
-static int memfd = -1, keyfd = -1;
+static int memfd = -1, keyfd = -1;  /* /dev/mem, key file */
 static int kidpid = -1;
-static long keyseen;
+static long keyseen;  /* keys read so far */
 static struct sgttyb oldtty;
 static char kname[] = "/tmp/lrkXXXXXX";
-static int direct = 1;
+static int direct = 1;  /* write to the mapped screen */
 
 /*
  * Coherent maps the hi-res bitmap into every process as segments 0x3A
@@ -192,6 +194,7 @@ int y;
 	return (char *)0x3B000000L + ((unsigned)(y - 512) << 7);
 }
 
+/* Open the screen and start the child process that reads the keyboard. */
 int
 pl_init(argc, argv)
 int argc;
@@ -224,6 +227,7 @@ char **argv;
 	t.sg_flags |= RAW;
 	t.sg_flags &= ~ECHO;
 	stty(0, &t);
+	/* The child copies every key to the file until it is killed. */
 	kidpid = fork();
 	if (kidpid == 0) {
 		close(keyfd);
@@ -238,6 +242,7 @@ char **argv;
 	return 0;
 }
 
+/* Stop the child and restore the terminal. */
 void
 pl_done()
 {
@@ -248,6 +253,7 @@ pl_done()
 	stty(0, &oldtty);
 }
 
+/* Write n bytes to the screen at offset off. */
 void
 pl_put(off, buf, n)
 long off;
@@ -258,6 +264,7 @@ int n;
 	write(memfd, buf, n);
 }
 
+/* Read them back. */
 void
 pl_get(off, buf, n)
 long off;
@@ -268,6 +275,9 @@ int n;
 	read(memfd, buf, n);
 }
 
+/* The next key, or -1. A key is waiting when the file is longer than what
+ * has been read.
+ */
 int
 pl_key()
 {
@@ -296,8 +306,8 @@ pl_time()
  * game near FPS whatever the view costs to draw.
  */
 #define FPS	20
-static long spin, psec;
-static int nfr;
+static long spin, psec;  /* length of the wait, and the last second */
+static int nfr;  /* frames in this second */
 int pl_fps;
 
 void
@@ -311,6 +321,9 @@ pl_frame()
 	t = time((long *)0);
 	if (t == psec)
 		return;
+	/* A second is over: lengthen or shorten the wait if the count was off by
+	 * more than one frame.
+	 */
 	if (psec && t == psec + 1) {
 		pl_fps = nfr;
 		if (nfr > FPS + 1)

@@ -50,6 +50,16 @@ L101:
 
 / trow: ncnt_*4 playfield bytes from the tile ids at trsrc_, through
 / the 32-entry byte table for this tile line at trlut_, into trdst_.
+	/  Common to all the routines here:
+	/    rr14 is the stack; r6 to r13 belong to the caller, so they are saved
+	/    first (8 words) and restored at the end.
+	/    rr10 walks the source and rr8 the destination. Only the offset half
+	/    (r11, r9) is stepped, as no buffer crosses a segment.
+	/    rl1 takes each byte in turn while rh1 stays 0, so r1 is an index
+	/    from 0 to 255 into a table.
+	/    r0 counts groups of 4 bytes, which are moved as one long.
+	/    A register pair of bytes such as rh4, rl4 is the word r4, and r4
+	/    with r5 is the long rr4: four table lookups fill it for one store.
 	.globl	trow_
 trow_:
 	sub	r15, $16
@@ -93,6 +103,7 @@ L301:
 	ldl	rr2, (rr10)
 	inc	r11, $4
 	ldb	rl1, rh2
+	/ Word table: twice the tile number is the byte offset.
 	add	r1, r1
 	ld	r4, r1(rr6)
 	ldb	rl1, rl2
@@ -129,8 +140,10 @@ sprows_:
 	ldl	rr6, spshr_
 	ldl	rr12, spshl_
 	clr	r1
+/ Next row of the sprite.
 L401:
 	ld	r0, spnw_
+/ rr2 = mask word (rh2, rl2) and pixel word (rh3, rl3).
 L402:
 	ldl	rr2, (rr10)
 	inc	r11, $4
@@ -138,6 +151,8 @@ L402:
 	ldb	rh4, r1(rr6)
 	ldb	rl1, rh3
 	ldb	rl4, r1(rr6)
+	/ First byte: the left part of the high bytes. Clear the mask bits of the
+	/ background, then set the sprite's pixels.
 	ldb	rl5, (rr8)
 	comb	rh4
 	andb	rl5, rh4
@@ -153,6 +168,8 @@ L402:
 	ldb	rl1, rl3
 	ldb	rh5, r1(rr6)
 	orb	rl4, rh5
+	/ Second byte: what was shifted out of the high bytes, joined with the
+	/ left part of the low bytes.
 	ldb	rl5, rr8(1)
 	comb	rh4
 	andb	rl5, rh4
@@ -162,6 +179,8 @@ L402:
 	ldb	rh4, r1(rr12)
 	ldb	rl1, rl3
 	ldb	rl4, r1(rr12)
+	/ Third byte: what was shifted out of the low bytes. The next word starts
+	/ here, so the destination goes on by two only.
 	ldb	rl5, rr8(2)
 	comb	rh4
 	andb	rl5, rh4
