@@ -27,6 +27,9 @@ char *path;
 	fclose(f);
 }
 
+/* "position startpos moves e2e4 ..." or "position fen ... moves ...": set
+ * the position and make the moves.
+ */
 void uci_position(line)
 char *line;
 {
@@ -61,6 +64,9 @@ char *line;
 	}
 }
 
+/* Talk to a chess program for matches. UCI is a protocol of text lines. Of
+ * the time limits only movetime, nodes and depth are used.
+ */
 void uci()
 {
 	char line[8192];
@@ -94,7 +100,7 @@ void uci()
 				dl = atoi(p + 6);
 			if ((p = strstr(line, "movetime ")))
 				mt = atol(p + 9);
-			m = book_move();
+			m = book_move();  /* the book first, then the search */
 			if (!m) {
 				m = think(dl, nl, mt ? (mt + 999) / 1000 : 0L);
 				printf("info depth %d score cp %d nodes %ld\n",
@@ -134,7 +140,7 @@ char **argv;
 		d = atoi(argv[2]);
 		if (argc > 3 && argv[3][0] != '-')
 			pos = atoi(argv[3]);
-		if (fen)
+		if (fen)  /* own position, or one of the test positions */
 			set_fen(fen);
 		else
 			set_fen(test_fens[pos - 1]);

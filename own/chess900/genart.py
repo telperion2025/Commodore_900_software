@@ -16,10 +16,11 @@ usage: genart.py OUT.h [preview.png]
 import sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 
-N = 72
-K = 4
+N = 72  # size of a piece in pixels
+K = 4  # drawn four times larger
 W = N * K
 
+# Short names for drawing in the 72 x 72 grid of the finished piece.
 def S(v):
     return v * K
 
@@ -38,13 +39,15 @@ def rect(d, x0, y0, x1, y1):
 def line(d, pts, w=2.2):
     d.line([(S(x), S(y)) for x, y in pts], fill=255, width=int(S(w)))
 
-def base(d):
+def base(d):  # the foot, the same for all pieces
     d.rounded_rectangle([S(13), S(58), S(59), S(66)], radius=S(2), fill=255)
     rect(d, 18, 54, 54, 59)
 
 def base_detail(d):
     line(d, [(18, 58.5), (54, 58.5)])
 
+# Each piece returns two pictures: a its filled outline and b the lines
+# inside it.
 def pawn():
     a, b = canvas(), canvas()
     d, e = ImageDraw.Draw(a), ImageDraw.Draw(b)
@@ -126,8 +129,10 @@ def king():
     line(e, [(22, 38.5), (50, 38.5)])
     return a, b
 
-PIECES = [pawn, knight, bishop, rook, queen, king]
+PIECES = [pawn, knight, bishop, rook, queen, king]  # in the order of the piece numbers in chess.c
 
+# Make the two bitmaps of a piece. The lines are the border and the
+# details, and they stay inside the outline.
 def finish(sil, det):
     # outline ring = silhouette minus its erosion
     er = sil.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MinFilter(7))
@@ -138,7 +143,7 @@ def finish(sil, det):
     l = ImageChops.multiply(l, s)
     return s, l
 
-def bits(img, w, h):
+def bits(img, w, h):  # rows of a bitmap as bytes, first pixel in the top bit
     out = []
     px = img.load()
     for y in range(h):
@@ -161,6 +166,8 @@ def font():
         glyphs.append(bits(im, 8, 16))
     return glyphs
 
+# A C array. The values are written as signed numbers, because char is
+# signed in the old compiler.
 def carr(name, data, per=12):
     out = ['char %s[%d] = {' % (name, len(data))]
     for i in range(0, len(data), per):
@@ -191,7 +198,7 @@ def main():
     flat = [v for gl in g for v in gl]
     hdr.append(carr('font16', flat, 16))
     open(out, 'w').write('\n'.join(hdr) + '\n')
-    if len(sys.argv) > 2:
+    if len(sys.argv) > 2:  # also a picture of all pieces, to look at
         im = Image.new('L', (N * 6 * 2 + 14, N * 2 + 4), 128)
         for i, (s, l) in enumerate(prev):
             for c in range(2):
