@@ -8,12 +8,13 @@
 struct pfile ps_in, ps_out;
 long ps_x;
 short ps_argc;
-char **ps_av;
-unsigned long ps_seed = 1;
+char **ps_av;  /* argv of the program */
+unsigned long ps_seed = 1;  /* state of random: fixed until randomize */
 double atof();
 char *malloc();
 
 /* ---- errors and exit ---- */
+/* Stop with a message. What the program has printed comes out first. */
 ps_fail(m, a)
 char *m, *a;
 {
@@ -22,6 +23,9 @@ char *m, *a;
 	exit(2);
 }
 
+/* The first thing a program does: open input and output, note the
+ * arguments.
+ */
 ps_init(argc, argv)
 int argc; char **argv;
 {
@@ -35,6 +39,7 @@ int argc; char **argv;
 	ps_out.mode = 'w';
 }
 
+/* The end of the program, and halt. */
 ps_exit(code)
 int code;
 {
@@ -43,12 +48,14 @@ int code;
 }
 
 /* ---- memory ---- */
+/* Clear n bytes. */
 ps_zero(p, n)
 char *p; int n;
 {
 	while (n-- > 0) *p++ = 0;
 }
 
+/* Copy n bytes. The direction is chosen so that areas may overlap. */
 ps_move(d, s, n)
 char *d, *s; int n;
 {
@@ -61,6 +68,7 @@ char *d, *s; int n;
 	}
 }
 
+/* Memory for new, cleared. */
 char *ps_new(n)
 int n;
 {
@@ -71,6 +79,7 @@ int n;
 	return p;
 }
 
+/* dispose. nil is allowed. */
 ps_free(p)
 char *p;
 {
@@ -78,6 +87,7 @@ char *p;
 }
 
 /* ---- arithmetic ---- */
+/* The remainder, with the sign of a. */
 ps_mod(a, b)
 int a, b;
 {
@@ -92,6 +102,9 @@ long a, b;
 	return a - (a / b) * b;
 }
 
+/* Shift right with zeros coming in. The int is widened first, but without
+ * its sign.
+ */
 ps_shr(a, n)
 int a, n;
 {
@@ -112,12 +125,16 @@ long ps_lsqr(a) long a; { return a * a; }
 double ps_rsqr(a) double a; { return a * a; }
 long ps_trunc(x) double x; { return (long)x; }
 
+/* Halves are rounded away from zero. */
 long ps_round(x)
 double x;
 {
 	return x >= 0 ? (long)(x + 0.5) : -(long)(-x + 0.5);
 }
 
+/* The whole part. It goes through a long, so it is right up to about 2000
+ * million.
+ */
 double ps_int(x)
 double x;
 {
@@ -137,6 +154,9 @@ long n;
 	long r;
 	if (n <= 0) return 0;
 	ps_seed = ps_seed * 1103515245L + 12345L;
+	/* The low bits of such a generator are poor. Two steps give 15 good bits
+	 * each.
+	 */
 	r = (ps_seed >> 16) & 0x7FFFL;
 	ps_seed = ps_seed * 1103515245L + 12345L;
 	r = (r << 15) | ((ps_seed >> 16) & 0x7FFFL);
@@ -157,9 +177,14 @@ ps_randomize()
 
 /* ---- strings: [0] = length ---- */
 #define NTMP 24
+/* Strings made while an expression is evaluated need a place until they are
+ * used. They go round in a ring: after 24 more, a place is used again. An
+ * expression with more than that would go wrong.
+ */
 unsigned char ps_tmp[NTMP][256];
 int ps_tnext;
 
+/* The next temporary string, empty. */
 unsigned char *ps_t()
 {
 	unsigned char *p;
@@ -169,6 +194,7 @@ unsigned char *ps_t()
 	return p;
 }
 
+/* Assign a string. What does not fit cap characters is cut off. */
 ps_sassign(d, cap, s)
 unsigned char *d, *s; int cap;
 {
@@ -180,6 +206,7 @@ unsigned char *d, *s; int cap;
 	d[0] = n;
 }
 
+/* Save a function's result before its frame disappears. */
 unsigned char *ps_sret(s)
 unsigned char *s;
 {
@@ -189,6 +216,9 @@ unsigned char *s;
 	return t;
 }
 
+/* Compare: -1, 0 or 1. If one is the start of the other, the shorter one
+ * comes first.
+ */
 ps_scmp(a, b)
 unsigned char *a, *b;
 {
@@ -199,6 +229,7 @@ unsigned char *a, *b;
 	return a[0] == b[0] ? 0 : a[0] < b[0] ? -1 : 1;
 }
 
+/* Join two strings, 255 characters at most. */
 unsigned char *ps_cat(a, b)
 unsigned char *a, *b;
 {
@@ -212,6 +243,7 @@ unsigned char *a, *b;
 	return t;
 }
 
+/* A character as a string. */
 unsigned char *ps_chs(c)
 int c;
 {
@@ -222,6 +254,7 @@ int c;
 	return t;
 }
 
+/* n characters from position i on, cut to what is there. */
 unsigned char *ps_copy(s, i, n)
 unsigned char *s; int i, n;
 {
@@ -237,6 +270,7 @@ unsigned char *s; int i, n;
 	return t;
 }
 
+/* Where sub first occurs in s, 0 if it does not. */
 ps_pos(sub, s)
 unsigned char *sub, *s;
 {
@@ -250,6 +284,7 @@ unsigned char *sub, *s;
 	return 0;
 }
 
+/* A letter as a capital. */
 ps_upc(c)
 int c;
 {
@@ -257,6 +292,7 @@ int c;
 	return (c >= 'a' && c <= 'z') ? c - 32 : c;
 }
 
+/* A string in capitals. */
 unsigned char *ps_upstr(s)
 unsigned char *s;
 {
@@ -268,6 +304,7 @@ unsigned char *s;
 	return t;
 }
 
+/* Take n characters out of s from position i on. */
 ps_delete(s, i, n)
 unsigned char *s; int i, n;
 {
@@ -278,6 +315,9 @@ unsigned char *s; int i, n;
 	s[0] -= n;
 }
 
+/* Put src into s before position i. The result is built apart, because src
+ * and s can be the same string.
+ */
 ps_insert(src, s, cap, i)
 unsigned char *src, *s; int cap, i;
 {
@@ -304,6 +344,7 @@ char *d; unsigned char *s; int max;
 	d[n] = 0;
 }
 
+/* From C: the result is a temporary string. */
 unsigned char *ps_fromc(c)
 char *c;
 {
@@ -315,6 +356,7 @@ char *c;
 	return t;
 }
 
+/* Argument i. Number 0 is the program. */
 unsigned char *ps_argv(i)
 int i;
 {
@@ -338,6 +380,7 @@ char *buf; int w;
 	return t;
 }
 
+/* A whole number as a string. */
 unsigned char *ps_itostr(v, w)
 long v; int w;
 {
@@ -364,6 +407,9 @@ char *buf; double x; int w, d;
 		}
 		return;
 	}
+	/* The width decides how many decimals there are: 7 places go to the sign,
+	 * the first digit, the point and the exponent.
+	 */
 	n = w <= 0 ? 10 : w - 7;
 	if (n < 1) n = 1;
 	if (n > 15) n = 15;
@@ -372,6 +418,7 @@ char *buf; double x; int w, d;
 		if (*p == 'e') *p = 'E';
 }
 
+/* A real number as a string. */
 unsigned char *ps_rtostr(x, w, d)
 double x; int w, d;
 {
@@ -400,10 +447,13 @@ unsigned char *s; short *code;
 		i++;
 		any = 1;
 	}
-	*code = (!any) ? (i > s[0] ? s[0] + 1 : i) : (i <= s[0] ? i : 0);
+	*code = (!any) ? (i > s[0] ? s[0] + 1 : i) : (i <= s[0] ? i : 0);  /* 0 if all of it was a number */
 	return neg ? -v : v;
 }
 
+/* The same for a real number. The form is checked here, because atof()
+ * reports no errors.
+ */
 double ps_rval(s, code)
 unsigned char *s; short *code;
 {
@@ -431,12 +481,14 @@ unsigned char *s; short *code;
 }
 
 /* ---- text files ---- */
+/* Give a file its name. */
 ps_assign(f, name)
 struct pfile *f; unsigned char *name;
 {
 	ps_tocstr(f->name, name, 64);
 }
 
+/* Open it. An open file is closed first, but never the standard ones. */
 ps_open(f, mode)
 struct pfile *f; char *mode;
 {
@@ -451,6 +503,7 @@ ps_reset(f) struct pfile *f; { ps_open(f, "r"); }
 ps_rewrite(f) struct pfile *f; { ps_open(f, "w"); }
 ps_append(f) struct pfile *f; { ps_open(f, "a"); }
 
+/* Close it. */
 ps_close(f)
 struct pfile *f;
 {
@@ -459,6 +512,7 @@ struct pfile *f;
 	f->fp = 0;
 }
 
+/* The C file for writing, after a check. */
 FILE *ps_wf(f)
 struct pfile *f;
 {
@@ -466,12 +520,14 @@ struct pfile *f;
 	return f->fp;
 }
 
+/* n spaces, none if n is negative: the padding in front of a value. */
 ps_spaces(fp, n)
 FILE *fp; int n;
 {
 	while (n-- > 0) putc(' ', fp);
 }
 
+/* Write a string, at least w wide. */
 ps_wstr(f, s, w)
 struct pfile *f; unsigned char *s; int w;
 {
@@ -482,6 +538,7 @@ struct pfile *f; unsigned char *s; int w;
 	for (i = 1; i <= s[0]; i++) putc(s[i], fp);
 }
 
+/* Write a C string. */
 ps_wcs(f, s, w)
 struct pfile *f; char *s; int w;
 {
@@ -491,6 +548,7 @@ struct pfile *f; char *s; int w;
 	fputs(s, fp);
 }
 
+/* Write a whole number. */
 ps_wint(f, v, w)
 struct pfile *f; long v; int w;
 {
@@ -499,6 +557,7 @@ struct pfile *f; long v; int w;
 	ps_wcs(f, buf, w);
 }
 
+/* Write a character. */
 ps_wchar(f, c, w)
 struct pfile *f; int c, w;
 {
@@ -508,12 +567,14 @@ struct pfile *f; int c, w;
 	putc(c, fp);
 }
 
+/* Write a boolean, as a word. */
 ps_wbool(f, b, w)
 struct pfile *f; int b, w;
 {
 	ps_wcs(f, b ? "TRUE" : "FALSE", w);
 }
 
+/* Write a real number. */
 ps_wreal(f, x, w, d)
 struct pfile *f; double x; int w, d;
 {
@@ -522,6 +583,7 @@ struct pfile *f; double x; int w, d;
 	ps_wcs(f, buf, w);
 }
 
+/* End the line. */
 ps_wln(f)
 struct pfile *f;
 {
@@ -533,6 +595,10 @@ ps_peek(f)
 struct pfile *f;
 {
 	if (f->mode != 'r' || !f->fp) ps_fail("file not open for reading ", f->name);
+	/* eof and eoln ask about the next character, so it must be read before it
+	 * is wanted. This is only done when a program asks: reading ahead at once
+	 * would make a program wait for a key before it prints its question.
+	 */
 	if (f->la == -2) {
 		if (f == &ps_in) fflush(stdout);
 		f->la = getc(f->fp);
@@ -540,6 +606,7 @@ struct pfile *f;
 	return f->la;
 }
 
+/* Take the next character. The end of the file stays where it is. */
 ps_getc(f)
 struct pfile *f;
 {
@@ -549,12 +616,14 @@ struct pfile *f;
 	return c;
 }
 
+/* At the end of the file? */
 ps_eof(f)
 struct pfile *f;
 {
 	return ps_peek(f) == EOF;
 }
 
+/* At the end of the line? The end of the file counts too. */
 ps_eoln(f)
 struct pfile *f;
 {
@@ -563,6 +632,7 @@ struct pfile *f;
 	return c == '\n' || c == EOF;
 }
 
+/* Skip spaces and line ends before a number. */
 ps_skipws(f)
 struct pfile *f;
 {
@@ -574,6 +644,7 @@ struct pfile *f;
 	}
 }
 
+/* Read a whole number. The character after it stays unread. */
 long ps_rlong(f)
 struct pfile *f;
 {
@@ -597,12 +668,14 @@ struct pfile *f;
 	return neg ? -v : v;
 }
 
+/* Read an integer. */
 ps_rint(f)
 struct pfile *f;
 {
 	return (int)ps_rlong(f);
 }
 
+/* Read a real number: collect what can be part of one, let atof() read it. */
 double ps_rreal(f)
 struct pfile *f;
 {
@@ -624,6 +697,9 @@ struct pfile *f;
 	return atof(buf);
 }
 
+/* Read a character. The end of a line reads as a space, as the ISO standard
+ * says.
+ */
 ps_rchar(f)
 struct pfile *f;
 {
@@ -633,6 +709,7 @@ struct pfile *f;
 	return c;
 }
 
+/* Read a string, to the end of the line but not beyond it. */
 ps_rstr(f, s, cap)
 struct pfile *f; unsigned char *s; int cap;
 {
@@ -648,6 +725,7 @@ struct pfile *f; unsigned char *s; int cap;
 	s[0] = n;
 }
 
+/* Skip the rest of the line and its end. */
 ps_rln(f)
 struct pfile *f;
 {
@@ -659,6 +737,9 @@ struct pfile *f;
 }
 
 /* ---- sets ---- */
+/* A set is 256 bits, value v being bit v & 7 of byte v >> 3. Sets are
+ * passed and returned whole. A function can change its copy freely.
+ */
 struct pset ps_sempty()
 {
 	struct pset s;
@@ -667,6 +748,7 @@ struct pset ps_sempty()
 	return s;
 }
 
+/* s with v added. */
 struct pset ps_sadd(s, v)
 struct pset s; int v;
 {
@@ -674,6 +756,7 @@ struct pset s; int v;
 	return s;
 }
 
+/* s with a to b added. */
 struct pset ps_srange(s, a, b)
 struct pset s; int a, b;
 {
@@ -683,6 +766,7 @@ struct pset s; int a, b;
 	return s;
 }
 
+/* All that is in a or b. */
 struct pset ps_sunion(a, b)
 struct pset a, b;
 {
@@ -691,6 +775,7 @@ struct pset a, b;
 	return a;
 }
 
+/* What is in a, but not in b. */
 struct pset ps_sdiff(a, b)
 struct pset a, b;
 {
@@ -699,6 +784,7 @@ struct pset a, b;
 	return a;
 }
 
+/* What is in both. */
 struct pset ps_sinter(a, b)
 struct pset a, b;
 {
@@ -707,6 +793,7 @@ struct pset a, b;
 	return a;
 }
 
+/* Is v in s? */
 ps_inset(v, s)
 int v; struct pset s;
 {
@@ -714,6 +801,7 @@ int v; struct pset s;
 	return (s.b[v >> 3] >> (v & 7)) & 1;
 }
 
+/* Are the sets equal? */
 ps_seq(a, b)
 struct pset a, b;
 {
@@ -723,6 +811,7 @@ struct pset a, b;
 	return 1;
 }
 
+/* Is everything in a also in b? */
 ps_sle(a, b)
 struct pset a, b;
 {

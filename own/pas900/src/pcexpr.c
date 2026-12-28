@@ -6,8 +6,14 @@
 #include "pc.h"
 
 /* the with-statement stack: record type and C pointer name */
+/* Inside a with, fields can be used without the record's name. Each open
+ * with has the record's type and the number of the C pointer to it.
+ */
 int withtype[MAXWITH], withcid[MAXWITH];
 int nwith;
+/* The program uses real numbers, or functions like sin: cc then needs -f or
+ * -lm. Without them the program is smaller.
+ */
 int usesreal, usesmath;
 extern char lastlit[];
 extern int npredef;
@@ -21,6 +27,9 @@ char *d, *s; int n;
 }
 
 /* builtin codes (S_STD ival) */
+/* Only the numbers matter here: they link stdtab at the end of this file
+ * with the cases in stdfunc() and, from 40 on, in stdproc() of pcstmt.c.
+ */
 #define B_ABS	1
 #define B_SQR	2
 #define B_ODD	3
@@ -82,6 +91,9 @@ int k;
 {
 	char *p;
 	int i;
+	/* The current routine's frame is the C variable F. From there u leads to
+	 * the frame of the enclosing routine, and so on outwards.
+	 */
 	if (k == level) return "(&F)";
 	/* member names are unique per frame struct (old C has one
 	   namespace for all struct members): u<cid> = up, r<cid> = result */
@@ -98,6 +110,10 @@ int s;
 	struct sym *p;
 	char *r;
 	p = &syms[s];
+	/* input and output are in the runtime. A variable of the program is a C
+	 * global, one of this routine is in F, and any other is reached through
+	 * the frames. A var parameter is a pointer.
+	 */
 	if (p->scid < 0)
 		r = p->scid == -1 ? "ps_in" : "ps_out";
 	else if (p->slev == 0)
@@ -121,6 +137,9 @@ int k;
 	return cat3(frameat(k), "->", r);
 }
 
+/* Make e the constant v. Its value is kept beside the text, so that the
+ * compiler can calculate with it.
+ */
 setconst_(e, v, t)
 struct expr *e; long v; int t;
 {
@@ -134,6 +153,7 @@ struct expr *e; long v; int t;
 		e->s = nm(v);
 }
 
+/* Make e a value that is only known when the program runs. */
 setexpr(e, s, t)
 struct expr *e; char *s; int t;
 {
@@ -164,6 +184,7 @@ struct expr *e;
 	return 0;
 }
 
+/* Can it be used as a string? */
 isstrish(t)
 int t;
 {
@@ -177,6 +198,9 @@ int to, from;
 	int a, b;
 	a = kindof(to);
 	b = kindof(from);
+	/* Whole numbers mix freely, and become real where needed. Other types must
+	 * be the same, apart from the cases below. Ranges are not checked.
+	 */
 	if (basetype(to) == basetype(from)) return 1;
 	if ((a == TY_INT || a == TY_LONG) && (b == TY_INT || b == TY_LONG)) return 1;
 	if (a == TY_REAL && (b == TY_INT || b == TY_LONG || b == TY_REAL)) return 1;
@@ -202,6 +226,9 @@ struct expr *e; int to;
 		error("type mismatch");
 	}
 	k = kindof(to);
+	/* The casts are all written out. C would do most of them in an assignment,
+	 * but not in a call.
+	 */
 	if (k == TY_REAL && kindof(e->etype) != TY_REAL)
 		return cat3("((double)(", e->s, "))");
 	if (k == TY_STR) return strof(e);
@@ -216,6 +243,12 @@ struct expr *e; int to;
 }
 
 /* ---- the expression parser ---- */
+/* The grammar has four levels, one routine for each: expr handles the
+ * comparisons, simpexpr adding, term multiplying, and factor the single
+ * values. The routine for the tighter operators is called first, which
+ * gives the order of evaluation. Each result gets parentheses, so C cannot
+ * read it another way.
+ */
 expr(e)
 struct expr *e;
 {
@@ -238,6 +271,9 @@ struct expr *e;
 		op == '>' ? ">" : op == T_LE ? "<=" : ">=";
 	k1 = kindof(e->etype);
 	k2 = kindof(r.etype);
+	/* Strings are compared by the runtime, which returns -1, 0 or 1. Two
+	 * single characters are compared as numbers further down.
+	 */
 	if (isstrish(e->etype) && isstrish(r.etype) && (k1 == TY_STR || k2 == TY_STR)) {
 		setexpr(e, cat5("(ps_scmp(", strof(e), ",", strof(&r), cat3(") ", cop, " 0)")),
 			t_bool);
@@ -251,6 +287,7 @@ struct expr *e;
 		else error("bad set comparison");
 		return;
 	}
+	/* The pairs that may be compared directly in C. */
 	if (isnum(e->etype) && isnum(r.etype)) ;
 	else if (isordinal(e->etype) && isordinal(r.etype) &&
 		 basetype(e->etype) == basetype(r.etype)) ;
@@ -259,6 +296,7 @@ struct expr *e;
 	else if (k1 == TY_BOOL && k2 == TY_BOOL) ;
 	else
 		error("type mismatch in comparison");
+	/* Both known: work it out now. */
 	if (e->econst && r.econst) {
 		long a, b, v;
 		a = e->v;
@@ -287,6 +325,9 @@ struct expr *e;
 	}
 	/* x is evaluated once: through the runtime cell ps_x unless simple */
 	x = e->s;
+	/* A set written out in the source needs no set at run time. "x in
+	 * ['a'..'z', '_']" becomes two comparisons.
+	 */
 	pre = 0;
 	if (!e->econst && !e->lval) {
 		pre = cat3("(ps_x = (", e->s, "))");
@@ -311,6 +352,9 @@ struct expr *e;
 	setexpr(e, cat3("(", test, ")"), t_bool);
 }
 
+/* Sums: an optional sign, then terms joined by + - or xor. They are taken
+ * from left to right.
+ */
 simpexpr(e)
 struct expr *e;
 {
@@ -336,16 +380,22 @@ struct expr *e;
 		term(&r);
 		k1 = kindof(e->etype);
 		k2 = kindof(r.etype);
-		if (op == '+' && isstrish(e->etype) && isstrish(r.etype)) {
+		if (op == '+' && isstrish(e->etype) && isstrish(r.etype)) {  /* + joins strings */
 			setexpr(e, cat5("ps_cat(", strof(e), ",", strof(&r), ")"), t_str);
 			continue;
 		}
+		/* + joins two sets and - takes the second away from the first. Term does
+		 * the * that gives what they have in common.
+		 */
 		if (k1 == TY_SET && k2 == TY_SET) {
 			if (op == '+') setexpr(e, cat5("ps_sunion(", e->s, ",", r.s, ")"), e->etype);
 			else if (op == '-') setexpr(e, cat5("ps_sdiff(", e->s, ",", r.s, ")"), e->etype);
 			else error("bad set operation");
 			continue;
 		}
+		/* These words work on booleans and, bit by bit, on whole numbers. For
+		 * booleans, C's || leaves the right side out when the left one decides.
+		 */
 		if (op == K_OR || op == K_XOR) {
 			if (k1 == TY_BOOL && k2 == TY_BOOL) {
 				if (e->econst && r.econst)
@@ -370,6 +420,9 @@ struct expr *e, *r; char *cop; int op;
 {
 	int t;
 	long a, b, v;
+	/* The result is real if either side is, else long if either side is, else
+	 * an integer.
+	 */
 	if (kindof(e->etype) == TY_REAL || kindof(r->etype) == TY_REAL) {
 		t = t_real;
 		usesreal = 1;
@@ -377,6 +430,7 @@ struct expr *e, *r; char *cop; int op;
 		t = t_long;
 	else
 		t = t_int;
+	/* Constants: C's own / rounds towards zero, like Pascal's div. */
 	if (e->econst && r->econst && t != t_real) {
 		a = e->v;
 		b = r->v;
@@ -392,7 +446,7 @@ struct expr *e, *r; char *cop; int op;
 		case K_SHL: v = a << b; break;
 		case K_SHR: v = (t == t_int ? (a & 0xFFFFL) : a) >> b; break;
 		}
-		if (t == t_int && (v > 32767 || v < -32768)) t = t_long;
+		if (t == t_int && (v > 32767 || v < -32768)) t = t_long;  /* grew too big for an int */
 		setconst(e, v, t);
 		return;
 	}
@@ -400,6 +454,9 @@ struct expr *e, *r; char *cop; int op;
 		e->s = cat3("((long)", e->s, ")");
 	if (t == t_long && kindof(r->etype) != TY_LONG)
 		r->s = cat3("((long)", r->s, ")");
+	/* mod and shr go through the runtime: mod so that it checks for zero, shr
+	 * because C may copy the sign into the free bits.
+	 */
 	if (op == K_MOD)
 		setexpr(e, cat5(t == t_long ? "ps_lmod(" : "ps_mod(", e->s, ",", r->s, ")"), t);
 	else if (op == K_SHR)
@@ -408,6 +465,7 @@ struct expr *e, *r; char *cop; int op;
 		setexpr(e, cat5("(", e->s, cop, r->s, ")"), t);
 }
 
+/* Products: factors joined by * / div mod and shl shr. */
 term(e)
 struct expr *e;
 {
@@ -440,6 +498,7 @@ struct expr *e;
 				error("bad operands for and");
 			continue;
 		}
+		/* The slash always gives a real, even for two whole numbers. */
 		if (op == '/') {
 			if (!isnum(e->etype) || !isnum(r.etype)) error("bad operands for /");
 			usesreal = 1;
@@ -456,6 +515,7 @@ struct expr *e;
 	}
 }
 
+/* One value: a constant, a name, a set, something in parentheses, not or @. */
 factor(e)
 struct expr *e;
 {
@@ -470,6 +530,9 @@ struct expr *e;
 		usesreal = 1;
 		lex();
 		return;
+	/* A string of one character counts as a character. strof() makes a string
+	 * of it again where one is needed.
+	 */
 	case T_STR:
 		memcpy_(lastlit, tokstr, toklen + 1);
 		lastlitlen = toklen;
@@ -490,6 +553,7 @@ struct expr *e;
 		if (!e->econst) e->s = cat3("(", e->s, ")");
 		e->lval = 0;
 		return;
+	/* The opposite of a boolean, or all bits of a whole number inverted. */
 	case K_NOT:
 		lex();
 		factor(e);
@@ -506,6 +570,7 @@ struct expr *e;
 	case '[':
 		setcons(e);
 		return;
+	/* The address of a variable. Its type is a new, nameless pointer type. */
 	case '@':
 		lex();
 		designator(e, 0);
@@ -535,6 +600,7 @@ struct expr *e;
 	char *s;
 	int et;
 	lex();
+	/* Start with the empty set and wrap a call round it for each element. */
 	s = "ps_sempty()";
 	et = t_int;
 	while (tok != ']') {
@@ -552,8 +618,9 @@ struct expr *e;
 	k_settype(e, s, et);
 }
 
-int t_setany;
+int t_setany;  /* type of a set written out, made at first use */
 
+/* Give e that type. It can be assigned to any set. */
 k_settype(e, s, et)
 struct expr *e; char *s; int et;
 {
@@ -572,7 +639,7 @@ withfield(name, fp)
 char *name; int *fp;
 {
 	int i, f;
-	for (i = nwith - 1; i >= 0; i--) {
+	for (i = nwith - 1; i >= 0; i--) {  /* the innermost with first */
 		f = findfield(withtype[i], name);
 		if (f >= 0) {
 			*fp = f;
@@ -590,6 +657,9 @@ struct expr *e; int asgn;
 	char name[IDLEN + 1];
 	struct sym *p;
 
+	/* Everything that begins with a name. The fields of an open with come
+	 * before all other names, and the special name Result after them.
+	 */
 	strcpy(name, tokstr);
 	w = withfield(name, &f);
 	if (w >= 0) {
@@ -600,6 +670,7 @@ struct expr *e; int asgn;
 		selectors(e);
 		return;
 	}
+	/* An ordinary name: what it stands for decides what may be done with it. */
 	s = lookup(name);
 	if (s < 0) {
 		if (strcmp(name, "result") == 0) {
@@ -625,6 +696,7 @@ struct expr *e; int asgn;
 		else
 			setconst(e, p->sival, p->stype);
 		return;
+	/* A type used like a function converts a value: byte(x). */
 	case S_TYPE:
 		if (tok != '(') error("type used as a value");
 		lex();
@@ -653,6 +725,9 @@ struct expr *e; int asgn;
 		return;
 	case S_FUNC:
 		/* the function's own name on the left of := is its result */
+		/* Inside function f, "f := 1" sets the result and everything else calls f
+		 * again. asgn tells which of them this is.
+		 */
 		k = p->slev + 1;
 		if (asgn && tok != '(' && k <= level && curfunc[k] == s) {
 			setexpr(e, resref(k), p->stype);
@@ -665,7 +740,7 @@ struct expr *e; int asgn;
 		return;
 	case S_PROC:
 		error2("procedure '%s' used in an expression", name);
-	case S_STD:
+	case S_STD:  /* a function of the language itself */
 		stdfunc(e, (int)p->sival);
 		return;
 	}
@@ -683,6 +758,10 @@ curfuncbody()
 }
 
 /* [i,j]  .field  ^ */
+/* What may follow a variable, in any number and order: an index, a field,
+ * or the ^ of a pointer. Each one is added to the C text, and the type
+ * becomes that of the part.
+ */
 selectors(e)
 struct expr *e;
 {
@@ -706,6 +785,9 @@ struct expr *e;
 					it = types[t].tindex;
 					if (!isordinal(ix.etype)) error("ordinal index expected");
 					lo = ordlo(it);
+					/* C counts from 0, so the lower bound is taken off, at once if the
+					 * index is a constant. Only constant indexes are checked.
+					 */
 					if (ix.econst && (ix.v < lo || ix.v > ordhi(it)))
 						error("index out of range");
 					if (ix.econst)
@@ -723,6 +805,9 @@ struct expr *e;
 			expect(']');
 			continue;
 		}
+		/* Fields have a number of their own in C, so two records can use the same
+		 * name.
+		 */
 		if (tok == '.') {
 			lex();
 			if (k != TY_REC) error("record expected before '.'");
@@ -769,6 +854,7 @@ int s;
 	p = &syms[s];
 	r = "";
 	n = 0;
+	/* A nested routine first gets the frame it lives in. */
 	l = linkarg(s);
 	if (l) {
 		r = l;
@@ -778,6 +864,9 @@ int s;
 		for (i = 0; ; i++) {
 			if (i >= p->snpar) error("too many arguments");
 			t = pars[p->spar0 + i].ptype;
+			/* A var parameter: pass the address. An array or string is an address
+			 * already in C and gets a cast only.
+			 */
 			if (pars[p->spar0 + i].pbyref) {
 				designator_arg(&a);
 				if (!a.lval) error("variable expected for a var parameter");
@@ -789,7 +878,9 @@ int s;
 				else
 					one = cat3("&(", a.s, ")");
 			} else {
+				/* A value parameter: evaluate it and change it to the declared type. */
 				expr(&a);
+				/* Arrays are always passed by address; the routine makes the copy. */
 				if (kindof(t) == TY_ARRAY) {
 					if (basetype(a.etype) != basetype(t)) error("array type mismatch");
 					one = cat5("((", ctype(t), " *)(", a.s, "))");
@@ -804,6 +895,7 @@ int s;
 		i++;
 	} else
 		i = 0;
+	/* There are no optional parameters. */
 	if (i < p->snpar) error("too few arguments");
 	return r;
 }
@@ -816,6 +908,7 @@ struct expr *e;
 	designator(e, 0);
 }
 
+/* Call a function or procedure and use what it returns. */
 callroutine(e, s)
 struct expr *e; int s;
 {
@@ -825,6 +918,7 @@ struct expr *e; int s;
 }
 
 /* ---- builtin functions ---- */
+/* The single argument of a built-in function, in parentheses. */
 onearg(e)
 struct expr *e;
 {
@@ -833,6 +927,9 @@ struct expr *e;
 	expect(')');
 }
 
+/* A call to built-in function b. The simple ones become C text and the rest
+ * calls to the runtime (ps_...).
+ */
 stdfunc(e, b)
 struct expr *e; int b;
 {
@@ -844,6 +941,9 @@ struct expr *e; int b;
 		onearg(&a);
 		if (!isnum(a.etype)) error("number expected");
 		k = kindof(a.etype);
+		/* A function, not "x * x", because x could be a call and must be
+		 * evaluated only once.
+		 */
 		if (b == B_SQR) {
 			if (a.econst) { setconst(e, a.v * a.v, a.etype); return; }
 			setexpr(e, cat5(k == TY_REAL ? "ps_rsqr(" : k == TY_LONG ?
@@ -859,6 +959,7 @@ struct expr *e; int b;
 		if (!isint(a.etype)) error("integer expected");
 		setexpr(e, cat3("((", a.s, ") & 1)"), t_bool);
 		return;
+	/* In C these are numbers already, so a cast is all that is needed. */
 	case B_ORD:
 		onearg(&a);
 		if (!isordinal(a.etype)) error("ordinal expected");
@@ -872,6 +973,9 @@ struct expr *e; int b;
 		if (a.econst) { setconst(e, a.v & 255, t_char); return; }
 		setexpr(e, cat3("((unsigned char)(", a.s, "))"), t_char);
 		return;
+	/* Plus or minus one. At the end of the range this does not stop with an
+	 * error.
+	 */
 	case B_SUCC:
 	case B_PRED:
 		onearg(&a);
@@ -907,12 +1011,15 @@ struct expr *e; int b;
 		setexpr(e, "3.14159265358979", t_real);
 		usesreal = 1;
 		return;
-	case B_LENGTH:
+	case B_LENGTH:  /* the length is the first byte */
 		onearg(&a);
 		if (kindof(a.etype) == TY_CHAR) { setconst(e, 1L, t_int); return; }
 		if (kindof(a.etype) != TY_STR) error("string expected");
 		setexpr(e, cat3("((short)(", a.s, ")[0])"), t_int);
 		return;
+	/* Three arguments, read here one by one. strof() lets a character be used
+	 * for the string.
+	 */
 	case B_COPY:
 		expect('(');
 		expr(&a);
@@ -949,6 +1056,7 @@ struct expr *e; int b;
 		else
 			setexpr(e, cat3("ps_upstr(", strof(&a), ")"), t_str);
 		return;
+	/* Without an argument they ask about the standard input. */
 	case B_EOF:
 	case B_EOLN:
 		if (accept('(')) {
@@ -977,6 +1085,7 @@ struct expr *e; int b;
 		onearg(&a);
 		setexpr(e, cat3("ps_argv(", a.s, ")"), t_str);
 		return;
+	/* The name can be that of a type or of a variable. C does the counting. */
 	case B_SIZEOF:
 		expect('(');
 		if (tok != T_ID) error("type or variable expected");
@@ -991,6 +1100,7 @@ struct expr *e; int b;
 		}
 		expect(')');
 		return;
+	/* There is no way to ask Coherent for a waiting key: always false. */
 	case B_KEYPRESSED:
 		setexpr(e, "0", t_bool);
 		return;
@@ -1025,6 +1135,9 @@ stdinit()
 {
 	struct stdent *p;
 	int s;
+	/* These are ordinary symbols in the outermost scope, so a program may use
+	 * the names for something else.
+	 */
 	for (p = stdtab; p->stn; p++) {
 		s = newsym(p->stn, S_STD, t_void);
 		syms[s].sival = p->stc;
@@ -1038,6 +1151,9 @@ stdinit()
 	s = newsym("text", S_TYPE, t_text);
 	{
 		int b;
+		/* byte is a range of integer. word does not fit 16 bits with a sign, so
+		 * it is a range of longint and takes four bytes.
+		 */
 		b = newtype(TY_SUBR);
 		types[b].tbase = t_int;
 		types[b].tlo = 0;
@@ -1061,5 +1177,5 @@ stdinit()
 	syms[s].scid = -1;
 	s = newsym("output", S_VAR, t_text);
 	syms[s].scid = -2;
-	npredef = nsyms;
+	npredef = nsyms;  /* all below this may be redeclared */
 }

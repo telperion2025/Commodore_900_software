@@ -15,10 +15,13 @@ struct pset {			/* set of 0..255 */
 	unsigned char b[32];
 };
 
-extern struct pfile ps_in, ps_out;
-extern long ps_x;
-extern short ps_argc;
+extern struct pfile ps_in, ps_out;  /* input and output */
+extern long ps_x;  /* holds the x of "x in [...]" */
+extern short ps_argc;  /* paramcount */
 
+/* K&R C takes a function that it does not know to return an int. All those
+ * that return something else must be declared here.
+ */
 unsigned char *ps_cat(), *ps_chs(), *ps_copy(), *ps_upstr(), *ps_argv();
 unsigned char *ps_sret(), *ps_itostr(), *ps_rtostr();
 struct pset ps_sempty(), ps_sadd(), ps_srange(), ps_sunion(), ps_sdiff();

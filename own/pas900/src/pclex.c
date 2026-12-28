@@ -4,28 +4,35 @@
  */
 #include "pc.h"
 
+/* The tables. Their sizes are fixed; when one is full, the compiler stops
+ * with a message.
+ */
 struct type types[MAXTYPE];
 struct sym syms[MAXSYM];
 struct param pars[MAXPAR];
 struct sym flds[MAXFLD];
 int ntypes, nsyms, npars, nflds;
 char namepool[NAMEPOOL];
-int namelen;
+int namelen;  /* bytes used in namepool */
 int tok;
 char tokstr[STRMAX + 2];
 int toklen;
 long tokint;
 int lineno = 1;
-FILE *src;
+FILE *src;  /* the Pascal file */
 FILE *out;
 extern char cfile[];
 char *srcname;
 int level;
-int cidseq = 1;
+int cidseq = 1;  /* one sequence for all C names */
 int t_int, t_long, t_char, t_bool, t_real, t_str, t_text, t_nil, t_void;
 int curfunc[MAXLEV + 1];
 
 /* ---- errors ---- */
+/* Print a message with the file name and line, and stop. There is no
+ * attempt to go on after an error, because one mistake tends to cause many
+ * messages that are not real.
+ */
 error(m)
 char *m;
 {
@@ -37,6 +44,7 @@ char *m;
 	exit(1);
 }
 
+/* The same, with one string to put into the message. */
 error2(m, a)
 char *m, *a;
 {
@@ -46,9 +54,14 @@ char *m, *a;
 }
 
 /* ---- the expression text arena (mark/release) ---- */
+/* Pieces of C text are put here one after the other. A statement notes the
+ * position with amark(), and arelease() then drops all it has made. That is
+ * much simpler than freeing each piece.
+ */
 char arena[ARENA];
 int atop;
 
+/* Room for n characters. */
 char *aalloc(n)
 int n;
 {
@@ -67,6 +80,7 @@ int m;
 	atop = m;
 }
 
+/* Join up to five strings into a new piece of text. The parts stay valid. */
 char *cat5(a, b, c, d, e)
 char *a, *b, *c, *d, *e;
 {
@@ -89,8 +103,12 @@ char *nm_(v)
 long v;
 {
 	char buf[16];
+	/* C reads this as minus applied to a number that is too big, so it is
+	 * written as a subtraction.
+	 */
 	if (v == -2147483648L)
 		return cat2("(-2147483647L-1)", "");
+	/* A constant that does not fit an int must be marked as long. */
 	if (v > 32767 || v < -32767)
 		sprintf(buf, "%ldL", v);
 	else
@@ -108,6 +126,9 @@ char *pfx; int n;
 }
 
 /* ---- names ---- */
+/* Keep a name in the pool for good. Returns its position. Two bytes for a
+ * position are cheaper than four for a pointer.
+ */
 addname(s)
 char *s;
 {
@@ -121,6 +142,7 @@ char *s;
 }
 
 /* ---- lexer ---- */
+/* The reserved words. */
 struct kw {
 	char *kws;
 	int kwt;
@@ -139,9 +161,10 @@ struct kw {
 	0, 0
 };
 
-int peekc = -2;
-int pendots;
+int peekc = -2;  /* character put back, -2 if none */
+int pendots;  /* the .. after a number was read too */
 
+/* The next character of the source, counting lines. */
 rdc()
 {
 	int c;
@@ -154,6 +177,7 @@ rdc()
 	return c;
 }
 
+/* Put one character back. There is room for one only. */
 unrdc(c)
 int c;
 {
@@ -161,12 +185,14 @@ int c;
 	peekc = c;
 }
 
+/* A letter in lower case. Pascal takes both as the same. */
 lowc(c)
 int c;
 {
 	return (c >= 'A' && c <= 'Z') ? c + 32 : c;
 }
 
+/* Can the character be part of a name? */
 isid(c)
 int c;
 {
@@ -174,6 +200,7 @@ int c;
 		(c >= '0' && c <= '9');
 }
 
+/* Is it a digit? */
 isdig(c)
 int c;
 {
@@ -197,6 +224,9 @@ skipws()
 			}
 			continue;
 		}
+		/* "(" begins a comment only when a star follows. The other character is
+		 * put back, and the parenthesis returned.
+		 */
 		if (c == '(') {
 			d = rdc();
 			if (d == '*') {
@@ -216,7 +246,7 @@ skipws()
 			unrdc(d);
 			return '(';
 		}
-		if (c == '/') {
+		if (c == '/') {  /* a comment to the end of the line */
 			d = rdc();
 			if (d == '/') {
 				while (c != '\n' && c != EOF) c = rdc();
@@ -239,6 +269,9 @@ int c;
 			for (;;) {
 				c = rdc();
 				if (c == EOF || c == '\n') error("unterminated string");
+				/* A quote written twice stands for one quote. Otherwise the string
+				 * ends, but a # may follow and go on with it.
+				 */
 				if (c == '\'') {
 					c = rdc();
 					if (c != '\'') break;
@@ -271,6 +304,7 @@ int c;
 	tok = T_STR;
 }
 
+/* Read the next token into tok, with its value in tokstr or tokint. */
 next()
 {
 	int c, d, i;
@@ -282,6 +316,7 @@ next()
 		return;
 	}
 	if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_') {
+		/* A name or a reserved word. Characters beyond IDLEN are dropped. */
 		i = 0;
 		while (isid(c)) {
 			if (i < IDLEN) tokstr[i++] = lowc(c);
@@ -300,6 +335,7 @@ next()
 	if (isdig(c) || c == '$') {
 		i = 0;
 		tokint = 0;
+		/* A hexadecimal number. */
 		if (c == '$') {
 			c = rdc();
 			while (isdig(c) || (lowc(c) >= 'a' && lowc(c) <= 'f')) {
@@ -315,6 +351,9 @@ next()
 			tokint = tokint * 10 + c - '0';
 			c = rdc();
 		}
+		/* So far a whole number. A point with a digit or an e makes it a real,
+		 * which is passed on to C as text. A second point means a range.
+		 */
 		tok = T_INT;
 		if (c == '.') {
 			d = rdc();
@@ -325,6 +364,7 @@ next()
 			}
 			if (!isdig(d)) error("digit expected after '.'");
 			tokstr[i++] = '.';
+			/* The digits after the point are copied as text. C makes the number. */
 			while (isdig(d)) {
 				if (i < 30) tokstr[i++] = d;
 				d = rdc();
@@ -332,6 +372,7 @@ next()
 			c = d;
 			tok = T_REAL;
 		}
+		/* The exponent. "1e5" becomes "1.0e5". */
 		if (c == 'e' || c == 'E') {
 			if (tok == T_INT) tokstr[i++] = '.', tokstr[i++] = '0';
 			tokstr[i++] = 'e';
@@ -355,6 +396,9 @@ next()
 		lexstr(c);
 		return;
 	}
+	/* Operators of one or two characters. "(." and ".)" are old ways to write
+	 * the square brackets.
+	 */
 	d = rdc();
 	if (c == ':' && d == '=') { tok = T_ASSIGN; return; }
 	if (c == '<' && d == '=') { tok = T_LE; return; }
@@ -378,6 +422,7 @@ lex()
 	next();
 }
 
+/* A token as text, for error messages. */
 char *tokname(t)
 int t;
 {
@@ -395,6 +440,7 @@ int t;
 	case T_NE: return "<>";
 	case T_DOTDOT: return "..";
 	}
+	/* Any other token is a reserved word or a single character. */
 	for (k = kwtab; k->kws; k++)
 		if (k->kwt == t) return k->kws;
 	buf[0] = '\'';
@@ -404,6 +450,7 @@ int t;
 	return buf;
 }
 
+/* The current token must be t: go on to the next one. */
 expect(t)
 int t;
 {
@@ -415,6 +462,7 @@ int t;
 	lex();
 }
 
+/* If the current token is t, skip it and return 1. The word is optional. */
 accept(t)
 int t;
 {
@@ -426,6 +474,7 @@ int t;
 }
 
 /* ---- types ---- */
+/* Add a type to the table. The caller fills in what else it needs. */
 newtype(kind)
 int kind;
 {
@@ -451,12 +500,16 @@ int t;
 	return t;
 }
 
+/* What sort of type is it (TY_...), seen without subranges? */
 kindof(t)
 int t;
 {
 	return types[basetype(t)].tkind;
 }
 
+/* Does the type have countable values? These can be in subranges, in sets,
+ * in case and for.
+ */
 isordinal(t)
 int t;
 {
@@ -466,6 +519,7 @@ int t;
 		k == TY_ENUM;
 }
 
+/* A whole number of either size? */
 isint(t)
 int t;
 {
@@ -474,6 +528,7 @@ int t;
 	return k == TY_INT || k == TY_LONG;
 }
 
+/* Any number? */
 isnum(t)
 int t;
 {
@@ -493,6 +548,7 @@ int t;
 	return types[t].tlo;
 }
 
+/* The highest value. */
 long ordhi(t)
 int t;
 {
@@ -517,8 +573,9 @@ int t;
 	case TY_CHAR: return "unsigned char";
 	case TY_BOOL: return "char";
 	case TY_REAL: return "double";
-	case TY_ENUM: return p->thi > 255 ? "short" : "unsigned char";
+	case TY_ENUM: return p->thi > 255 ? "short" : "unsigned char";  /* one byte if that is enough */
 	case TY_SUBR:
+		/* A byte is enough for small positive ranges, which makes arrays smaller. */
 		if (kindof(t) == TY_INT && p->tlo >= 0 && p->thi <= 255)
 			return "unsigned char";
 		return ctype(p->tbase);
@@ -537,12 +594,18 @@ int t;
 	struct type *p;
 	int i, tt;
 	p = &types[t];
+	/* C needs a type before it is used. So first come the types this one is
+	 * made of, and each is written only once.
+	 */
 	if (p->temit) return;
 	switch (p->tkind) {
 	case TY_STR:
 		p->temit = 1;
 		fprintf(out, "typedef unsigned char T%d[%ld];\n", p->tcid, p->thi + 1);
 		return;
+	/* temit is set at the start, so that a type that leads back to itself does
+	 * not go round for ever.
+	 */
 	case TY_ARRAY:
 		p->temit = 1;
 		ensure(p->tbase);
@@ -557,13 +620,16 @@ int t;
 		for (i = 0; i < p->tnfld; i++)
 			fprintf(out, "\t%s f%d;\t/* %s */\n", ctype(flds[p->tfld0 + i].stype),
 				flds[p->tfld0 + i].scid, namepool + flds[p->tfld0 + i].sname);
-		if (p->tnfld == 0) fprintf(out, "\tchar d%d;\n", p->tcid);
+		if (p->tnfld == 0) fprintf(out, "\tchar d%d;\n", p->tcid);  /* C allows no empty struct */
 		fprintf(out, "} T%d;\n", p->tcid);
 		return;
 	case TY_PTR:
 		if (p->tptr >= 0) return;	/* unresolved forward: later */
 		p->temit = 1;
 		tt = p->tbase;
+		/* A pointer to a record may come before the record, as in a list: C
+		 * accepts the name of a struct it does not know yet.
+		 */
 		if (types[tt].tkind == TY_REC)
 			fprintf(out, "typedef struct S%d *T%d;\n", types[tt].tcid, p->tcid);
 		else {
@@ -580,7 +646,7 @@ int t;
 }
 
 /* write every type created so far that has no typedef yet */
-int tflushed;
+int tflushed;  /* types below this are written */
 flushtypes()
 {
 	int i;
@@ -593,6 +659,7 @@ flushtypes()
 }
 
 /* ---- symbols ---- */
+/* Add a symbol, with a new C number. */
 newsym(name, kind, type)
 char *name; int kind, type;
 {
@@ -613,6 +680,9 @@ char *name; int kind, type;
 }
 
 /* symbols of the current scope start here */
+/* Scopes are a stack inside syms[]: a new one starts at the top, and
+ * leaving it cuts the table back.
+ */
 int scopebase[MAXLEV + 2];
 int npredef;		/* symbols below this are predeclared */
 
@@ -621,6 +691,7 @@ lookup(name)
 char *name;
 {
 	int i;
+	/* From the newest to the oldest, so inner names hide outer ones. */
 	for (i = nsyms - 1; i >= 0; i--)
 		if (strcmp(namepool + syms[i].sname, name) == 0)
 			return i;
@@ -674,6 +745,7 @@ int rt; char *name;
 	return -1;
 }
 
+/* Go into a routine. */
 openscope()
 {
 	if (level >= MAXLEV) error("routines nested too deep");
@@ -681,6 +753,7 @@ openscope()
 	scopebase[level] = nsyms;
 }
 
+/* Leave it and forget its names. Its fields, types and parameters stay. */
 closescope()
 {
 	nsyms = scopebase[level];
@@ -694,6 +767,7 @@ char *s; int n;
 {
 	char *p, *q;
 	int i, c;
+	/* At worst every character needs four, as in \012. */
 	p = aalloc(n * 4 + 24);
 	q = p;
 	strcpy(q, "(unsigned char *)\"");
@@ -705,6 +779,9 @@ char *s; int n;
 		if (c == '"' || c == '\\') {
 			*q++ = '\\';
 			*q++ = c;
+		/* The question mark is written as a number too, because two of them begin
+		 * a special sequence in some C compilers.
+		 */
 		} else if (c < 32 || c > 126 || c == '?') {
 			sprintf(q, "\\%03o", c);
 			q += 4;
@@ -717,6 +794,9 @@ char *s; int n;
 }
 
 /* ---- start-up ---- */
+/* Set up the built-in types and read the first token. The parser always has
+ * the next token in tok.
+ */
 lexinit(f, name)
 FILE *f; char *name;
 {
