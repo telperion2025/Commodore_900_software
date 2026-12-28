@@ -11,18 +11,22 @@ usage: mkart.py > art.h
 """
 import sys
 
+# Turn rows of text into a grid of 0 and 1, filled up to width w.
 def grid(rows, w=None):
     rows = [r.rstrip('\n') for r in rows]
     if w is None:
         w = max(len(r) for r in rows)
     return [[1 if c == '#' else 0 for c in r.ljust(w, '.')[:w]] for r in rows]
 
+# The picture seen in a mirror, for facing the other way.
 def mirror(g):
     return [list(reversed(r)) for r in g]
 
+# An empty grid.
 def blank(w, h):
     return [[0] * w for _ in range(h)]
 
+# The picture grown by one pixel in all eight directions: the mask.
 def dilate(g):
     h, w = len(g), len(g[0])
     m = blank(w, h)
@@ -36,11 +40,13 @@ def dilate(g):
                             m[yy][xx] = 1
     return m
 
+# Fill up on the right to a multiple of 16 pixels.
 def pad16(g):
     w = len(g[0])
     nw = (w + 15) // 16 * 16
     return [r + [0] * (nw - w) for r in g]
 
+# The grid as 16-bit words, row by row, the leftmost pixel in the top bit.
 def words(g):
     out = []
     for r in g:
@@ -52,6 +58,8 @@ def words(g):
     return out
 
 # ---------------------------------------------------------------- hero
+# Kestrel, seen from the front, from behind and from the right. Head and
+# body stay the same; two sets of legs make the walk.
 HEAD_DN = """\
 ......####......
 .....######.....
@@ -112,6 +120,7 @@ LEGS_RT_B = """\
 .....##.###.....
 ................""".split('\n')
 
+# All eight pictures of the player, in the order of the direction index.
 def hero():
     dn = [grid(HEAD_DN + LEGS_DN_A, 16), grid(HEAD_DN + LEGS_DN_B, 16)]
     up = [grid(HEAD_UP + LEGS_DN_A, 16), grid(HEAD_UP + LEGS_DN_B, 16)]
@@ -119,6 +128,7 @@ def hero():
     lt = [mirror(g) for g in rt]
     return up + rt + dn + lt          # dir index 0=up 1=right 2=down 3=left
 
+# A cutter: a walking machine with a saw at each side.
 CUTTER_TOP = """\
 .....######.....
 ....#......#....
@@ -144,6 +154,7 @@ CUTTER_B = """\
 ................
 ................""".split('\n')
 
+# A turret, closed (bullets do not hurt it) and open.
 TURRET_SHUT = """\
 ................
 ................
@@ -179,6 +190,7 @@ TURRET_OPEN = """\
 .##############.
 ................""".split('\n')
 
+# A drone, with its four rotors in two positions.
 DRONE_A = """\
 .###........###.
 #...#......#...#
@@ -214,6 +226,7 @@ DRONE_B = """\
 ................
 ................""".split('\n')
 
+# A ranger waving first one arm, then the other.
 RANGER_A = """\
 .##.............
 .##...####......
@@ -289,6 +302,8 @@ EBULLET = """\
 .#.#.
 ..#..""".split('\n')
 
+# An explosion: a ring between two radii with a ragged edge. The random
+# numbers have a fixed seed, so the file is the same every time.
 def circle_burst(r_in, r_out, rays, seed):
     import math, random
     rnd = random.Random(seed)
@@ -303,6 +318,7 @@ def circle_burst(r_in, r_out, rays, seed):
                 g[y][x] = 1
     return g
 
+# A foam splash: a disc with a checkered middle and a solid rim.
 def foam_splash(r):
     import math
     g = blank(16, 16)
@@ -314,9 +330,11 @@ def foam_splash(r):
     return g
 
 # ------------------------------------------------------- vehicles / bosses
+# The larger machines are drawn with the helpers below, not as text.
 def shape(w, h):
     return blank(w, h)
 
+# A rectangle, outline or filled.
 def rect(g, x0, y0, x1, y1, fill=False):
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1):
@@ -327,6 +345,7 @@ def hline(g, x0, x1, y):
     for x in range(x0, x1 + 1):
         g[y][x] = 1
 
+# A disc, or a ring one pixel thick.
 def disc(g, cx, cy, r, ring=False):
     for y in range(len(g)):
         for x in range(len(g[0])):
@@ -334,6 +353,7 @@ def disc(g, cx, cy, r, ring=False):
             if d2 <= r * r and (not ring or d2 >= (r - 1.2) ** 2):
                 g[y][x] = 1
 
+# The hauler, facing right. frame changes the wheels.
 def hauler(frame):
     g = shape(32, 16)
     rect(g, 1, 3, 20, 12)              # cargo box
@@ -348,6 +368,7 @@ def hauler(frame):
         g[12 if frame else 14][wx] = 0
     return g
 
+# First boss: a harvester with three saws. frame moves treads and saws.
 def harvester(frame):
     g = shape(48, 32)
     rect(g, 6, 2, 41, 21)
@@ -377,6 +398,7 @@ def harvester(frame):
             g[28][cx - 3] = g[28][cx + 3] = 1
     return g
 
+# Second boss: a bulldozer with a wide blade.
 def dozer(frame):
     g = shape(48, 32)
     rect(g, 4, 0, 43, 20)
@@ -398,6 +420,7 @@ def dozer(frame):
         g[27][x + (1 if frame else 0)] = 0
     return g
 
+# Third boss: the guard of the relay tower. frame turns its four barrels.
 def tower(frame):
     g = shape(48, 32)
     rect(g, 2, 14, 45, 31)
@@ -425,6 +448,7 @@ def tower(frame):
 
 # ------------------------------------------------------------- tiles
 TILES = {}
+# Add a tile of 8 by 8 pixels. The order of the calls gives the T_ numbers.
 def tile(name, rows):
     TILES[name] = [int(r.replace('.', '0').replace('#', '1'), 2) for r in rows]
 
@@ -482,6 +506,8 @@ tile('pad',    ['#.#.#.#.', '........', '#......#', '........',
                 '#......#', '........', '#......#', '.#.#.#.#'])
 
 # --------------------------------------------------------------- font
+# Letters of 5 by 7 pixels. In the 8 by 8 cell they get an empty row above
+# and stand one pixel from the left.
 FONT = {
  ' ': ['.....', '.....', '.....', '.....', '.....', '.....', '.....'],
  '0': ['.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.'],
@@ -535,6 +561,7 @@ FONT = {
  '>': ['.#...', '..#..', '...#.', '....#', '...#.', '..#..', '.#...'],
 }
 
+# Write art.h: the numbers of the sprites and tiles, then the tables.
 def main():
     out = sys.stdout
     out.write('/* art.h - GENERATED by mkart.py; Firebreak original artwork. */\n')
@@ -574,6 +601,8 @@ def main():
 
     data = []
     tab = []
+    # Sprites of all sizes follow each other in one table. sprofs, sprw and
+    # sprh give the place, the width in words and the height of each.
     for name, g in sprites:
         g = pad16(g)
         m = dilate(g)
@@ -605,6 +634,7 @@ def main():
     out.write('};\n')
 
     out.write('static char tilegfx[NTILE*8] = {\n')
+    # Signed values, because Coherent's char is signed.
     for n in tnames:
         out.write(','.join('%d' % (v if v < 128 else v - 256)
                            for v in TILES[n]) + ',\n')

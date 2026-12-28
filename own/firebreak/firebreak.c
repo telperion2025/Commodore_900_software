@@ -26,7 +26,7 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <time.h>
-#define UW unsigned short
+#define UW unsigned short  /* 16-bit word on the host */
 #else
 #include <sgtty.h>
 #define UW unsigned
@@ -52,11 +52,11 @@ int strcmp();
 
 #include "art.h"
 
-#define FB_BASE 0x3E0000L
-#define PITCH   128
+#define FB_BASE 0x3E0000L  /* physical address of the bitmap */
+#define PITCH   128  /* bytes in a screen row */
 #define LW      64              /* logical playfield bytes per row */
 #define LH      384             /* logical playfield rows */
-#define PXW     512
+#define PXW     512  /* playfield width in logical pixels */
 #define PFTOP   32              /* first screen row of the playfield */
 /* Coherent maps the hi-res bitmap into every process as segments 0x3A
    (screen rows 0-511) and 0x3B (rows 512-799), so the game writes the
@@ -68,16 +68,20 @@ int strcmp();
 			(char *)0x3B000000L + ((y) - 512) * PITCH))
 #endif
 #define CHROWS  32              /* logical rows per blit chunk */
-#define CHBYTES (CHROWS * 2 * PITCH)
+#define CHBYTES (CHROWS * 2 * PITCH)  /* bytes in a doubled chunk */
 
+/* Objects are kept in quarter pixels, so that slow movement is smooth. The
+ * two macros add an offset before the shift and take it off again: the
+ * value shifted is then never negative, where a shift is not portable.
+ */
 #define QPX(q)  ((((q) + 4096) >> 2) - 1024)    /* quarter px -> px */
 #define TCOL(x) ((((x) + 512) >> 3) - 64)       /* px -> tile column */
 
 /* tile flags */
-#define F_SOLID 1
-#define F_BLKB  2
-#define F_FLAM  4
-#define F_FIRE  8
+#define F_SOLID 1  /* stops walking */
+#define F_BLKB  2  /* stops bullets */
+#define F_FLAM  4  /* fire can spread to it */
+#define F_FIRE  8  /* burning: deadly to touch */
 
 /* game states */
 #define G_TITLE 0
@@ -89,20 +93,23 @@ int strcmp();
 
 /* entity types */
 #define E_NONE  0
-#define E_CUT   1
-#define E_TUR   2
-#define E_HAUL  3
-#define E_DRONE 4
-#define E_RNG   5
-#define E_CRATE 6
+#define E_CUT   1  /* cutter: walks at the player */
+#define E_TUR   2  /* turret: opens, fires, shuts */
+#define E_HAUL  3  /* hauler: crosses on a road */
+#define E_DRONE 4  /* drone: circles and starts fires */
+#define E_RNG   5  /* ranger to rescue */
+#define E_CRATE 6  /* foam supplies */
 #define E_BOSS  7
 
+/* Table sizes. A new object that finds its table full is just not made, so
+ * these also bound the work done in one frame.
+ */
 #define NENT    24
-#define NPB     12
-#define NEB     32
-#define NEXP    16
-#define NFIRE   64
-#define NSPAWN  48
+#define NPB     12  /* player's bullets */
+#define NEB     32  /* enemy bullets */
+#define NEXP    16  /* explosions and splashes */
+#define NFIRE   64  /* burning tiles */
+#define NSPAWN  48  /* enemies waiting off screen */
 
 /* ------------------------------------------------------------ state */
 UW pfw[LW * LH / 2];            /* logical playfield (word aligned) */
@@ -157,36 +164,49 @@ int lives, foam, rescued, inv, dead, burst, pcool;
 long score, hiscore;
 
 struct ent {
+	/* Position in quarter pixels, hit points, a timer, a state, two values
+	 * whose meaning depends on the type, and a flash count after a hit.
+	 */
 	int e_ty, e_x, e_y, e_hp, e_t, e_st, e_a, e_b, e_fl;
 } ents[NENT];
 
 struct bul {
-	int b_on, b_x, b_y, b_vx, b_vy;
+	int b_on, b_x, b_y, b_vx, b_vy;  /* position and speed */
 } pbs[NPB], ebs[NEB];
 
 struct expl {
-	int x_on, x_x, x_y, x_t, x_k;
+	int x_on, x_x, x_y, x_t, x_k;  /* x_t: age in frames; x_k: 1 = foam */
 } exps[NEXP];
 
 struct fire {
-	int f_on, f_r, f_c, f_life;
+	int f_on, f_r, f_c, f_life;  /* tile row, column, time left */
 } fires[NFIRE];
 
 struct spw {
-	int s_on, s_ty, s_x, s_y, s_a;
+	int s_on, s_ty, s_x, s_y, s_a;  /* x and y in world pixels */
 } spws[NSPAWN];
 
 /* the foam canister in flight */
-int gon, gx0, gy0, gx1, gy1, gt;
+int gon, gx0, gy0, gx1, gy1, gt;  /* on, from, to, frames flown */
 
 char hinam[5][4];
 long hisco[5];
 
+/* Eight walking directions, clockwise from north. */
 int dx8[8] = { 0, 1, 1, 1, 0, -1, -1, -1 };
 int dy8[8] = { -1, -1, 0, 1, 1, 1, 0, -1 };
+/* Sixteen firing directions, clockwise from east, as steps of about six
+ * quarter pixels.
+ */
 int v16x[16] = { 6, 6, 4, 2, 0, -2, -4, -6, -6, -6, -4, -2, 0, 2, 4, 6 };
 int v16y[16] = { 0, 2, 4, 6, 6, 6, 4, 2, 0, -2, -4, -6, -6, -6, -4, -2 };
 
+/* The stages, a letter for each block of 8 tile rows, in the order the
+ * player meets them. genblock() draws the block for a letter:
+ *  S start    G trees    T dense trees  W wall     F brush fire
+ *  D road     P ranger trapped by fire  R river    C camp
+ *  K rocks    L pass between cliffs     A ash      B boss
+ */
 char *stmap[3] = {
 	"SSGGTGWGFGTPGGDGWTGFGPGTGWGGTTGFGAAB",
 	"SSGRGCDGWRGPCGDRGFGCWGRGDGPGRCWGGAAB",
@@ -197,6 +217,9 @@ char *stname[3] = { "FOREST EDGE", "RIVER CAMP", "RIDGE AND TOWER" };
 /* ------------------------------------------------------------ random */
 UW rs = 0x2545;
 
+/* Pseudo-random number 0..32767, from a 16-bit xorshift generator. The
+ * masks are there for a host whose int is wider.
+ */
 int rnd()
 {
 	rs ^= (rs << 7) & 0xFFFF;
@@ -206,6 +229,7 @@ int rnd()
 	return rs & 0x7FFF;
 }
 
+/* Random number 0..n-1. */
 int rn(n)
 int n;
 {
@@ -219,13 +243,13 @@ int v;
 }
 
 /* ---------------------------------------------------------- platform */
-int kseen;
-char kb[34];
+int kseen;  /* keys taken from the ring so far */
+char kb[34];  /* ring file: count (2), keys (32) */
 #ifdef HOST
 char hostfb[PITCH * 800];
 int memfd;
-int hkf[256], hkk[256], nhk, hki;
-int hsnap[64], nhs;
+int hkf[256], hkk[256], nhk, hki;  /* scripted keys: frame and code */
+int hsnap[64], nhs;  /* frames to write as pictures */
 int hmax = 2000;
 
 int fbwrite(off, buf, n)
@@ -262,6 +286,7 @@ int getkey()
 	return -1;
 }
 
+/* Write the screen as a PBM picture. There a 1 is black, so invert it. */
 int snap(name)
 char *name;
 {
@@ -276,6 +301,9 @@ char *name;
 	return 0;
 }
 
+/* Once a frame on the host: progress lines, pictures, and the frame limit
+ * that ends the run.
+ */
 int hosttick()
 {
 	int i;
@@ -296,9 +324,9 @@ int hosttick()
 	return 0;
 }
 #else
-int memfd = -1;
-int kfd = -1;
-int kid = 0;
+int memfd = -1;  /* /dev/mem */
+int kfd = -1;  /* the ring file, opened for reading */
+int kid = 0;  /* process number of the key reader */
 char kname[24];
 struct sgttyb osg, nsg;
 
@@ -387,7 +415,7 @@ int pdone()
 	return 0;
 }
 
-int kpend, kpos;
+int kpend, kpos;  /* keys taken over but not used yet */
 char kq[32];
 
 int getkey()
@@ -414,6 +442,9 @@ int getkey()
 #endif
 
 /* ------------------------------------------------------------ drawing */
+/* A byte with every bit doubled to two: the pixels of a logical byte as
+ * they appear on the screen.
+ */
 UW expand(b)
 int b;
 {
@@ -429,6 +460,7 @@ int b;
 	return w & 0xFFFF;
 }
 
+/* Fill in the pixel tables and the flags of the tiles. */
 int mktabs()
 {
 	int i, j;
@@ -476,6 +508,14 @@ char tlut[8 * 32];              /* tile id -> pixels, per tile line */
 UW fwl[8 * 32];                 /* tile id -> doubled pixels, per line */
 int tphase = -1;
 int ncnt;                       /* 4-byte groups per asm call */
+/* These loops run for every dirty row of every frame, so on the C900 they
+ * are in assembly. Their operands go through the variables above. The C
+ * versions below do the same work on a host. @!dblit/1 Playfield bytes to
+ * two screen rows, doubled. @!frow/1 Tile numbers to two screen rows,
+ * doubled, without the playfield. @!sprows/1 Rows of a sprite into the
+ * playfield. See fbasm.s for the method. @!trow/1 Tile numbers to playfield
+ * bytes.
+ */
 int dblit(), trow(), frow(), sprows();  /* fbasm.s (C for HOST) */
 UW *spsrc;                      /* sprows: sprite words (mask, gfx) */
 char *spdst, *spshr, *spshl;    /* first playfield byte, shift tables */
@@ -552,6 +592,9 @@ int trow()
 }
 #endif
 
+/* Dirty rows: each playfield row has a flag and a range of 4-byte groups to
+ * redraw. This marks h rows from y over their full width.
+ */
 int markrows(y, h)
 int y, h;
 {
@@ -613,7 +656,7 @@ int y, h, c0, c1;
 }
 
 /* blit the dirty playfield rows, pixel-doubled, into the frame buffer */
-int nowrite;
+int nowrite;  /* set by -c, not used now */
 
 /* rows that sprites or text cover this frame */
 int markov(y, h, c0, c1)
@@ -653,6 +696,9 @@ int blitpf()
 		ngrp += ncnt;
 		if (fusing && !rover[r]) {
 			wy = camy + r;
+			/* The row of the ring is the world row modulo 64, and the table is the
+			 * one for this pixel line of the tile.
+			 */
 			frsrc = &ring[((wy >> 3) & 63) * 64 + c];
 			frlut = &fwl[(wy & 7) * 32];
 			frdst = FBROW(PFTOP + r * 2) + c;
@@ -670,6 +716,9 @@ int blitpf()
 	return 0;
 }
 
+/* Redraw the whole screen now, and again in the next frame, because what is
+ * on the screen is then a message or title and not the game.
+ */
 int blitall()
 {
 	fullr = 1;
@@ -707,6 +756,7 @@ char *s;
 	return 0;
 }
 
+/* v as w decimal digits with leading zeros. */
 int numstr(buf, v, w)
 char *buf;
 long v;
@@ -722,6 +772,7 @@ int w;
 	return 0;
 }
 
+/* Draw both lines of the status bar. */
 int drawhud()
 {
 	char l[80], n[12];
@@ -756,6 +807,7 @@ int drawhud()
 	return 0;
 }
 
+/* Clear the playfield. */
 int pfclear()
 {
 	register int i;
@@ -864,6 +916,9 @@ int id, x, y;
 
 	nw = sprw[id];
 	h = sprh[id];
+	/* First pass: note the area the sprite covers, for this frame's drawing
+	 * and for wiping it in the next.
+	 */
 	if (markp) {
 		bx = TCOL(x);
 		markov(y, h, bx, bx + 2 * nw);
@@ -900,6 +955,7 @@ int id, x, y;
 		sprows();
 		return 0;
 	}
+	/* The sprite crosses the left or right edge: test every byte. */
 	for (r = 0; r < h; r++) {
 		yy = y + r;
 		if (yy < 0 || yy >= LH) {
@@ -934,6 +990,9 @@ int drawtiles()
 {
 	int sy, wy, i, ln;
 
+	/* Fire changes every 8 frames and water every 16. The two bits together
+	 * number the four phases; the tables are made again when they change.
+	 */
 	i = ((frame >> 3) & 1) | ((frame >> 3) & 2);
 	if (i != tphase) {
 		tphase = i;
@@ -973,6 +1032,9 @@ int tables()
 }
 
 /* --------------------------------------------------------------- map */
+/* Tile at world row wr and column c. Outside the stage it is a cliff, so
+ * nothing can walk off the map.
+ */
 int tget(wr, c)
 int wr, c;
 {
@@ -981,6 +1043,9 @@ int wr, c;
 	return ring[(wr & 63) * 64 + c];
 }
 
+/* Put a tile on the map and mark its row for redrawing. A row with fire or
+ * water is also noted as animated.
+ */
 int tset(wr, c, t)
 int wr, c, t;
 {
@@ -1005,6 +1070,7 @@ int x, y;
 	return tflag[tget(wy >> 3, TCOL(x))];
 }
 
+/* Note an enemy to appear at world pixel (wx, wy). a is passed on to it. */
 int addspawn(ty, wx, wy, a)
 int ty, wx, wy, a;
 {
@@ -1028,6 +1094,7 @@ int ty, wx, wy, a;
 	return 0;
 }
 
+/* Set tile (r, c) on fire, if there is a free entry in the table. */
 int addfire(r, c)
 int r, c;
 {
@@ -1045,6 +1112,7 @@ int r, c;
 	return 0;
 }
 
+/* A tree of 2 by 2 tiles. */
 int tree(r, c)
 int r, c;
 {
@@ -1057,6 +1125,7 @@ int r, c;
 	return 0;
 }
 
+/* A tent of 2 by 2 tiles. */
 int tent(r, c)
 int r, c;
 {
@@ -1089,17 +1158,20 @@ int b;
 	int r0, r, c, i, k, nb, ty, gap, wy0, lvl;
 	UW save;
 
+	/* Seed the generator from the stage and block, so that a block is the same
+	 * in every game, and put the game's own sequence back at the end.
+	 */
 	save = rs;
 	rs = (stage * 977 + b * 131 + loopn * 71 + 7) & 0xFFFF;
 	if (rs == 0)
 		rs = 1;
 	nb = strlen(stmap[stage]);
 	ty = stmap[stage][nb - 1 - b];
-	r0 = b * 8;
+	r0 = b * 8;  /* first tile row of the block */
 	wy0 = r0 * 8;
 	for (r = r0; r < r0 + 8; r++)
 		ranim[r & 63] = 0;
-	lvl = stage + loopn * 2;
+	lvl = stage + loopn * 2;  /* difficulty */
 	/* base ground */
 	for (r = r0; r < r0 + 8; r++)
 		for (c = 0; c < 64; c++) {
@@ -1114,9 +1186,9 @@ int b;
 				i = T_GROUND;
 			ring[(r & 63) * 64 + c] = i;
 		}
-	gap = 8 + rn(48);
+	gap = 8 + rn(48);  /* column kept free as a way through */
 	switch (ty) {
-	case 'S':
+	case 'S':  /* tree trunks at both sides */
 		for (r = r0; r < r0 + 8; r++)
 			for (c = 0; c < 64; c++)
 				if (c < 3 || c > 60)
@@ -1136,7 +1208,7 @@ int b;
 		addspawn(E_CUT, gap * 8 - 8, wy0 + 8, 0);
 		addspawn(E_CUT, rn(480) + 8, wy0 + 40, 0);
 		break;
-	case 'W':
+	case 'W':  /* with two or three openings */
 		for (c = 0; c < 64; c++)
 			tset(r0 + 5, c, T_WALL);
 		for (i = 0; i < 2 + rn(2); i++) {
@@ -1158,7 +1230,7 @@ int b;
 			addfire(r0 + 1 + rn(6), 6 + rn(52));
 		addspawn(E_DRONE, 128 + rn(256), wy0, 0);
 		break;
-	case 'P':
+	case 'P':  /* a ranger in burning brush */
 		k = 10 + rn(44);
 		for (r = r0 + 1; r < r0 + 7; r++)
 			for (c = k - 4; c <= k + 5; c++)
@@ -1179,7 +1251,7 @@ int b;
 		trees(r0 + 5, 3, gap);
 		addspawn(E_HAUL, rn(2), wy0 + 18, 0);
 		break;
-	case 'R':
+	case 'R':  /* with two bridges */
 		for (r = r0 + 2; r < r0 + 6; r++)
 			for (c = 0; c < 64; c++)
 				tset(r, c, (c & 1) ? T_WATER2 : T_WATER1);
@@ -1219,7 +1291,7 @@ int b;
 			addspawn(E_DRONE, 128 + rn(256), wy0, 0);
 		addspawn(E_CUT, rn(480) + 8, wy0 + 24, 0);
 		break;
-	case 'L':
+	case 'L':  /* gap 11 wide, turret above it */
 		for (r = r0; r < r0 + 8; r++)
 			for (c = 0; c < 64; c++)
 				if (c < gap - 5 || c > gap + 5)
@@ -1250,6 +1322,9 @@ int b;
 	return 0;
 }
 
+/* Make the blocks that are about to scroll in, 64 pixels ahead of the view.
+ * The ring holds 64 tile rows and the screen shows 48.
+ */
 int genahead()
 {
 	while (gentop > 0 && gentop * 8 > camy - 64) {
@@ -1260,6 +1335,9 @@ int genahead()
 }
 
 /* ---------------------------------------------------------- entities */
+/* A new entity at (x, y), or -1 if there is no room. The timer starts at
+ * random, so that enemies made together do not act in step.
+ */
 int newent(ty, x, y)
 int ty, x, y;
 {
@@ -1284,6 +1362,7 @@ int ty, x, y;
 	return -1;
 }
 
+/* Start an explosion (k = 0) or a foam splash (k = 1). */
 int boom(x, y, k)
 int x, y, k;
 {
@@ -1301,6 +1380,7 @@ int x, y, k;
 	return 0;
 }
 
+/* An enemy bullet from (x, y) in direction d, faster at higher levels. */
 int efire(x, y, d)
 int x, y, d;
 {
@@ -1319,6 +1399,9 @@ int x, y, d;
 	return 0;
 }
 
+/* The nearest of the 16 directions for the vector (dx, dy). The ratio of
+ * the sides gives the step within a quarter circle, the signs the quarter.
+ */
 int aim16(dx, dy)
 int dx, dy;
 {
@@ -1352,6 +1435,7 @@ int x, y;
 	return aim16((px + 32 - x) >> 2, (py + 32 - y) >> 2);
 }
 
+/* Width of an entity in pixels. */
 int ew(e)
 struct ent *e;
 {
@@ -1362,6 +1446,7 @@ struct ent *e;
 	return 16;
 }
 
+/* Height of an entity in pixels. */
 int eh(e)
 struct ent *e;
 {
@@ -1370,6 +1455,9 @@ struct ent *e;
 	return 16;
 }
 
+/* The player is hit, unless protected. All enemy bullets go, and the player
+ * comes back when the 90 frames in dead are over.
+ */
 int killp()
 {
 	int i;
@@ -1395,6 +1483,7 @@ int x, y;
 	boom(x - 32, y - 32, 1);
 	cx = TCOL(QPX(x));
 	wr = (camy + QPX(y)) >> 3;
+	/* A foam splash turns fire in 5 by 5 tiles to ash. */
 	for (r = wr - 2; r <= wr + 2; r++)
 		for (c = cx - 2; c <= cx + 2; c++)
 			if (tflag[tget(r, c)] & F_FIRE)
@@ -1419,6 +1508,9 @@ int x, y;
 	return 0;
 }
 
+/* An enemy is destroyed: points, explosion, and for a boss the end of the
+ * stage 150 frames later.
+ */
 int edie(e)
 struct ent *e;
 {
@@ -1444,6 +1536,9 @@ struct ent *e;
 	return 0;
 }
 
+/* One frame of the boss. e_a says which of the three it is, e_st is its
+ * movement and e_t the clock for its attacks.
+ */
 int boss(e)
 struct ent *e;
 {
@@ -1501,6 +1596,10 @@ struct ent *e;
 	return 0;
 }
 
+/* Move an entity by (dx, dy) unless its feet would be on a solid tile. The
+ * two axes are tried apart, so it slides along walls. Returns 0 if it was
+ * stopped.
+ */
 int movent(e, dx, dy)
 struct ent *e;
 int dx, dy;
@@ -1527,6 +1626,9 @@ int dx, dy;
 	return ok;
 }
 
+/* One frame for every entity: remove the dead and those that left the
+ * screen, then act by type, then test for contact with the player.
+ */
 int upents()
 {
 	int i, d, x, y, lvl;
@@ -1552,6 +1654,9 @@ int upents()
 		switch (e->e_ty) {
 		case E_CUT:
 			e->e_t++;
+			/* After running into something, walk in a random direction for a while
+			 * and then turn to the player again.
+			 */
 			if (e->e_st > 0) {
 				e->e_st--;
 				d = e->e_b;
@@ -1567,6 +1672,9 @@ int upents()
 			break;
 		case E_TUR:
 			e->e_t++;
+			/* Shut (state 0) for 100 frames, when nothing can hit it, then open for
+			 * 90 and firing three bullets at a time.
+			 */
 			if (e->e_st == 0 && e->e_t > 100) {
 				e->e_st = 1;
 				e->e_t = 0;
@@ -1590,7 +1698,7 @@ int upents()
 				e->e_hp = 8;
 			}
 			e->e_x += e->e_st;
-			if (e->e_t % 90 == 45 && e->e_x > 64 && e->e_x < (PXW - 48) * 4)
+			if (e->e_t % 90 == 45 && e->e_x > 64 && e->e_x < (PXW - 48) * 4)  /* drops a cutter */
 				newent(E_CUT, e->e_x + 32, e->e_y + 64);
 			break;
 		case E_DRONE:
@@ -1600,7 +1708,7 @@ int upents()
 				e->e_a = e->e_x;
 			}
 			d = (e->e_t >> 2) & 15;
-			e->e_x = e->e_a + v16x[d] * 40;
+			e->e_x = e->e_a + v16x[d] * 40;  /* weaves about e_a */
 			e->e_y += (d < 8) ? 2 : -1;
 			if (e->e_t % 50 == 25) {
 				int wr, c;
@@ -1661,6 +1769,7 @@ int upspawn()
 			s->s_on = 0;
 			if (s->s_y > camy + LH)
 				continue;
+			/* A hauler comes in from the side given by its s_x. */
 			if (s->s_ty == E_HAUL) {
 				j = newent(E_HAUL, s->s_x ? (PXW - 8) * 4 : -120,
 					(s->s_y - camy) * 4);
@@ -1675,7 +1784,7 @@ int upspawn()
 				if (s->s_ty == E_BOSS) {
 					ents[j].e_hp = 30 + stage * 15 + loopn * 15;
 					ents[j].e_a = s->s_a;
-					ents[j].e_b = (s->s_y - camy) * 4;
+					ents[j].e_b = (s->s_y - camy) * 4;  /* its resting height */
 				}
 			}
 		}
@@ -1683,6 +1792,10 @@ int upspawn()
 	return 0;
 }
 
+/* Fire. Every 5 frames one burning tile may set light to a neighbour, and
+ * every 16 frames each fire gets older until only ash is left. Taking one
+ * tile at a time keeps the cost small.
+ */
 int upfire()
 {
 	int i, r, c, k;
@@ -1717,6 +1830,9 @@ int upfire()
 	return 0;
 }
 
+/* Move all bullets. The player's hit the first enemy they are inside of;
+ * enemy bullets hit only the middle of the player, to be fair.
+ */
 int upbul()
 {
 	int i, j, x, y;
@@ -1773,6 +1889,9 @@ int upbul()
 	return 0;
 }
 
+/* Fire a bullet the way the player faces. Diagonal steps are smaller, so
+ * that the speed is about the same in all directions.
+ */
 int shoot()
 {
 	int i, vx, vy, d;
@@ -1796,6 +1915,7 @@ int shoot()
 	return 0;
 }
 
+/* Throw a canister 55 pixels ahead (40 each way on a diagonal). */
 int lob()
 {
 	if (gon || foam <= 0 || dead)
@@ -1815,6 +1935,7 @@ int lob()
 	return 0;
 }
 
+/* One frame of the player: come back after a death, walk, burn, shoot. */
 int upplayer()
 {
 	int nx, ny, x, y, sp, d;
@@ -1848,6 +1969,9 @@ int upplayer()
 	}
 	if (inv)
 		inv--;
+	/* Walking goes on until S is pressed, since the terminal reports no key
+	 * releases. Each axis is tried apart, to slide along obstacles.
+	 */
 	if (pmove) {
 		d = pdir;
 		sp = (dx8[d] && dy8[d]) ? 5 : 7;
@@ -1873,7 +1997,7 @@ int upplayer()
 		killp();
 	if (pcool)
 		pcool--;
-	if (burst > 0 && pcool == 0) {
+	if (burst > 0 && pcool == 0) {  /* one shot every 4 frames */
 		shoot();
 		burst--;
 		pcool = 4;
@@ -1898,6 +2022,9 @@ int scroll()
 		d = camy;
 	camy -= d;
 	d *= 4;
+	/* All positions are relative to the screen, so everything moves down by
+	 * what the view moved up.
+	 */
 	py += d;
 	for (i = 0; i < NENT; i++)
 		if (ents[i].e_ty != E_NONE) {
@@ -1932,6 +2059,9 @@ int trickle()
 	return 0;
 }
 
+/* Draw every object, or mark its rows when markp is set. An odd flash count
+ * leaves an enemy out for the frame, which makes it flicker.
+ */
 int drawall()
 {
 	int i, id, x, y, h;
@@ -1976,7 +2106,7 @@ int drawall()
 	if (gon) {
 		x = gx0 + (gx1 - gx0) * gt / 24;
 		y = gy0 + (gy1 - gy0) * gt / 24;
-		h = (gt * (24 - gt)) / 6;
+		h = (gt * (24 - gt)) / 6;  /* height of the arc */
 		drawspr(S_CAN, QPX(x) - 8, QPX(y) - 8 - h);
 	}
 	for (i = 0; i < NPB; i++)
@@ -1996,6 +2126,7 @@ int drawall()
 	return 0;
 }
 
+/* Age the explosions, and move the canister on until it lands. */
 int upexp()
 {
 	int i;
@@ -2013,6 +2144,7 @@ int upexp()
 /* --------------------------------------------------------- high scores */
 char *hifile = "/usr/games/firebreak.hi";
 
+/* Read the high scores, or start with a default table. */
 int hiload()
 {
 	int fd, i;
@@ -2033,6 +2165,7 @@ int hiload()
 	return 0;
 }
 
+/* Write the high scores. */
 int hisave()
 {
 	int fd;
@@ -2046,6 +2179,7 @@ int hisave()
 	return 0;
 }
 
+/* Wait for a key. */
 int waitkey()
 {
 	int k;
@@ -2062,6 +2196,7 @@ int waitkey()
 	}
 }
 
+/* Ask for three initials and put the score in the table at rank. */
 int nament(rank)
 int rank;
 {
@@ -2109,6 +2244,7 @@ int rank;
 }
 
 /* ----------------------------------------------------------- screens */
+/* The title screen. Returns 1 if the player wants to leave. */
 int title()
 {
 	int i, k;
@@ -2157,6 +2293,7 @@ int title()
 	}
 }
 
+/* Empty all the tables of objects. */
 int clrstage()
 {
 	int i;
@@ -2177,8 +2314,9 @@ int clrstage()
 	return 0;
 }
 
-int jump, stage0, benchb, bencht, benchw;
+int jump, stage0, benchb, bencht, benchw;  /* set by options, for testing */
 
+/* Start a stage: view and player at the bottom, the first blocks made. */
 int stagein()
 {
 	clrstage();
@@ -2203,6 +2341,9 @@ int stagein()
 	return 0;
 }
 
+/* Act on a key. The eight keys around S, or a number pad, set the
+ * direction; the player then walks until told to stop.
+ */
 int dokey(k)
 int k;
 {
@@ -2256,6 +2397,9 @@ int k;
 /* scripted pilot for the benchmark/demo run */
 int apx, apy, apstuck;
 
+/* Walks mostly north, turns when it is stuck, and fires often. The random
+ * numbers start from a fixed value, so every run is the same.
+ */
 int autop()
 {
 	int k;
@@ -2288,6 +2432,7 @@ int autop()
 	return 0;
 }
 
+/* The main loop: keys, one step of every part of the game, then drawing. */
 int play()
 {
 	int k;
@@ -2318,7 +2463,7 @@ int play()
 		if (msgt)
 			msgt--;
 		if (clrt) {
-			if (clrt % 10 == 0)
+			if (clrt % 10 == 0)  /* explosions while the boss burns */
 				boom((40 + rn(400)) * 4, (20 + rn(120)) * 4, 0);
 			if (--clrt == 0) {
 				score += (long)rescued * 500L + (long)lives * 1000L;
@@ -2375,6 +2520,7 @@ int render()
 {
 	int i, ph, r, r0, r1;
 
+	/* First pass (markp = 1): only note which rows the sprites and text cover. */
 	nsp = 0;
 	markp = 1;
 	drawall();
@@ -2382,6 +2528,10 @@ int render()
 	markp = 0;
 	if (camy != lastcam || alwaysfull)
 		fullr = 1;
+	/* A scroll changes every row. Otherwise redraw what this frame's sprites
+	 * cover, what the last frame's covered, and tile rows whose animation has
+	 * moved on.
+	 */
 	if (fullr)
 		markrows(0, LH);
 	else {
@@ -2402,6 +2552,7 @@ int render()
 		nfull++;
 	else
 		npart++;
+	/* Second pass: draw tiles and sprites on the dirty rows, then copy them. */
 	fusing = !nofuse;
 	drawtiles();
 	drawall();
@@ -2418,6 +2569,9 @@ int render()
 	return 0;
 }
 
+/* One game, from the first stage until the last life. After the third stage
+ * it starts again at a higher level. Returns 1 to leave.
+ */
 int game()
 {
 	int i, rank;
@@ -2509,6 +2663,7 @@ char *fnname[] = {
 	"render", "game", "dblit", "trow", "frow", "sprows"
 };
 
+/* Print page pg of the function addresses. */
 int addrs(pg)
 int pg;
 {
@@ -2536,6 +2691,9 @@ char *argv[];
 
 	demo = 0;
 #ifdef HOST
+	/* Host options: -k frame key, -p frame for a picture, -n frames to run, -d
+	 * demo frames, -G cannot die, -j start height, -g first stage.
+	 */
 	for (i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "-k") == 0 && i + 2 < argc) {
 			hkf[nhk] = atoi(argv[i + 1]);
@@ -2580,6 +2738,7 @@ char *argv[];
 			i++;
 		}
 #endif
+	/* A seed from the clock. A demo has a fixed one. */
 	t = time((long *)0);
 	rs = (UW)(t ^ (t >> 16)) & 0xFFFF;
 	if (rs == 0)
