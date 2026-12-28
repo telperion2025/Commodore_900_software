@@ -14,17 +14,18 @@ char gband[BANDH * PITCH];
 int gbx0, gbx1, gby0, gby1, gbw;
 char g_nbuf[12];
 
-static int revtab[256];
-static int lmask[9] = { 0xFF, 0x7F, 0x3F, 0x1F, 0x0F, 0x07, 0x03, 0x01, 0x00 };
+static int revtab[256];  /* bytes with the bits reversed */
+static int lmask[9] = { 0xFF, 0x7F, 0x3F, 0x1F, 0x0F, 0x07, 0x03, 0x01, 0x00 };  /* pixels from bit n of a byte on */
 
 #define NDIRTY 12
-static int dx0[NDIRTY], dx1[NDIRTY], dy0[NDIRTY], dy1[NDIRTY];
+static int dx0[NDIRTY], dx1[NDIRTY], dy0[NDIRTY], dy1[NDIRTY];  /* the dirty rectangles: bytes, rows */
 static int ndirty;
 
 void scene();
 static void sp_init();
 
 void
+/* Make the tables. */
 g_init()
 {
 	int i, j, v, r;
@@ -114,6 +115,7 @@ int x, y, h;
 }
 
 void
+/* The outline of a rectangle. */
 g_box(x, y, w, h)
 int x, y, w, h;
 {
@@ -125,10 +127,11 @@ int x, y, w, h;
 
 #define SPRW	6	/* bytes a row: a zero, the four sprite bytes, a zero */
 #define SPRB	(8 * 48 * SPRW + 8 * 32 * SPRW)
-static char sdat[2][SPRB], smsk[2][SPRB];
+static char sdat[2][SPRB], smsk[2][SPRB];  /* pixels and mask, right and left facing */
 static char shr8[8][256], shl8[8][256];	/* b >> s, (b << (8 - s)) & 0xFF */
 
 static int
+/* Where image img starts in the tables. */
 spoff(img)
 int img;
 {
@@ -136,6 +139,9 @@ int img;
 }
 
 static void
+/* Unpack the sprites. The mask is the picture grown by a pixel to the left
+ * and to the right.
+ */
 sp_init()
 {
 	int img, h, r, j, o, b[4], m[4];
@@ -197,8 +203,14 @@ int x, y, img, flags;
 	yb = y + h > gby1 ? gby1 : y + h;
 	if (ya >= yb)
 		return;
+	/* The first byte column, and the shift within it. 256 is added so that a
+	 * sprite partly off the left edge does not shift a negative number.
+	 */
 	bx = ((x + 256) >> 3) - 32;
 	sh = (x + 256) & 7;
+	/* Skip the output bytes left of the painted area, and stop after the ones
+	 * inside it: a shifted sprite covers five.
+	 */
 	ja = gbx0 - bx;
 	if (ja < 0)
 		ja = 0;
@@ -222,6 +234,9 @@ int x, y, img, flags;
 		for (j = n; j > 0; j--) {
 			c = *dd++ & 0xFF;
 			k = *mm++ & 0xFF;
+			/* Each output byte is the end of the last source byte and the start of
+			 * this one. Clear where the mask is, then add the pixels.
+			 */
 			km = sr[k] | sl[pk];
 			if (km)
 				*pp = (*pp & ~km) | sr[c] | sl[pc];
@@ -274,6 +289,7 @@ int scale;
 }
 
 int
+/* Width of a text in pixels. */
 g_tlen(s, scale)
 char *s;
 int scale;
@@ -338,6 +354,7 @@ g_tiles()
 			tp = tp0 + (t << 6);
 			w0 = tp[0];
 			w1 = tp[1];
+			/* The usual case, a whole tile: four bytes at once. */
 			if ((bx & 3) == 0 && e - bx == 4) {
 				*p++ = w0 >> 8;
 				*p++ = w0;
@@ -457,6 +474,9 @@ int x, y, w, h;
 }
 
 void
+/* Repaint everything noted by g_dirty. A rectangle that is nearly as wide
+ * as the screen is made full width.
+ */
 g_flush()
 {
 	int i, a0, a1;

@@ -39,26 +39,27 @@
 #define T_EMPTY	0
 #define T_FLOOR	1
 #define T_WALL	2
-#define T_RAIL	3
+#define T_RAIL	3  /* lift shaft, left half */
 #define T_PIPEH	4
 #define T_PIPEV	5
-#define T_PORT	6
+#define T_PORT	6  /* porthole */
 #define T_VENT	7
 #define T_WATER	8
-#define T_BULK	9
+#define T_BULK	9  /* closed bulkhead */
 #define T_CABLE	10
 #define T_LAMP	11
 #define T_GAUGE	12
-#define T_RAILR	13
+#define T_RAILR	13  /* lift shaft, right half */
 
 /* views */
 #define V_TITLE	0
 #define V_ROOM	1
 #define V_SHAFT	2
-#define V_TERM	3
+#define V_TERM	3  /* circuit terminal */
 #define V_END	4
 
 /* items hidden in furniture */
+/* In fitem: 1 to 99 are circuit tiles, and these are the rest. */
 #define IT_NONE	0
 #define IT_JAM	100
 #define IT_RESET 101
@@ -70,6 +71,10 @@ struct room {
 	int	dl, dr;		/* door storey left/right, -1 = none */
 	int	bl, br;		/* bulkhead: 0 open, 1..8 board, 9 all */
 	char	*fl[NSTO];	/* floor rows: = floor, space gap, L lift, ~ water */
+	/* obj entries are 5 characters: letter, storey, column (2), region.
+	 * The region (0-8) is the number of boards that must be solved to reach
+	 * the piece; bots entries are 6 characters long and deco entries 4.
+	 */
 	char	*obj;		/* furniture: letter storey col col */
 	char	*bots;		/* robots: type storey colA colB */
 	char	*deco;		/* decoration: letter storey col col */
@@ -77,9 +82,9 @@ struct room {
 
 /* art.c */
 extern int ntiles;
-extern unsigned tiles[], plspr[], rbspr[], font[];
-extern char furnch[];
-extern int furnw[], furnh[], furnt[];
+extern unsigned tiles[], plspr[], rbspr[], font[];  /* tiles, Juno, robots, font */
+extern char furnch[];  /* letters used in obj */
+extern int furnw[], furnh[], furnt[];  /* size and first tile */
 extern char *furnname[];
 
 /* plat.c */
@@ -95,7 +100,7 @@ void	pl_frame();
 
 /* gfx.c */
 extern char gband[];
-extern int gbx0, gbx1, gby0, gby1, gbw;
+extern int gbx0, gbx1, gby0, gby1, gbw;  /* area being painted: bytes, rows */
 void	g_init();
 void	g_paint();
 void	g_rect();
@@ -114,24 +119,24 @@ extern char g_nbuf[];
 /* world.c */
 extern struct room rooms[];
 extern char wmap[MH][MW];
-extern int wnf, wfx[], wfy[], wft[], wfn[], wfr[];
-extern int wvs, wvc, wvk;
-extern int bdin[], bdout[], rmreg[];
-extern char *bdcell[], *bdneed[];
-extern int wnl, wlc[], wltop[], wlbot[];
-extern int wnb, wbt[], wbs[], wba[], wbb[];
+extern int wnf, wfx[], wfy[], wft[], wfn[], wfr[];  /* furniture: column, storey, type, region */
+extern int wvs, wvc, wvk;  /* the vault bulkhead */
+extern int bdin[], bdout[], rmreg[];  /* boards: input and output row */
+extern char *bdcell[], *bdneed[];  /* cells and tiles needed */
+extern int wnl, wlc[], wltop[], wlbot[];  /* lifts: column, top and bottom storey */
+extern int wnb, wbt[], wbs[], wba[], wbb[];  /* robots: type, storey, range of columns */
 void	w_build();
 int	w_room();
 int	w_sealed();
 
 /* game.c */
 extern int gview, curroom, curshaft, curlev;
-extern int boards[], nhave;
+extern int boards[], nhave;  /* 1 = restored; tiles in hand */
 extern long gclock;
 extern int ndeath;
-extern char fsrch[NROOM][MAXF], fitem[NROOM][MAXF];
-extern int itkind[];
-extern int ihave[];
+extern char fsrch[NROOM][MAXF], fitem[NROOM][MAXF];  /* search progress and item, by room */
+extern int itkind[];  /* board * 16 + 8 if cracked + shape */
+extern int ihave[];  /* 0 hidden, 1 in hand, 2 on a board */
 void	sc_draw();
 void	msg();
 

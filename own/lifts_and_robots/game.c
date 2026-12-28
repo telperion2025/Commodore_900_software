@@ -8,24 +8,24 @@
 #include <stdlib.h>
 #endif
 
-int gview, curroom, curshaft, curlev;
-int boards[NBOARD], nhave, njam, nreset;
-int ndeath;
+int gview, curroom, curshaft, curlev;  /* what is on the screen, and where Juno is */
+int boards[NBOARD], nhave, njam, nreset;  /* tiles, jammers and resets in hand */
+int ndeath;  /* accidents */
 long gclock;			/* game seconds left in the shift */
 char fsrch[NROOM][MAXF], fitem[NROOM][MAXF];
 int itkind[NITEM], ihave[NITEM], nitems;
-char visited[NROOM];
-int liftpos[NROOM][MAXL];
-int gframe;
+char visited[NROOM];  /* for the map */
+int liftpos[NROOM][MAXL];  /* storey of each lift */
+int gframe;  /* frames since the start */
 
-static long lastsec;
+static long lastsec;  /* clock at the last tick */
 static char msgbuf[64];
-static int msgtime;
-static int lastmin = -1;
+static int msgtime;  /* frames the message stays */
+static int lastmin = -1;  /* minutes shown */
 static int cabin_y, cabin_to;	/* shaft view cabin position (pixels) */
-static int endwin;
+static int endwin;  /* 1 = won */
 static unsigned rseed;
-static int dbg, lastkey;
+static int dbg, lastkey;  /* -d: show frame, key and speed */
 
 /* play.c */
 void	p_enter();
@@ -34,6 +34,7 @@ void	p_draw();
 void	p_key();
 
 int
+/* Pseudo-random number 0..n-1. */
 rnd(n)
 int n;
 {
@@ -42,6 +43,7 @@ int n;
 }
 
 void
+/* Show a message in the status bar for 90 frames. */
 msg(s)
 char *s;
 {
@@ -57,6 +59,7 @@ char *s;
 /* ------------------------------------------------------------ setup */
 
 static int
+/* The room between shafts gap and gap + 1 on a level, or -1. */
 roomat(gap, lev)
 int gap, lev;
 {
@@ -71,6 +74,7 @@ int gap, lev;
 }
 
 static void
+/* Add a circuit tile to the list. */
 additem(kind)
 int kind;
 {
@@ -96,6 +100,9 @@ int item, lim;
 		if (fitem[ri][k])
 			continue;
 		p = rooms[ri].obj + k * 5;
+		/* A tile for board k may only be in a place that can be reached without
+		 * that board.
+		 */
 		reg = p[4] - '0';
 		if (reg >= lim)
 			continue;
@@ -105,6 +112,9 @@ int item, lim;
 }
 
 static void
+/* A new shift: every board gets the tiles it needs and one cracked decoy,
+ * and they are hidden around the station.
+ */
 newgame()
 {
 	int i, j, k, t;
@@ -150,6 +160,7 @@ newgame()
 /* ------------------------------------------------------------ views */
 
 void
+/* Change the view and redraw the screen. */
 setview(v)
 int v;
 {
@@ -158,6 +169,7 @@ int v;
 }
 
 static void
+/* The title line. With -d also the frame count, last key and speed. */
 draw_top()
 {
 	char *s;
@@ -217,6 +229,7 @@ draw_map()
 }
 
 void
+/* The status bar: time left, counts, message, help and map. */
 sc_draw()
 {
 	int h, m, i, n, x;
@@ -260,6 +273,7 @@ sc_draw()
 }
 
 static void
+/* The lift shaft with five levels, and the way to the rooms at both sides. */
 draw_shaft()
 {
 	int lv, y, l, r, k, ri, side;
@@ -322,6 +336,7 @@ draw_shaft()
 static char *rbname[4] = { "SWEEPER", "SENTRY", "HOPPER", "DRONE" };
 
 static void
+/* The title screen. */
 draw_title()
 {
 	int y, i;
@@ -350,6 +365,7 @@ draw_title()
 }
 
 static int
+/* Boards restored. */
 nsolved()
 {
 	int i, n;
@@ -360,6 +376,7 @@ nsolved()
 }
 
 static int
+/* Rooms seen. */
 nvisit()
 {
 	int i, n;
@@ -370,6 +387,7 @@ nvisit()
 }
 
 static void
+/* A line of the final result: n, or n/of. */
 endline(y, what, n, of)
 int y, n, of;
 char *what;
@@ -392,6 +410,7 @@ char *what;
 }
 
 static void
+/* The end of the game, won or lost. */
 draw_end()
 {
 	char *a, *b;
@@ -455,6 +474,7 @@ scene()
 /* ------------------------------------------------------------ station */
 
 void
+/* Go to shaft sh on level lv. */
 to_shaft(sh, lv)
 int sh, lv;
 {
@@ -466,6 +486,7 @@ int sh, lv;
 }
 
 void
+/* Go into a room by its left or right door. */
 to_room(ri, fromleft)
 int ri, fromleft;
 {
@@ -477,6 +498,7 @@ int ri, fromleft;
 }
 
 static void
+/* A key in the lift cabin. While it moves, keys are ignored. */
 shaft_key(c)
 int c;
 {
@@ -510,6 +532,7 @@ int c;
 }
 
 static void
+/* Move the cabin 8 pixels. */
 shaft_step()
 {
 	int old;
@@ -554,6 +577,7 @@ tick()
 }
 
 void
+/* All boards restored and the core repaired. */
 win()
 {
 	endwin = 1;
@@ -579,6 +603,9 @@ trace()
 #endif
 
 int
+/* The main loop: a key, one step of the current view, the clock, then
+ * repaint what has changed.
+ */
 main(argc, argv)
 int argc;
 char **argv;
@@ -600,6 +627,9 @@ char **argv;
 		pz_selftest();
 		return 0;
 	}
+	/* Start in a given room (or shaft, if negative), for tests: LRBOARDS sets
+	 * boards as solved and LRGIVE hands out all tiles.
+	 */
 	if (getenv("LRWARP")) {
 		newgame();
 		c = atoi(getenv("LRWARP"));

@@ -36,42 +36,44 @@
 typedef short cell;
 
 /* memory map (byte offsets in mem[]) */
-#define A_STATE	0
-#define A_BASE	2
-#define A_TOIN	4
-#define A_NTIB	6
-#define A_DP	8
-#define A_LATEST 10
-#define A_SPAN	12
-#define A_HLD	14
+#define A_STATE	0  /* 0 interpreting, -1 compiling */
+#define A_BASE	2  /* number base */
+#define A_TOIN	4  /* >IN: next character in TIB */
+#define A_NTIB	6  /* #TIB: characters in TIB */
+#define A_DP	8  /* first free byte of the dictionary */
+#define A_LATEST 10  /* link field of the newest word */
+#define A_SPAN	12  /* characters read by ACCEPT */
+#define A_HLD	14  /* start of the number being built */
 #define A_TBUF	16		/* [xt][halt] for execute() */
 #define A_TIB	24
 #define A_PAD	(A_TIB + TIBSZ)		/* word buffer / pictured numbers */
 #define A_HOLD	(A_PAD + 80)		/* end of the pictured-number area */
 #define A_SBUF	(A_HOLD + 2)		/* S" buffer when interpreting */
-#define A_DICT	(A_SBUF + 82)
+#define A_DICT	(A_SBUF + 82)  /* the dictionary starts here */
 
 unsigned char mem[MEMSZ];
 cell ds[DSZ], rs[RSZ];
 int sp, rp;			/* number of items on each stack */
 unsigned ip;			/* interpretation pointer */
-jmp_buf errjmp;
+jmp_buf errjmp;  /* where err() goes back to */
 FILE *infile[MAXINC + 1];	/* infile[0] = stdin */
-int incdepth;
-int interactive;
+int incdepth;  /* how deep in INCLUDE files */
+int interactive;  /* 1 when typing at a terminal */
 unsigned seed = 12345;
-int quiet;
+int quiet;  /* -q: no greeting */
 unsigned fence;			/* FORGET may not go below this */
-unsigned x_does_, x_leave_;
+unsigned x_does_, x_leave_;  /* xts of the hidden words */
 char abuf[64];			/* ABORT" message */
 
 /* ---- memory access (byte-wise: no alignment traps on the Z8000) ---- */
+/* Read a cell, signed and unsigned. The low byte comes first. */
 #define GET(a)	((cell)(mem[(a)] | (mem[(a)+1] << 8)))
 /* zero-extend a 16-bit value to unsigned long (Coherent cc reads 0xFFFF
    as the int -1, so "x & 0xFFFF" does not do it there) */
 #define UL(x)	((unsigned long)((long)(x) & 0xFFFFL))
 #define UGET(a)	((unsigned)(mem[(a)] | (mem[(a)+1] << 8)))
 
+/* Store a cell. */
 put(a, v)
 unsigned a; int v;
 {
@@ -82,6 +84,9 @@ unsigned a; int v;
 /* ---- errors ---- */
 char *errmsg;
 
+/* Report an error: back to the main loop, which prints the message and
+ * clears the stacks. A null message only does the clearing.
+ */
 err(m)
 char *m;
 {
@@ -89,6 +94,9 @@ char *m;
 	longjmp(errjmp, 1);
 }
 
+/* Is the range of n bytes from a inside the memory? In long arithmetic,
+ * because a + n can be more than 16 bits.
+ */
 chk(a, n)
 unsigned a, n;
 {
@@ -97,6 +105,7 @@ unsigned a, n;
 }
 
 /* ---- stacks ---- */
+/* Put a value on the data stack. ds[sp-1] is the top item. */
 push(v)
 int v;
 {
@@ -104,12 +113,14 @@ int v;
 	ds[sp++] = v;
 }
 
+/* Take the top item off. */
 cell pop()
 {
 	if (sp <= 0) err("stack empty");
 	return ds[--sp];
 }
 
+/* The same for the return stack. */
 rpush(v)
 int v;
 {
@@ -123,6 +134,7 @@ cell rpop()
 	return rs[--rp];
 }
 
+/* Check that n items are there, for words that work on the stack in place. */
 need(n)
 int n;
 {
@@ -130,8 +142,12 @@ int n;
 }
 
 /* ---- dictionary ---- */
+/* The next free address of the dictionary. */
 unsigned here() { return UGET(A_DP); }
 
+/* Reserve n bytes (or give them back, if negative). The last 64 bytes stay
+ * free.
+ */
 allot(n)
 int n;
 {
@@ -141,6 +157,7 @@ int n;
 	put(A_DP, (int)h);
 }
 
+/* Append a cell to the dictionary. */
 comma(v)
 int v;
 {
@@ -150,6 +167,7 @@ int v;
 	put(h, v);
 }
 
+/* Append a byte. */
 ccomma(v)
 int v;
 {
@@ -159,11 +177,13 @@ int v;
 	mem[h] = v;
 }
 
+/* Cells begin at even addresses. */
 align()
 {
 	if (here() & 1) ccomma(0);
 }
 
+/* A letter in lower case. */
 lower(c)
 int c;
 {
@@ -181,8 +201,8 @@ unsigned a; char *s; int n;
 	return 1;
 }
 
-#define F_IMM	0x80
-#define F_HIDE	0x40
+#define F_IMM	0x80  /* runs even while compiling */
+#define F_HIDE	0x40  /* not found: still being defined */
 
 /* name field address -> xt */
 unsigned nfa2xt(nfa)
@@ -244,6 +264,10 @@ char *s; int n, code;
 
 /* ---- primitives ---- */
 enum {
+	/* The first group is what the code cell of a defined word holds (DOCOL for
+	 * a colon word, DOVAR, DOCON, DODOES) or is laid down by the compiler. The
+	 * rest are the words of the language, in the order of the cases below.
+	 */
 	P_DOCOL, P_DOVAR, P_DOCON, P_DODOES, P_EXIT, P_LIT, P_BRANCH,
 	P_0BRANCH, P_DO, P_QDO, P_LOOP, P_PLOOP, P_DOTQ, P_SQ, P_ABORTQ,
 	P_HALT,
@@ -280,6 +304,7 @@ struct pdef {
 	int imm;
 };
 
+/* Name, code, and 1 if the word is immediate. Two names may share a code. */
 struct pdef ptab[] = {
 	"EXIT", P_EXITW, 1,
 	"DUP", P_DUP, 0, "DROP", P_DROP, 0, "SWAP", P_SWAP, 0,
@@ -341,6 +366,9 @@ unsigned x_exit, x_lit, x_branch, x_0branch, x_do, x_qdo, x_loop,
 	x_ploop, x_dotq, x_sq, x_abortq, x_halt;
 
 /* control-flow tags on the data stack while compiling */
+/* Each opening word leaves its address and tag; the closing word checks the
+ * tag, so that wrongly nested structures are reported.
+ */
 #define T_IF	0x7101
 #define T_BEGIN	0x7102
 #define T_DO	0x7103
@@ -348,12 +376,14 @@ unsigned x_exit, x_lit, x_branch, x_0branch, x_do, x_qdo, x_loop,
 #define T_WHILE	0x7105
 
 /* ---- output ---- */
+/* Print a character. */
 emit(c)
 int c;
 {
 	putchar(c);
 }
 
+/* Print n characters from address a. */
 type(a, n)
 unsigned a; int n;
 {
@@ -375,6 +405,7 @@ int c;
 
 unsigned long udiv;		/* scratch for # */
 
+/* Take the last digit off udiv and put it in front of the number. */
 hashdigit()
 {
 	unsigned b;
@@ -404,6 +435,7 @@ int n, sgn; unsigned *ap;
 	return A_HOLD - *ap;
 }
 
+/* Print n in a field of the given width. */
 printnum(n, sgn, width)
 int n, sgn, width;
 {
@@ -491,6 +523,9 @@ char *s; int n; int *vp;
 	b = UGET(A_BASE);
 	neg = 0;
 	i = 0;
+	/* 'c' is the code of the character c. $ # and % set the base for one
+	 * number.
+	 */
 	if (n == 3 && s[0] == '\'' && s[2] == '\'') {
 		*vp = s[1];
 		return 1;
@@ -518,6 +553,7 @@ char *s; int n; int *vp;
 /* ---- the inner interpreter ---- */
 #define STATE	GET(A_STATE)
 
+/* Append a word to the definition being compiled. */
 compile(xt)
 unsigned xt;
 {
@@ -533,6 +569,9 @@ unsigned xt;
 	long l, m;
 	unsigned long ul;
 
+	/* A two-cell thread in mem[]: the word itself and then (HALT), which ends
+	 * the loop. So a word can be run from C, even within another one.
+	 */
 	saveip = ip;
 	put(A_TBUF, xt);
 	put(A_TBUF + 2, x_halt);
@@ -542,7 +581,11 @@ unsigned xt;
 		ip += 2;
 	dispatch:
 		if (w >= MEMSZ - 4) err("bad execution token");
+		/* w = the xt of the word. Its code cell says what to do, and ip already
+		 * points to the next cell of the thread.
+		 */
 		switch (UGET(w)) {
+		/* A colon word: remember where we were and go on in its body. */
 		case P_DOCOL:
 			rpush(ip);
 			ip = w + 4;
@@ -553,6 +596,7 @@ unsigned xt;
 		case P_DOCON:
 			push(GET(w + 4));
 			break;
+		/* Push the address of the data, then run the thread after DOES>. */
 		case P_DODOES:
 			push(w + 4);
 			rpush(ip);
@@ -564,11 +608,11 @@ unsigned xt;
 		case P_HALT:
 			ip = saveip;
 			return;
-		case P_LIT:
+		case P_LIT:  /* the number is in the next cell */
 			push(GET(ip));
 			ip += 2;
 			break;
-		case P_BRANCH:
+		case P_BRANCH:  /* so is the target of a branch */
 			ip = UGET(ip);
 			break;
 		case P_0BRANCH:
@@ -591,6 +635,9 @@ unsigned xt;
 			rpush(x);
 			ip += 2;
 			break;
+		/* A loop keeps three cells on the return stack: the address after the
+		 * loop, the limit and the index. The end is reached when index = limit.
+		 */
 		case P_LOOP:
 			if (rp < 3) err("LOOP without DO");
 			rs[rp-1]++;
@@ -613,6 +660,9 @@ unsigned xt;
 			} else
 				ip = UGET(ip);
 			break;
+		/* The text is in the thread, after its length; ip moves past it to the
+		 * next even address.
+		 */
 		case P_DOTQ:
 			n = mem[ip];
 			type(ip + 1, n);
@@ -764,6 +814,9 @@ unsigned xt;
 			if (n > 0) { chk(a, n); chk(b, n);
 				while (n--) mem[b + n] = mem[a + n]; }
 			break;
+		/* Copies from the end when the target is higher, so that overlapping
+		 * areas are safe.
+		 */
 		case P_MOVE: n = pop(); b = pop() & 0xFFFF; a = pop() & 0xFFFF;
 			if (n > 0) { chk(a, n); chk(b, n);
 				if (b > a) while (n--) mem[b + n] = mem[a + n];
@@ -774,7 +827,7 @@ unsigned xt;
 
 		/* i/o */
 		case P_EMIT: emit(pop()); break;
-		case P_KEY: fflush(stdout); x = getc(infile[0]);
+		case P_KEY: fflush(stdout); x = getc(infile[0]);  /* 4 stands for end of file */
 			push(x == EOF ? 4 : x); break;
 		case P_CR: putchar('\n'); break;
 		case P_SPACE: putchar(' '); break;
@@ -821,6 +874,9 @@ unsigned xt;
 		case P_SIGN: if (pop() < 0) holdc('-'); break;
 
 		/* compiler */
+		/* The new word is hidden until ; so that its name still means the older
+		 * word inside it.
+		 */
 		case P_COLON:
 			n = needword();
 			a = header(wbuf, n, P_DOCOL);
@@ -836,6 +892,9 @@ unsigned xt;
 			mem[UGET(A_LATEST) + 2] &= ~F_HIDE;
 			put(A_STATE, 0);
 			break;
+		/* A forward branch: leave room for the target and note where it is. ELSE
+		 * or THEN fills it in.
+		 */
 		case P_IF:
 			compile(x_0branch);
 			push(here()); push(T_IF);
@@ -883,6 +942,7 @@ unsigned xt;
 			push(here()); push(T_DO);
 			comma(0);	/* leave address, patched by LOOP */
 			break;
+		/* The body starts after the leave address of DO, hence a + 2. */
 		case P_CLOOP:
 		case P_CPLOOP:
 			if (pop() != T_DO) err("unstructured");
@@ -896,6 +956,9 @@ unsigned xt;
 			break;
 		case P_PAREN: parse(')', &a); break;
 		case P_BSLASH: put(A_TOIN, UGET(A_NTIB)); break;
+		/* Interpreting: print the text, or keep it in a buffer. Compiling: put it
+		 * into the definition.
+		 */
 		case P_CDOTQ:
 		case P_CSQ:
 		case P_CABORTQ:
@@ -989,6 +1052,7 @@ unsigned xt;
 		case P_EXITW: compile(x_exit); break;
 		case P_ABORT: err(0);
 		case P_QUIT: sp = 0; err(0);
+		/* Give back everything from this word's link field on. */
 		case P_FORGET:
 			n = needword();
 			a = find(wbuf, n);
@@ -997,7 +1061,7 @@ unsigned xt;
 			put(A_DP, a - 2);
 			put(A_LATEST, UGET(a - 2));
 			break;
-		case P_WORDS:
+		case P_WORDS:  /* words starting with ( are hidden */
 			b = UGET(A_LATEST);
 			i = 0;
 			while (b) {
@@ -1088,6 +1152,9 @@ unsigned xt;
 
 
 /* ---- the outer interpreter ---- */
+/* Handle the words of the current line. A known word is run, or compiled in
+ * compile state unless it is immediate. Anything else must be a number.
+ */
 interpret()
 {
 	int n, v;
@@ -1172,6 +1239,10 @@ char *boot[] = {
 	0
 };
 
+/* Build the dictionary: hidden words, primitives, constants, then the words
+ * written in Forth. Then load files and read lines until the end of the
+ * input.
+ */
 main(argc, argv)
 int argc; char **argv;
 {
@@ -1213,6 +1284,7 @@ int argc; char **argv;
 		}
 		evaluate_c(boot[j]);
 	}
+	/* The words so far cannot be forgotten. */
 	fence = UGET(A_LATEST) + 2;
 
 	interactive = isatty(0);
@@ -1257,6 +1329,7 @@ char *name; int v;
 	comma(v);
 }
 
+/* Print the error, if any, and return to a clean state. */
 report()
 {
 	if (errmsg == abuf)
@@ -1274,6 +1347,7 @@ report()
 	fflush(stdout);
 }
 
+/* Interpret a C string. */
 evaluate_c(s)
 char *s;
 {

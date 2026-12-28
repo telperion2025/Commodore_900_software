@@ -11,6 +11,7 @@ int wnb, wbt[MAXB], wbs[MAXB], wba[MAXB], wbb[MAXB];
 int wvs, wvc, wvk;		/* vault: storey, column, board (0 none) */
 
 static int
+/* Two digits as a number. */
 dig2(p)
 char *p;
 {
@@ -18,6 +19,7 @@ char *p;
 }
 
 static int
+/* The number of a piece of furniture from its letter. */
 fidx(c)
 int c;
 {
@@ -30,6 +32,7 @@ int c;
 }
 
 static void
+/* Set a tile, if it is inside the room. */
 put(r, c, t)
 int r, c, t;
 {
@@ -56,6 +59,9 @@ int k;
 }
 
 void
+/* Build room ri. The parts are laid down in order, and later ones cover
+ * earlier ones.
+ */
 w_build(ri)
 int ri;
 {
@@ -78,6 +84,9 @@ int ri;
 				put(fr, c, T_FLOOR);
 			else if (t == '~')
 				put(fr, c, T_WATER);
+			/* A digit is a vault door across the storey, open once that board is
+			 * restored.
+			 */
 			else if (t >= '1' && t <= '8') {
 				put(fr, c, T_FLOOR);
 				wvs = s;
@@ -96,6 +105,9 @@ int ri;
 		if (wmap[r][MW - 1] == T_EMPTY)
 			put(r, MW - 1, T_WALL);
 	}
+	/* A doorway is three tiles high. It gets a bulkhead while the board for it
+	 * is not solved.
+	 */
 	for (d = 0; d < 2; d++) {
 		s = d ? rm->dr : rm->dl;
 		if (s < 0)
@@ -153,6 +165,7 @@ int ri;
 		c = dig2(p + 2);
 		w = furnw[k];
 		h = furnh[k];
+		/* Note the piece for searching, and copy its tiles into the map. */
 		wfx[wnf] = c;
 		wfy[wnf] = s;
 		wft[wnf] = k;

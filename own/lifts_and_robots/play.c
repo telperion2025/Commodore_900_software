@@ -9,6 +9,7 @@
  */
 #include "lr.h"
 
+/* What Juno is doing. */
 #define P_GROUND 0
 #define P_JUMP	1
 #define P_FALL	2
@@ -17,7 +18,7 @@
 #define P_LIFT	5
 
 #define SDONE	41		/* search progress value meaning done */
-#define WALK	4
+#define WALK	4  /* pixels a frame */
 
 extern int njam, nreset, gframe;
 extern int liftpos[NROOM][MAXL];
@@ -26,20 +27,25 @@ void	to_shaft();
 void	win();
 int	rnd();
 
+/* Position, direction (-1 or 1), walking or not, state, step of the jump,
+ * speed of the fall, sideways speed in the air, picture, countdown after an
+ * accident.
+ */
 static int px, py, pdir, pwalk, pst, pjt, pvy, pdx, pfr, pt;
-static int ox, oy;
-static int ex, ey, edir;
-static int sk;
+static int ox, oy;  /* position in the last frame */
+static int ex, ey, edir;  /* where she came in, to start again */
+static int sk;  /* the piece being searched */
 
-static int rx[MAXB], ry[MAXB], rd[MAXB], rt[MAXB], rf[MAXB], rc[MAXB];
-static int bx[MAXB], by[MAXB], bd[MAXB], bon[MAXB];
-static int ly[MAXL], lto, lmov;
-static int jamt;
+static int rx[MAXB], ry[MAXB], rd[MAXB], rt[MAXB], rf[MAXB], rc[MAXB];  /* robots: place, direction, step, picture, pause */
+static int bx[MAXB], by[MAXB], bd[MAXB], bon[MAXB];  /* their bolts: place, direction, in flight */
+static int ly[MAXL], lto, lmov;  /* floor of each lift, target, lift moving */
+static int jamt;  /* frames the jammer still runs */
 
-static int jumpdy[9] = { -9, -8, -7, -6, -5, -4, -3, -2, 0 };
-static int hopdy[16] = { -5, -4, -4, -3, -2, -1, -1, 0, 0, 1, 1, 2, 3, 4, 4, 5 };
+static int jumpdy[9] = { -9, -8, -7, -6, -5, -4, -3, -2, 0 };  /* height of each step of a jump */
+static int hopdy[16] = { -5, -4, -4, -3, -2, -1, -1, 0, 0, 1, 1, 2, 3, 4, 4, 5 };  /* and of a hopper's jump */
 
 static int
+/* The tile at a pixel. Outside the room there is nothing. */
 tile(x, y)
 int x, y;
 {
@@ -91,6 +97,9 @@ int x, f;
 }
 
 static int
+/* What Juno stands on with her feet at height f. Solid ground under either
+ * foot is enough.
+ */
 support(x, f)
 int x, f;
 {
@@ -119,6 +128,7 @@ onlift()
 }
 
 static int
+/* The storey whose floor is at or below these feet. */
 storey_of(feet)
 int feet;
 {
@@ -131,6 +141,7 @@ int feet;
 }
 
 static void
+/* Mark the area of an object that moved from (x0, y0) to (x1, y1). */
 dirty(x0, y0, x1, y1, w, h)
 int x0, y0, x1, y1, w, h;
 {
@@ -144,6 +155,7 @@ int x0, y0, x1, y1, w, h;
 }
 
 static void
+/* Put the robots back where they start. */
 reset_bots()
 {
 	int i;
@@ -161,6 +173,7 @@ reset_bots()
 }
 
 void
+/* Juno comes into the current room. The lifts are where they were left. */
 p_enter(fromleft)
 int fromleft;
 {
@@ -191,6 +204,7 @@ int fromleft;
 }
 
 static void
+/* An accident: it costs ten minutes of the shift. */
 die(why)
 char *why;
 {
@@ -203,6 +217,7 @@ char *why;
 }
 
 static void
+/* The search of piece k is done: take what is in it. */
 reveal(k)
 int k;
 {
@@ -233,6 +248,9 @@ int k;
 }
 
 static void
+/* Start to search the piece Juno stands in front of. In the core room the
+ * same key ends the game, if all boards are restored.
+ */
 search()
 {
 	int k, f, s, c;
@@ -271,6 +289,9 @@ search()
 }
 
 void
+/* A key in a room. Walking goes on until stopped, because the terminal does
+ * not tell when a key is released.
+ */
 p_key(c)
 int c;
 {
@@ -404,6 +425,7 @@ int dy;
 }
 
 static void
+/* One frame of Juno. */
 player()
 {
 	int f, sup;
@@ -470,6 +492,7 @@ player()
 }
 
 static void
+/* Move the lift, with Juno on it. */
 lifts()
 {
 	int k, old;
@@ -488,6 +511,9 @@ lifts()
 }
 
 static int
+/* Does robot i touch Juno? The boxes are a little smaller than the
+ * pictures.
+ */
 touch(i)
 int i;
 {
@@ -496,6 +522,7 @@ int i;
 }
 
 static void
+/* One frame of all robots and their bolts. */
 robots()
 {
 	int i, oxr, oyr, ofr, lo, hi, s, tx, ty, sp, obx;
@@ -519,6 +546,9 @@ robots()
 				if (rc[i] > 0)
 					rc[i]--;
 				rf[i] = rc[i] > 40;
+				/* Shoot when the pause is over and Juno is on this storey, in front of
+				 * the sentry and within 320 pixels.
+				 */
 				if (rc[i] == 0 && !bon[i] && pst != P_DEAD &&
 				    storey_of(py + 48) == s &&
 				    (rd[i] > 0 ? px > rx[i] && px < rx[i] + 320 :
@@ -607,6 +637,7 @@ robots()
 }
 
 void
+/* One frame of the room. */
 p_step()
 {
 	ox = px;

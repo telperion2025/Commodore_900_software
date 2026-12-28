@@ -60,10 +60,11 @@ FURN = "abcdefghij"          # must match gen_art.py order
 FW = dict(a=1, b=2, c=2, d=1, e=2, f=2, g=1, h=2, i=2, j=1)
 FH = dict(a=2, b=1, c=2, d=1, e=1, f=2, g=2, h=2, i=1, j=2)
 
-SOLID = set('=L') | set('12345678')
+SOLID = set('=L') | set('12345678')  # what can be stood on
 
 
 # ---------------------------------------------------------------- rooms
+# The lifts of a room: column, top storey, bottom storey.
 def lifts_of(fl):
     out = []
     for c in range(31):
@@ -131,6 +132,8 @@ def reach(fl, starts, vault_open, vault):
     return seen
 
 
+# Make floors at random until they pass all tests: lifts first, then gaps
+# (water on the lowest storey), then the vault.
 def gen_floors(rng, dl, dr, vault, region):
     for attempt in range(5000):
         fl = [['='] * 32 for _ in range(4)]
@@ -193,6 +196,8 @@ def gen_floors(rng, dl, dr, vault, region):
         sealed = reach(rows, starts, False, vault)
         opened = reach(rows, starts, True, vault)
         allsolid = {(s, c) for s in range(4) for c in range(32) if rows[s][c] in SOLID}
+        # Nothing behind the vault may be reached while it is closed;
+        # everything must be once it is open.
         if vault:
             behind = {(vs, c) for c in range(vcol + 1, 32)}
             if behind & sealed:
@@ -208,6 +213,7 @@ def gen_floors(rng, dl, dr, vault, region):
     raise SystemExit('could not generate a room')
 
 
+# Put n pieces where Juno can get to them, and two more in a vault.
 def place_furniture(rng, rows, reachable, vinfo, n):
     vs, vcol = vinfo
     occ = [set() for _ in range(4)]
@@ -240,6 +246,7 @@ def place_furniture(rng, rows, reachable, vinfo, n):
     return out, occ
 
 
+# The stretches of plain floor in a row.
 def runs(row, lo=1, hi=30):
     out, start = [], None
     for c in range(lo, hi + 1):
@@ -255,6 +262,8 @@ def runs(row, lo=1, hi=30):
     return out
 
 
+# At most one robot a storey, with room to move, away from the doors. The
+# drones and hoppers come only in later regions.
 def place_robots(rng, rows, region, dl, dr, vinfo, furn):
     n = rng.choice([1, 2, 2, 3]) if region < 3 else rng.choice([2, 2, 3, 3])
     kinds = 'st' if region == 0 else ('sth' if region < 3 else 'sthd')
@@ -281,6 +290,7 @@ def place_robots(rng, rows, region, dl, dr, vinfo, furn):
     return out
 
 
+# Wall decoration, not in front of a lift.
 def place_deco(rng, rows, lifts):
     out = []
     lcols = set()
@@ -349,6 +359,8 @@ def dirto(a, b):
 OPP = {N: S, S: N, E: W, W: E}
 
 
+# For a board: its 16 cells as text, and the shapes of tile that the player
+# needs. The path gives the sides each tile must join.
 def board_tiles(b):
     rin, rout, path, burnt, fixed, tees = b
     assert path[0] == (rin, 0) and path[-1] == (rout, 3), b
@@ -470,6 +482,7 @@ def station_regions(rooms):
     return region
 
 
+# A string as C source.
 def cstr(s):
     return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
 
@@ -488,6 +501,8 @@ def main():
     core = dict(name=CORE[0], gap=CORE[1], lev=CORE[2], vault=0, dl=3, dr=3,
                 bl=9, br=9, hasl=1, hasr=1)
     allr = rooms + [core]
+    # The first step is only the plan of the station. The rooms come after
+    # it, because their contents depend on the region.
     region = station_regions(allr)
     for i, r in enumerate(allr):
         if region[i] is None:

@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw
 W = 1  # lit
 
 
+# A black 1-bit image and a tool to draw on it.
 def canvas(w, h):
     im = Image.new('1', (w, h), 0)
     return im, ImageDraw.Draw(im)
@@ -39,6 +40,8 @@ def words(im):
 TILES = {}
 
 
+# Decorator: draws tile number idx with the function below it. The numbers
+# are the T_ constants of lr.h.
 def tile(idx):
     def deco(fn):
         im, d = canvas(32, 32)
@@ -173,6 +176,7 @@ FURN = []   # (letter, wtiles, htiles, first tile index, name)
 next_tile = [16]
 
 
+# Decorator for furniture: letter used in the rooms, size in tiles, name.
 def furniture(letter, wt, ht, name):
     def deco(fn):
         im, d = canvas(32 * wt, 32 * ht)
@@ -316,6 +320,8 @@ def juno(frame):
         7: dict(lf=-8, rf=8, arm=12, crouch=0),
     }
     p = poses[frame]
+    # Everything hangs from the top of the helmet, so a crouch only moves
+    # that down and the legs get shorter.
     c = p['crouch']
     hx = 16
     top = 2 + c
@@ -359,6 +365,7 @@ def juno(frame):
 
 
 # ------------------------------------------------------------ robots
+# Robot kind 0-3 in one of two pictures, 32 by 32, facing right.
 def robot(kind, frame):
     im, d = canvas(32, 32)
     if kind == 0:   # sweeper: low plough-fronted crawler
@@ -473,6 +480,7 @@ FONT = {
 }
 
 
+# The 64 characters from space to underscore, two rows to a word.
 def font_words():
     out = []
     for code in range(32, 96):
@@ -489,6 +497,7 @@ def font_words():
     return out
 
 
+# Write a table of words as C.
 def emit(f, name, ws, per_line=8):
     f.write('unsigned %s[%d] = {\n' % (name, len(ws)))
     for i in range(0, len(ws), per_line):
@@ -525,6 +534,7 @@ def main():
         f.write('int furnh[] = {%s};\n' % ', '.join(str(x[2]) for x in FURN))
         f.write('int furnt[] = {%s};\n' % ', '.join(str(x[3]) for x in FURN))
         f.write('char *furnname[] = {%s};\n' % ', '.join('"%s"' % x[4] for x in FURN))
+    # A picture of everything, to look at.
     if len(sys.argv) > 2:
         sheet = Image.new('1', (32 * 16 + 40, 32 * 4 + 48 + 40 + 40), 0)
         for i in range(nt):
