@@ -7,6 +7,8 @@ bdf, out = sys.argv[1], sys.argv[2]
 glyphs = {}
 cur = None
 rows = None
+# A BDF file has a block for each character: its code, and after BITMAP one
+# line of hex digits for each pixel row.
 for line in open(bdf, encoding='latin-1'):
     w = line.split()
     if not w:

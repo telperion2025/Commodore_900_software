@@ -12,10 +12,10 @@
 	.globl	sysg, held, cargo, holdcap, eqflags, galjump, cload
 	.globl	legal, kills, nmiss, fsave_, fload_
 
-NSYS	= 64
-NGOODS	= 12
-HOLD	= 20
-MAXFUEL	= 70
+NSYS	= 64  / systems on a chart
+NGOODS	= 12  / kinds of goods
+HOLD	= 20  / tonnes the ship holds
+MAXFUEL	= 70  / full tank, tenths of a light year
 
 / ------------------------------------------------------------------
 / text builder: a line is built in tbuf, then drawn with tout
@@ -56,6 +56,7 @@ tpad:
 / tnum: append the unsigned word r2 in decimal (clobbers r0-r3)
 tnum:
 	clr	r3
+/ The digits come out last first, so put them on the stack and count them.
 tn1:
 	clr	r0
 	ld	r1, r2
@@ -75,6 +76,7 @@ tn2:
 / tlnum: append the unsigned long rr2 in decimal (clobbers r0-r7)
 tlnum:
 	clr	r7
+/ divl leaves the quotient in rr2 and the remainder in rr0.
 tl1:
 	clr	r0
 	clr	r1
@@ -153,10 +155,13 @@ ti1:
 genchart:
 	pushl	(rr14), rr8
 	ld	r1, chartno
+	/ A different seed for each chart number.
 	mult	rr0, $0x3C91
 	add	r1, $0x5A17
 	ld	gseed, r1
 	clr	r9
+/ One system. The random bits give the position (x 0-255, y 0-127), then
+/ economy (0-7, from industry to farming), government and tech level.
 gn1:
 	calr	grnd
 	ldb	sysx(r9), rl0
@@ -199,6 +204,7 @@ gn1:
 	bit	r8, $9
 	jr	nz, gn2
 	ld	r2, $0xFF
+/ Each syllable is a number 0-31; 0xFF means there is no third one.
 gn2:
 	ldb	sysn+2(r1), rl2
 	inc	r9, $1
@@ -213,6 +219,8 @@ sysname:
 	sll	r2, $2
 	ld	r3, $3
 	clr	r6
+/ A syllable is two letters in sylt. The first letter of the name is made a
+/ capital by taking 32 from it.
 sn1:
 	ldb	rl4, sysn(r2)
 	cpb	rl4, $0xFF
@@ -257,6 +265,8 @@ sd2:
 	cp	r0, r3
 	jr	ge, sd3
 	ex	r0, r3
+/ r0 = the larger difference, r3 = the smaller: r0 + 3/8 r3, then doubled
+/ to give tenths of a light year.
 sd3:
 	ld	r1, r3
 	add	r3, r3
@@ -276,6 +286,7 @@ mkmarket:
 	ld	r8, r2
 	clr	r9
 	clr	r10
+/ price = base + economy * step + a random part, at least 1.
 mk1:
 	ld	r1, gtab+2(r10)
 	mult	rr0, r8
@@ -288,6 +299,8 @@ mk1:
 	cp	r1, $1
 	jr	ge, mk2
 	ld	r1, $1
+/ Stock is 2 to 17 tonnes, and 12 more where the goods are cheaper than the
+/ base price.
 mk2:
 	ld	r2, r9
 	add	r2, r2
@@ -334,6 +347,8 @@ dk0a:
 	inc	r9, $1
 	cp	r9, $NSYS
 	jr	ult, dk0
+/ Draw the current page: 0 status, 1 market, 2 chart, 3 equipment. A note
+/ left by the last key is shown at the bottom.
 dk1:
 	call	gcls
 	ldl	rr4, note
@@ -362,6 +377,7 @@ dk3a:
 	calr	pequip
 	jr	dk4
 dk3b:
+/ Keys 1 to 4 change the page.
 dk4:
 	calr	waitkey
 	clr	note
@@ -375,23 +391,24 @@ dk4:
 	clr	gsel
 	jr	dk1
 dk7:
-	cpb	rl1, $108
+	cpb	rl1, $108  / l: launch
 	jr	nz, dk8
 	clr	r0
 	jr	dk9
 dk8:
-	cpb	rl1, $113
+	cpb	rl1, $113  / q: quit
 	jr	nz, dk10
 	ld	r0, $1
 dk9:
 	popl	rr10, (rr14)
 	popl	rr8, (rr14)
 	ret
+/ Other keys go to the page: f and s belong to the status page.
 dk10:
 	ld	r0, page
 	test	r0
 	jr	nz, dk11
-	cpb	rl1, $102
+	cpb	rl1, $102  / f: refuel
 	jr	nz, dk10a
 	calr	refuel
 	jp	dk1
@@ -469,6 +486,7 @@ pstatus:
 	ld	r0, kills
 	clr	r2
 	ld	r3, $5
+/ The rank is the number of limits in rkmin that the kills have reached.
 rk1:
 	cp	r0, rkmin(r2)
 	jr	ult, rk2
@@ -501,6 +519,8 @@ rk2:
 	calr	tstr
 	ld	r9, $1
 	clr	r10
+/ The names of the items fitted: bit n-1 of eqflags is item n. Item 0, the
+/ missiles, is counted instead.
 ps1:
 	ld	r0, eqflags
 	ld	r2, r9
@@ -565,6 +585,8 @@ pequip:
 	calr	tout
 	clr	r9
 	ld	r10, $56
+/ One line for each item: a mark at the selected one, name, price, and
+/ whether it is fitted or can be bought here.
 pe1:
 	calr	tclr
 	ldb	rl0, $32
@@ -648,21 +670,21 @@ pe5:
 / ekey: equipment keys in rl1 (s/x choose, b buy)
 ekey:
 	ld	r9, gsel
-	cpb	rl1, $115
+	cpb	rl1, $115  / s: up
 	jr	nz, ek1
 	test	r9
 	ret	z
 	dec	gsel, $1
 	ret
 ek1:
-	cpb	rl1, $120
+	cpb	rl1, $120  / x: down
 	jr	nz, ek2
 	cp	r9, $NEQ-1
 	ret	uge
 	inc	gsel, $1
 	ret
 ek2:
-	cpb	rl1, $98
+	cpb	rl1, $98  / b: buy
 	ret	nz
 	ld	r3, r9
 	sll	r3, $2
@@ -674,6 +696,7 @@ ek2:
 	jr	uge, ek3
 	ldl	rr4, $n_tech
 	jr	eknote
+/ Item 0 is a missile: at most four. The others are fitted once.
 ek3:
 	test	r9
 	jr	nz, ek4
@@ -690,6 +713,7 @@ ek4:
 	jr	z, ek5
 	ldl	rr4, $n_have
 	jr	eknote
+/ Enough money? The price has 16 bits and the credits 32.
 ek5:
 	ld	r7, eqtab(r3)
 	clr	r6
@@ -705,6 +729,7 @@ ek6:
 	jr	nz, ek7
 	inc	nmiss, $1
 	jr	ek9
+/ Set the item's bit. The cargo bay (item 1) also raises the hold to 35.
 ek7:
 	ld	r2, r9
 	add	r2, r2
@@ -716,14 +741,17 @@ ek7:
 	ld	holdcap, $35
 ek9:
 	ldl	rr4, $n_fit
+/ The message is shown when the page is drawn again.
 eknote:
 	ldl	note, rr4
 	ret
 
 / ------------------------------------------------------------------
 / the save file: the commander packed into savebuf
-SAVLEN	= 38
+SAVLEN	= 38  / bytes in the file
 
+/ Copy the commander's values into savebuf. The first word marks the file
+/ as a commander.
 gather:
 	ld	savebuf, $0xFA01
 	ldl	rr2, credits
@@ -757,6 +785,8 @@ ga1:
 	djnz	r3, ga1
 	ret
 
+/ The reverse. The numbers of the chart and the systems are cut to their
+/ range, as a damaged file could make them point anywhere.
 scatter:
 	ldl	rr2, savebuf+2
 	ldl	credits, rr2
@@ -800,6 +830,7 @@ csave:
 	push	(rr14), r0
 	ldl	rr2, $savebuf
 	pushl	(rr14), rr2
+	/ A C call: arguments on the stack, last one first, and the result in r1.
 	call	fsave_
 	inc	r15, $6
 	popl	rr8, (rr14)
@@ -836,10 +867,11 @@ cload:
 / system nearest the same place.  r0 = 0 when jumped.
 galjump:
 	ld	r0, eqflags
-	and	r0, $16
+	and	r0, $16  / is it fitted?
 	jr	nz, gj1
 	ld	r0, $1
 	ret
+/ The drive works once: take it away.
 gj1:
 	ld	r0, eqflags
 	and	r0, $0xFFEF
@@ -860,6 +892,7 @@ gj1:
 / nearest system to (gjx, gjy)
 	ld	r11, $-1
 	clr	r9
+/ Difference in x plus difference in y is good enough to find the nearest.
 gj2:
 	ldb	rl0, sysx(r9)
 	ldb	rh0, $0
@@ -942,6 +975,7 @@ refuel:
 	cp	r5, r2
 	jr	uge, rf1
 	ld	r2, r5
+/ r2 = what is missing, or as much as the player can pay for.
 rf1:
 	ld	r3, r2
 	clr	r2
@@ -969,6 +1003,7 @@ pmarket:
 	call	gtext
 	clr	r9
 	ld	r10, $72
+/ One line for each kind of goods: mark, name, price, stock, tonnes held.
 pm1:
 	calr	tclr
 	ldb	rl0, $32
@@ -1043,6 +1078,7 @@ mk4:
 	ret	uge
 	inc	gsel, $1
 	ret
+/ rr2 = price, rr4 = credits.
 mk5:
 	ld	r2, r9
 	add	r2, r2
@@ -1066,7 +1102,7 @@ mk5:
 	inc	cargo, $1
 	ret
 mk6:
-	cpb	rl1, $110
+	cpb	rl1, $110  / n: sell
 	ret	nz
 / sell one tonne
 	testb	held(r9)
@@ -1085,6 +1121,7 @@ pchart:
 	clr	r0
 	call	gmode
 	clr	r9
+/ A small cross for each system.
 pc1:
 	ldb	rl0, sysx(r9)
 	ldb	rh0, $0
@@ -1127,6 +1164,7 @@ pc1:
 	ld	lx, r0
 	ld	ly, r1
 	clr	r6
+/ A line from the last point to the next, all the way round.
 pc2:
 	call	cpt16
 	push	(rr14), r6
@@ -1209,6 +1247,8 @@ gbox4:
 
 / cpt16: point r6 (0-15) of the circle radius r10 round ccx,ccy
 / -> r0, r1.  Keeps r6, r9, r10.
+/ The table holds a quarter of the usual 1.14 values, hence the shift by 4
+/ instead of 2.
 cpt16:
 	ld	r2, r6
 	and	r2, $15
@@ -1219,7 +1259,7 @@ cpt16:
 	ld	r0, ccx
 	add	r0, r4
 	ld	r3, r6
-	add	r3, $12
+	add	r3, $12  / sin a = cos (a - 90 degrees)
 	and	r3, $15
 	add	r3, r3
 	ld	r5, c16(r3)
@@ -1234,11 +1274,11 @@ cpt16:
 ckey:
 	clr	r6
 	clr	r7
-	cpb	rl1, $44
+	cpb	rl1, $44  / ,
 	jr	nz, ck1
 	ld	r6, $-1
 ck1:
-	cpb	rl1, $46
+	cpb	rl1, $46  / .
 	jr	nz, ck2
 	ld	r6, $1
 ck2:
@@ -1262,6 +1302,7 @@ ck4:
 	ld	r11, $32767
 	ld	r10, r8
 	clr	r9
+/ r0 and r1 = the distance to system r9 in x and y.
 ck5:
 	ldb	rl0, sysx(r9)
 	ldb	rh0, $0
@@ -1340,6 +1381,7 @@ dockchk:
 	ret	mi
 	cpb	objs+O_TYPE(r9), $T_HUB
 	ret	nz
+	/ Farther than 300 units on any axis: nothing to test.
 	ldl	rr2, objs+O_X(r9)
 	addl	rr2, $300
 	cpl	rr2, $600
@@ -1362,6 +1404,9 @@ dockchk:
 	ld	r10, $O_RX
 	calr	sdot
 	ld	r13, r5
+	/ In front of the slot and no more than 170 from the centre of the station
+	/ (the face is at 80), within 70 of the slot's middle to each side, and
+	/ the station's nose pointing at the player.
 	test	r11
 	jr	le, dc8
 	cp	r11, $170
@@ -1377,6 +1422,7 @@ dockchk:
 	ld	r0, objs+O_NZ(r9)
 	cp	r0, $-13000
 	jr	gt, dc8
+	/ The slot is level when the side vector has little height.
 	ld	r0, objs+O_SY(r9)
 	calr	iabs
 	cp	r0, $4500
@@ -1387,6 +1433,7 @@ dc8:
 / not lined up: a hit if inside the drum
 	ld	r0, r11
 	calr	iabs
+	/ Inside the drum: within 100 along its axis, and side + roof below 300.
 	cp	r0, $100
 	jr	ge, dc9
 	ld	r0, r12
@@ -1425,6 +1472,7 @@ sdot:
 	ld	r5, r4
 	ret
 
+/ r0 = |r0|
 iabs:
 	test	r0
 	ret	pl
@@ -1432,6 +1480,7 @@ iabs:
 	ret
 
 / ------------------------------------------------------------------
+/ 32 syllables of two letters.
 sylt:
 	.ascii	"kaveorantilumosedarionelbazunofiaristeya"
 	.ascii	"honeusrameolkipaensaurex"
@@ -1628,37 +1677,39 @@ c16:
 	.prvd
 	.even
 credits:	.long	0
-gseed:	.word	1
-chartno:	.word	0
-cursys:	.word	0
-selsys:	.word	0
-fuel:	.word	0
-cargo:	.word	0
-stslot:	.word	-1
-page:	.word	0
-gsel:	.word	0
-tbp:	.word	0
-ccx:	.word	0
+gseed:	.word	1  / the galaxy's random numbers
+chartno:	.word	0  / chart 0-3
+cursys:	.word	0  / where the player is
+selsys:	.word	0  / where the next jump goes
+fuel:	.word	0  / tenths of a light year
+cargo:	.word	0  / tonnes in the hold
+stslot:	.word	-1  / the station's slot in objs
+page:	.word	0  / screen shown while docked
+gsel:	.word	0  / line selected on it
+tbp:	.word	0  / length of the text in tbuf
+ccx:	.word	0  / centre of the fuel circle
 ccy:	.word	0
-lx:	.word	0
+lx:	.word	0  / its last point
 ly:	.word	0
-bx0:	.word	0
+bx0:	.word	0  / gbox4's corners
 by0:	.word	0
 bx1:	.word	0
 by1:	.word	0
-price:	.blkw	NGOODS
-stock:	.blkb	NGOODS
-held:	.blkb	NGOODS
-sysx:	.blkb	NSYS
+price:	.blkw	NGOODS  / of each kind of goods here
+stock:	.blkb	NGOODS  / tonnes on sale
+held:	.blkb	NGOODS  / tonnes the player has
+sysx:	.blkb	NSYS  / the systems: position
 sysy:	.blkb	NSYS
-syse:	.blkb	NSYS
-sysg:	.blkb	NSYS
-syst:	.blkb	NSYS
-sysn:	.blkb	NSYS*4
+syse:	.blkb	NSYS  / economy
+sysg:	.blkb	NSYS  / government
+syst:	.blkb	NSYS  / tech level
+sysn:	.blkb	NSYS*4  / syllables of the name
 tbuf:	.blkb	128
-holdcap:	.word	20
+holdcap:	.word	20  / size of the hold
+/ Equipment, a bit each: 1 large cargo bay, 2 beam laser, 4 energy unit, 8
+/ ECM system, 16 galactic drive.
 eqflags:	.word	0
-note:	.long	0
-gjx:	.word	0
+note:	.long	0  / message to show, 0 = none
+gjx:	.word	0  / position before a galactic jump
 gjy:	.word	0
 savebuf:	.blkw	SAVLEN/2

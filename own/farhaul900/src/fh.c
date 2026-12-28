@@ -24,13 +24,17 @@ int unlink();
 void exit();
 char *mktemp();
 
-static int keyfd = -1;
-static int kidpid = -1;
-static long keyseen;
-static struct sgttyb oldtty;
+static int keyfd = -1;  /* the key file, open for reading */
+static int kidpid = -1;  /* the child that reads the keyboard */
+static long keyseen;  /* keys taken from the file so far */
+static struct sgttyb oldtty;  /* terminal settings to put back */
 static char kname[] = "/tmp/fhkXXXXXX";
 
 int
+/* The next key, or -1 if none is waiting. The file only ever grows by one
+ * byte for each key, so there is something to read when it is longer than
+ * the number of keys already taken.
+ */
 key()
 {
 	struct stat st;
@@ -47,6 +51,9 @@ key()
 }
 
 int
+/* Milliseconds, the low 16 bits only: enough to measure short times by
+ * subtraction. ftime counts in steps of the system clock, 10 ms.
+ */
 msec()
 {
 	struct timeb t;
@@ -59,6 +66,7 @@ msec()
 static char sname[] = "farhaul.sav";
 
 int
+/* Write the n bytes of buf to the save file. 0 if it went well, else -1. */
 fsave(buf, n)
 char *buf;
 int n;
@@ -73,6 +81,7 @@ int n;
 }
 
 int
+/* Read the save file into buf. -1 if it is missing or too short. */
 fload(buf, n)
 char *buf;
 int n;
@@ -87,6 +96,9 @@ int n;
 }
 
 static
+/* Make the key file and start the child. The file is unlinked at once: it
+ * stays usable through the open descriptors and cannot be left behind.
+ */
 keyinit()
 {
 	struct sgttyb t;
@@ -99,13 +111,16 @@ keyinit()
 	unlink(kname);
 	if (w < 0 || keyfd < 0)
 		return -1;
+	/* Raw mode: each key arrives at once, is not printed, and does not stop
+	 * the program.
+	 */
 	gtty(0, &oldtty);
 	gtty(0, &t);
 	t.sg_flags |= RAW;
 	t.sg_flags &= ~ECHO;
 	stty(0, &t);
 	kidpid = fork();
-	if (kidpid == 0) {
+	if (kidpid == 0) {  /* the child: runs until it is killed */
 		close(keyfd);
 		for (;;)
 			if (read(0, &c, 1) == 1)
@@ -116,6 +131,7 @@ keyinit()
 }
 
 static
+/* Stop the child and give the terminal back its settings. */
 keydone()
 {
 	if (kidpid > 0) {
@@ -125,6 +141,9 @@ keydone()
 	stty(0, &oldtty);
 }
 
+/* Options: -b N [scene] runs N frames with fixed controls, for timing. The
+ * others start the game in a special place, for testing one part of it.
+ */
 main(argc, argv)
 int argc;
 char **argv;

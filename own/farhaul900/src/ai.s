@@ -32,7 +32,7 @@ arefit:
 	clr	lcool
 	clr	lfire
 	clr	snl
-	ld	spt, $150
+	ld	spt, $150  / frames to the first arrival
 	ret
 
 / hudnew: the crosshair object (slot 0 after objinit)
@@ -51,6 +51,8 @@ combat:
 	test	r0
 	jr	z, cb0
 	dec	lfire, $1
+/ lfire keeps the beams on the screen for two frames, and lcool makes the
+/ laser wait five frames between shots.
 cb0:
 	ld	r0, lcool
 	test	r0
@@ -81,6 +83,8 @@ cb3:
 	calr	ecm
 cb3a:
 	clr	r9
+/ Every object but the crosshair. An exploding one only gets older, and its
+/ slot is freed after 20 frames.
 cb4:
 	ldb	rl0, objs+O_TYPE(r9)
 	cpb	rl0, $0xFF
@@ -99,6 +103,8 @@ cb5:
 	testb	objs+O_TM(r9)
 	jr	z, cb6
 	decb	objs+O_TM(r9), $1
+/ Clear the firing flag, then act by behaviour. A pirate that shoots sets
+/ it again.
 cb6:
 	resb	objs+O_FL(r9), $3
 	ldb	rl0, objs+O_AI(r9)
@@ -148,6 +154,8 @@ plaser:
 	and	r1, $2
 	jr	z, plb
 	sub	r0, $40
+/ 60 points of damage, or 100 with the beam laser. A ship that is hit
+/ fights back from then on.
 plb:
 	sub	r0, $60
 	ld	objs+O_EN(r9), r0
@@ -157,6 +165,7 @@ plb:
 	jr	z, plz1
 	cpb	rl1, $AI_POLICE
 	jr	nz, plz2
+/ Shooting at a trader or the police is an offence.
 plz1:
 	ld	r1, $8
 	calr	offend
@@ -169,6 +178,7 @@ plz2:
 / (or -1).  The box is the ship's radius plus r12 * z / 65536.
 sight:
 	clr	r12
+/ Entry for a wider search, with r12 already set.
 sgt:
 	ld	r10, $-1
 	ld	r11, $12000
@@ -176,6 +186,8 @@ sgt:
 sg1:
 	ldb	rl0, objs+O_TYPE(r9)
 	cpb	rl0, $T_HUB
+	/ Only models below the station are targets. The Pod and the Kite have
+	/ higher numbers, so they are passed over as well.
 	jr	uge, sg9
 	testb	objs+O_EX(r9)
 	jr	nz, sg9
@@ -187,6 +199,7 @@ sg1:
 	cp	r3, $NEAR
 	jr	ult, sg9
 / allowed miss: radius + r12 * z / 256
+	/ (mult leaves the product shifted down by 16 in r6)
 	ld	r7, r12
 	mult	rr6, r3
 	ld	r13, r6
@@ -237,6 +250,7 @@ pk2:
 pk2a:
 	ld	r1, $32
 	calr	offend
+/ Pirates and traders leave a canister half of the time.
 pk3:
 	ldb	rl1, objs+O_AI(r9)
 	push	(rr14), r1
@@ -272,6 +286,7 @@ pk4:
 	ld	objs+O_PR(r9), $300
 	call	rnd
 	clr	r1
+	/ A random kind of goods, 0 to 11: the remainder of a division by 12.
 	ldb	rl1, rl0
 	clr	r0
 	div	rr0, $12
@@ -310,6 +325,8 @@ pmissile:
 	jr	pl, pm1
 	ldl	rr4, $m_notgt
 	jp	msg
+/ The slot number is what the missile remembers. It starts just below and
+/ in front of the player. O_CG = 1 marks it as the player's own.
 pm1:
 	ld	r11, r10
 	srl	r11, $6
@@ -403,6 +420,7 @@ recharge:
 	ld	r1, $3
 	jr	z, rc0
 	ld	r1, $1
+/ The shields recharge only while there are at least 32 units of energy.
 rc0:
 	and	r0, r1
 	ret	nz
@@ -428,6 +446,8 @@ rc2:
 / behaviours.  All take the ship in r9.
 
 / pirates: close in, fire when lined up, now and then a missile
+/ Aim at the player. Then choose the speed: slower and pitching the other
+/ way when it is closer than 700, which carries it past.
 aipir:
 	calr	tplayer
 	ld	r11, $1200
@@ -443,6 +463,8 @@ aipir:
 	jr	ap2
 ap1:
 	ld	objs+O_SPD(r9), $16
+/ Fire if the player is ahead, nearer than 4000, and off the nose by less
+/ than an eighth to either side. O_TM is the pause between two shots.
 ap2:
 	ld	r0, tn
 	test	r0
@@ -473,6 +495,7 @@ ap2:
 	ld	r1, $1
 ap4:
 	calr	hurt
+/ A missile, if it carries one: 1 chance in 256 each frame.
 ap5:
 	testb	objs+O_TG(r9)
 	ret	z
@@ -509,7 +532,7 @@ aimis:
 	ldb	rl1, objs+O_TG(r9)
 	cpb	rl1, $0xFF
 	jr	z, am5
-	ldb	rh1, $0
+	ldb	rh1, $0  / slot number * 64 = offset
 	sll	r1, $6
 	ld	r10, r1
 	cpb	objs+O_TYPE(r10), $0xFF
@@ -528,6 +551,8 @@ aimis:
 	ldl	rr4, objs+O_Z(r9)
 	subl	rr2, rr4
 	ldl	tl2, rr2
+	/ The target may be gone or blowing up, in which case the missile goes
+	/ too. Otherwise turn towards it.
 	calr	tscale
 	push	(rr14), r10
 	ld	r11, $2400
@@ -549,6 +574,7 @@ am2:
 am3:
 	ld	r9, r11
 	jp	explode
+/ At the player: 100 points of damage within 80 units.
 am5:
 	calr	tplayer
 	ld	r11, $2000
@@ -595,6 +621,7 @@ aican:
 	incb	held(r1), $1
 	ldl	rr4, $m_scoop
 	call	msg
+/ With a full hold the canister is lost.
 ac1:
 	jp	objfree
 
@@ -646,6 +673,8 @@ tc3:
 tc4:
 	ld	tdist, r0
 	clr	r6
+/ Halve all three until the largest is below 8192. Then the sums of
+/ products in dotv fit 32 bits.
 tc5:
 	cpl	rr2, $8192
 	jr	ult, tc6
@@ -664,6 +693,7 @@ tc6:
 	calr	tsh
 	ld	tvz, r5
 	ret
+/ rr4 shifted right r6 times.
 tsh:
 	ld	r7, r6
 	test	r7
@@ -698,6 +728,8 @@ steer:
 	test	r0
 	jr	pl, st2
 	neg	r2
+/ r12 is a sixteenth of the size of T: nearer than that is good enough, or
+/ the ship would swing from side to side for ever.
 st2:
 	ld	objs+O_RR(r9), r2
 / pitch the nose towards it (always up when it is behind)
@@ -785,6 +817,8 @@ sp2:
 	ldb	rh3, $0
 	call	rnd
 	and	r0, $7
+	/ The government number, 0 lawless to 7 federation: the chance of pirates
+	/ falls from 8 in 8 to 1 in 8.
 	cp	r0, r3
 	jr	ult, sp5
 / one or two pirates
@@ -846,7 +880,7 @@ sa1:
 	add	r0, $7000
 	ld	r3, r0
 	clr	r2
-	bit	r1, $12
+	bit	r1, $12  / half of them behind the player
 	jr	z, sa2
 	ldl	rr4, rr2
 	clr	r2
@@ -875,6 +909,7 @@ scanner:
 	ld	r0, $1
 	call	gmode
 	clr	r13
+/ Clear the old lines first.
 sc1:
 	ld	r0, sbuf(r13)
 	ld	r1, sbuf+2(r13)
@@ -916,6 +951,7 @@ sc3:
 	slal	rr0, $6
 	ld	r11, r12
 	sub	r11, r0
+	/ Two lines each: the stick, and a short bar at its end.
 	ld	sbuf(r13), r10
 	ld	sbuf+2(r13), r12
 	ld	sbuf+4(r13), r10
@@ -1023,32 +1059,32 @@ m_scoop:	.ascii	"Canister scooped."
 
 	.prvd
 	.even
-fsh:	.word	0
-ash:	.word	0
-energy:	.word	0
-nmiss:	.word	0
-legal:	.word	0
-dead:	.word	0
-kills:	.word	0
-firek:	.word	0
+fsh:	.word	0  / fore shield, 0-255
+ash:	.word	0  / aft shield
+energy:	.word	0  / energy bank
+nmiss:	.word	0  / missiles left
+legal:	.word	0  / offences, 0-255
+dead:	.word	0  / the game is over
+kills:	.word	0  / pirates destroyed
+firek:	.word	0  / keys seen: fire, missile, ECM
 missk:	.word	0
 ecmk:	.word	0
-lcool:	.word	0
-spt:	.word	0
-rct:	.word	0
-snl:	.word	0
-tdist:	.word	0
-tmag:	.word	0
-tvx:	.word	0
+lcool:	.word	0  / frames until the laser is ready
+spt:	.word	0  / frames until the next arrival
+rct:	.word	0  / counts frames for recharge
+snl:	.word	0  / lines on the scanner
+tdist:	.word	0  / distance to the target
+tmag:	.word	0  / size of the vector after scaling
+tvx:	.word	0  / direction to the target
 tvy:	.word	0
 tvz:	.word	0
-tn:	.word	0
+tn:	.word	0  / that, along nose, side and roof
 ts:	.word	0
 tr:	.word	0
-tl0:	.long	0
+tl0:	.long	0  / the same before scaling
 tl1:	.long	0
 tl2:	.long	0
-cx:	.long	0
+cx:	.long	0  / position of a new object
 cy:	.long	0
 cz:	.long	0
-sbuf:	.blkw	NSCAN*4
+sbuf:	.blkw	NSCAN*4  / the scanner's lines

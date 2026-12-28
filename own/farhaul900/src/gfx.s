@@ -15,6 +15,7 @@
 / rowaddr: r0 = y (0..799), r1 = x  ->  rr2 = address of the byte.
 / clobbers r4.
 	.globl	rowaddr
+/ Offset = y * 128 (from the table) + x / 8.
 rowaddr:
 	ld	r3, r0
 	add	r3, r3
@@ -22,6 +23,8 @@ rowaddr:
 	ld	r4, r1
 	sra	r4, $3
 	add	r3, r4
+	/ Rows 0-511 fill the 64 KB of segment 0x3A exactly; the rest is in 0x3B.
+	/ Neither ld nor ret changes the flags, so the compare can be made here.
 	ld	r2, $0x3A00
 	cp	r0, $512
 	ret	ult
@@ -34,6 +37,7 @@ ginit:
 	clr	r5
 	clr	r1
 	ld	r2, $800
+/ The offset starts again from 0 at row 512, hence the mask.
 gi1:
 	ld	r3, r1
 	and	r3, $511
@@ -55,6 +59,8 @@ gcls:
 	ldl	rr2, $0x3B000000
 	ld	r1, $18432
 / zfill: clear r1 words from rr2 (r1 >= 2, no segment crossing)
+/ Clear the first word by hand. ldir then copies each word to the next, so
+/ the zero runs through the whole block.
 zfill:
 	clr	(rr2)
 	ldl	rr4, rr2
@@ -66,6 +72,7 @@ zfill:
 / gclrows: r0 = first row, r1 = number of rows (all within one
 / segment half: 0-511 or 512-799).
 	.globl	gclrows
+/ 64 words to a row, hence the shift by 6.
 gclrows:
 	push	(rr14), r1
 	clr	r1
@@ -77,12 +84,14 @@ gclrows:
 / gfill: r0 = y, r1 = byte column, r2 = width in bytes, r3 = height,
 / rl4 = pattern byte.  Fills a byte-aligned box.
 	.globl	gfill
+/ r5 = width, r6 = rows left and rh7 = pattern, out of rowaddr's way.
 gfill:
 	ld	r5, r2
 	ld	r6, r3
 	ldb	rh7, rl4
 	sll	r1, $3
 	calr	rowaddr
+/ One row; r1 keeps where it starts.
 gf1:
 	ld	r1, r3
 	ld	r4, r5
@@ -104,6 +113,7 @@ gtext:
 	sll	r1, $3
 	calr	rowaddr
 	popl	rr4, (rr14)
+/ One character after another, 8 pixels apart.
 gt1:
 	ldb	rl0, (rr4)
 	testb	rl0
@@ -122,11 +132,14 @@ gchar:
 	cp	r0, $94
 	jr	ule, gc1
 	ld	r0, $31
+/ The font has 16 bytes for each character, starting with the space (32).
+/ Anything outside 32-126 is shown as a question mark.
 gc1:
 	ld	r6, r0
 	sll	r6, $4
 	ld	r7, $16
 	push	(rr14), r3
+/ The pixel rows are 128 bytes apart. txtinv_ turns the bits over.
 gc2:
 	ldb	rl1, font_(r6)
 	xorb	rl1, txtinv_
@@ -147,6 +160,8 @@ gnum:
 	ldl	rr4, $numbuf+6
 	clrb	numbuf+6
 	ld	r7, r2
+/ Digits from the right, by dividing by 10. rr0 is the dividend; div leaves
+/ the quotient in r1 and the remainder in r0.
 gn1:
 	dec	r5, $1
 	ld	r1, r7
@@ -158,6 +173,7 @@ gn1:
 	dec	r6, $1
 	test	r7
 	jr	nz, gn1
+/ Spaces up to the field width.
 gn2:
 	test	r6
 	jr	le, gn3
@@ -175,6 +191,8 @@ gn3:
 / and must stay within +-16000; the line is clipped to the window
 / [clx0_,clx1_] x [cly0_,cly1_], which must lie inside one segment half.
 	.globl	gline
+/ The name says XOR from an early version. The pixels are now set or
+/ cleared, depending on gmode.
 gline:
 / both ends inside the window (the usual case): straight to drawing
 	ld	r4, r0
@@ -197,6 +215,8 @@ gline:
 	push	(rr14), r9
 	push	(rr14), r10
 	jp	glacc
+/ At least one end is outside: Cohen-Sutherland clipping. r8 and r9 are the
+/ outcodes of the two ends.
 gls:
 	push	(rr14), r8
 	push	(rr14), r9
@@ -207,6 +227,8 @@ gls:
 	ex	r1, r3
 	calr	outc
 	ld	r9, r5
+/ Both codes 0: the line is inside. A bit common to both: it lies
+/ completely beyond one edge, so there is nothing to draw.
 gl1:
 	ld	r10, r8
 	or	r10, r9
@@ -311,12 +333,15 @@ gla2:
 	ex	r1, r3
 	neg	r4
 	neg	r5
+/ Bresenham along x. The error in r4 starts at -dx, grows by 2|dy| for each
+/ pixel and drops by 2dx when the line steps to the next row.
 glx1:
 / (r0,r1) the left end, r4 = dx >= 0, r5 = dy, r7 = |dy|
 	ld	r8, $128
 	test	r5
 	jr	pl, glx2
 	ld	r8, $-128
+/ r8 is the distance to the next row: 128 bytes down or up.
 glx2:
 	ld	r6, r4
 	add	r6, r6
@@ -337,6 +362,9 @@ glx2:
 	cp	r1, $512
 	jr	ult, glx3
 	ld	r2, $0x3B00
+/ rh0 is the bit of the current pixel, moving right with the line. Bits of
+/ the same byte are collected in rl0 and written together. A line starting
+/ on a byte boundary may begin with whole bytes.
 glx3:
 	ld	r10, r0
 	and	r10, $7
@@ -355,16 +383,21 @@ xx:
 	jr	c, xb
 	djnz	r7, xl
 	jr	xdone
+/ The line changes row: write what is collected, then go on in the next.
 xy:
 	sub	r4, r6
 	ldb	rl1, (rr2)
 	orb	rl1, rl0
+/ Drawing or clearing: gmode writes one of two instructions here and at the
+/ other p.. labels. The bits were set just before by orb; xorb then clears
+/ them, while the other instruction leaves them set.
 px1:
 	xorb	rl1, rl0
 	ldb	(rr2), rl1
 	clrb	rl0
 	add	r3, r8
 	jr	xx
+/ rrb brought the bit round to the left again: the byte is complete.
 xb:
 	ldb	rl1, (rr2)
 	orb	rl1, rl0
@@ -376,6 +409,8 @@ px2:
 	dec	r7, $1
 	jr	z, glout
 / at a byte boundary: whole bytes while no row step falls inside them
+/ r9 = 8 * 2|dy| is what the error grows by over a whole byte. If it stays
+/ at or below 0 there is no row step, so all 8 pixels are in this byte.
 xf:
 	cp	r7, $8
 	jr	ult, xl
@@ -405,6 +440,8 @@ glym:
 	ex	r1, r3
 	neg	r4
 	neg	r5
+/ Bresenham along y, one byte access for each pixel. rl0 is the opposite of
+/ the bit in rh0, for clearing. r10 = dx tells right from left.
 gly1:
 / (r0,r1) the top end, r4 = dx, r5 = dy >= 0, r6 = |dx|
 	ld	r10, r4
@@ -447,6 +484,8 @@ py1:
 	jr	gt, ylrx
 	djnz	r7, ylr
 	jr	glout
+/ Step right: turn both masks, and go to the next byte when the bit falls
+/ out at the end.
 ylrx:
 	sub	r4, r6
 	rrb	rl0, $1
@@ -466,6 +505,7 @@ py2:
 	jr	gt, yllx
 	djnz	r7, yll
 	jr	glout
+/ Step left, the same way.
 yllx:
 	sub	r4, r6
 	rlb	rl0, $1
@@ -474,6 +514,7 @@ yllx:
 	dec	r3, $1
 yll1:
 	djnz	r7, yll
+/ Also the way out of a line that is not visible.
 glout:
 	pop	r10, (rr14)
 	pop	r9, (rr14)
@@ -491,7 +532,7 @@ gplot:
 	ret	lt
 	cp	r1, cly1_
 	ret	gt
-	ex	r0, r1
+	ex	r0, r1  / rowaddr wants y in r0
 	calr	rowaddr
 	and	r1, $7
 	ldb	rh0, bitmask(r1)
@@ -509,16 +550,19 @@ gmode:
 	test	r0
 	jr	nz, gm1
 / y-major lines: orb rl1,rh0 to draw, andb rl1,rl0 (rl0 = ~rh0) to clear
-	ld	r1, $0xA099
-	ld	r2, $0x8409
+	ld	r1, $0xA099  / ldb rl1, rl1: does nothing
+	ld	r2, $0x8409  / orb rl1, rh0
+	/ For a whole byte of a horizontal line: tsetb (rr2) stores ones. Its
+	/ counterpart below is clrb (rr2).
 	ld	r3, $0x0C26
 	ld	r4, $0xA099
 	jr	gm2
 gm1:
-	ld	r1, $0x8889
-	ld	r2, $0x8689
+	ld	r1, $0x8889  / xorb rl1, rl0
+	ld	r2, $0x8689  / andb rl1, rl0
 	ld	r3, $0x0C28
-	ld	r4, $0x8809
+	ld	r4, $0x8809  / xorb rl1, rh0
+/ Write the instruction words into the drawing loops.
 gm2:
 	ld	px1, r1
 	ld	px2, r1
@@ -532,6 +576,8 @@ gm2:
 / gbox: clear the box r0..r2 (x), r1..r3 (y), inclusive, already inside
 / one segment half.
 	.globl	gbox
+/ From here r5 = bytes in a row and r6 = rows. The bytes at the ends are
+/ cleared whole, so the box grows to byte boundaries.
 gbox:
 	sra	r0, $3
 	sra	r2, $3
@@ -546,6 +592,8 @@ gbox:
 	ld	r0, r4
 	sll	r1, $3
 	calr	rowaddr
+/ One row: a single byte up to an even address, then words, which are
+/ faster, and a single byte at the end.
 gb1:
 	ld	r1, r3
 	ld	r4, r5
@@ -575,6 +623,7 @@ gb4:
 
 / gview / gdash: select the clip window
 	.globl	gview
+/ gv3d: the window of the space view.
 gv3d:
 	ld	clx0_, $VX0
 	ld	clx1_, $VX1
@@ -594,6 +643,8 @@ gview:
 	ld	clh, $511
 	ret
 	.globl	gwin
+/ gwin: any window; clw and clh are its width and height less one, for the
+/ quick test at the start of gline.
 gwin:
 / r0..r3 = x0, y0, x1, y1
 	ld	clx0_, r0
@@ -608,6 +659,7 @@ gwin:
 
 / C entry points for testing: gline_(x0, y0, x1, y1) etc.
 	.globl	cline_
+/ C passes arguments on the stack, after the 4-byte return address.
 cline_:
 	ld	r0, 4(r15)
 	ld	r1, 6(r15)
@@ -621,18 +673,19 @@ ccls_:
 	calr	gview
 	ret
 
+/ The bit of pixel x & 7 in its byte.
 bitmask:
 	.byte	0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01
 
 	.prvd
 	.globl	clx0_, clx1_, cly0_, cly1_, txtinv_
-clx0_:	.word	0
+clx0_:	.word	0  / the clip window
 clx1_:	.word	1023
 cly0_:	.word	0
 cly1_:	.word	511
 clw:	.word	1023
 clh:	.word	511
-txtinv_: .byte	0
-numbuf:	.blkb	8
+txtinv_: .byte	0  / 0xFF for inverse text
+numbuf:	.blkb	8  / gnum's digits
 	.even
-rowtab:	.blkw	800
+rowtab:	.blkw	800  / offset of each row in its segment
