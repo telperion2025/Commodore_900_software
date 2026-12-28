@@ -6,8 +6,8 @@
 #include "pas.h"
 
 struct pfile ps_in, ps_out;
-long ps_x;
 short ps_argc;
+short ps_code;
 char **ps_av;  /* argv of the program */
 unsigned long ps_seed = 1;  /* state of random: fixed until randomize */
 double atof();

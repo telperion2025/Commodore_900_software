@@ -103,16 +103,29 @@ char *nm_(v)
 long v;
 {
 	char buf[16];
-	/* C reads this as minus applied to a number that is too big, so it is
-	 * written as a subtraction.
-	 */
-	if (v == -2147483648L)
-		return cat2("(-2147483647L-1)", "");
 	/* A constant that does not fit an int must be marked as long. */
-	if (v > 32767 || v < -32767)
-		sprintf(buf, "%ldL", v);
-	else
-		sprintf(buf, "%ld", v);
+	if (v > 32767 || v < -32768L)
+		return lnm(v);
+	/* C reads the lowest int as minus applied to a number that is too big,
+	 * so it is written as a subtraction. Negative numbers get parentheses,
+	 * because "a--5" would be another operator.
+	 */
+	if (v == -32768L)
+		return cat2("(-32767-1)", "");
+	sprintf(buf, v < 0 ? "(%ld)" : "%ld", v);
+	return cat2(buf, "");
+}
+
+/* A number that is a long in C even if it is small. A parameter that is
+ * declared long needs one: there are no prototypes to widen an int.
+ */
+char *lnm(v)
+long v;
+{
+	char buf[16];
+	if (v < -2147483647L)
+		return cat2("(-2147483647L-1)", "");
+	sprintf(buf, v < 0 ? "(%ldL)" : "%ldL", v);
 	return cat2(buf, "");
 }
 

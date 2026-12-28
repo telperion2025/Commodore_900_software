@@ -99,8 +99,7 @@ void exit();
 #define W_REMOVE  18
 
 /* Sizes of the tables. load_data stops with a message if a file needs more.
- * mkdata.py has limits of its own, and two of them are higher than these
- * (rules 9000, messages 700).
+ * mkdata.py checks the rules and messages against the same limits.
  */
 #define MAXWORDS  400
 #define MAXOBJ    64

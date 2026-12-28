@@ -185,10 +185,13 @@ sgt:
 	clr	r9
 sg1:
 	ldb	rl0, objs+O_TYPE(r9)
+	/ Ships are the models below the station, and the Kite, which has the
+	/ highest number. An empty slot holds 0xFF.
 	cpb	rl0, $T_HUB
-	/ Only models below the station are targets. The Pod and the Kite have
-	/ higher numbers, so they are passed over as well.
-	jr	uge, sg9
+	jr	ult, sg2
+	cpb	rl0, $T_KITE
+	jr	nz, sg9
+sg2:
 	testb	objs+O_EX(r9)
 	jr	nz, sg9
 	ldl	rr2, objs+O_Z(r9)
@@ -198,7 +201,7 @@ sg1:
 	jr	uge, sg9
 	cp	r3, $NEAR
 	jr	ult, sg9
-/ allowed miss: radius + r12 * z / 256
+/ allowed miss: radius + r12 * z / 65536
 	/ (mult leaves the product shifted down by 16 in r6)
 	ld	r7, r12
 	mult	rr6, r3

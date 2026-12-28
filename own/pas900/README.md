@@ -56,7 +56,8 @@ left behind.
 
 `file of T` (only `text`), `goto` out of a routine, procedure and
 function parameters, conformant arrays, `packed` (accepted, no effect)
-and range checking. Integer arithmetic wraps at 16 bits, as Turbo Pascal
+and range checking. A routine's variables must be declared before the
+routines nested in it. Integer arithmetic wraps at 16 bits, as Turbo Pascal
 does with range checks off. String expressions use a pool of 24
 temporaries, so a single expression that holds a string while calling a
 deeply recursive string function can run out of them.
@@ -84,8 +85,8 @@ The sources of `src/` and `rt/` go into one directory, then:
 
 ## Tests
 
-`tests/` has 28 programs with their expected output (`NAME.pas`,
-`NAME.exp`, and `NAME.in` for input): the 22 PAS80 programs and six
+`tests/` has 29 programs with their expected output (`NAME.pas`,
+`NAME.exp`, and `NAME.in` for input): the 22 PAS80 programs and seven
 larger ones (strings, records and pointers, control flow and sets,
 reals, text files, and an algorithms program with eight queens,
 quicksort, a binary tree and recursion). `errors.sh` checks that bad

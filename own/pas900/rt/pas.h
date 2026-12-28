@@ -16,8 +16,8 @@ struct pset {			/* set of 0..255 */
 };
 
 extern struct pfile ps_in, ps_out;  /* input and output */
-extern long ps_x;  /* holds the x of "x in [...]" */
 extern short ps_argc;  /* paramcount */
+extern short ps_code;  /* the code from val */
 
 /* K&R C takes a function that it does not know to return an int. All those
  * that return something else must be declared here.

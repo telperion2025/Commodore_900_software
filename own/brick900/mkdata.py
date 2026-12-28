@@ -335,7 +335,8 @@ def compile_all(outdir, preview):
             av, bv = a(), b()
             assert 0 <= av < 256 and 0 <= bv < 256, (room, v, op, av, bv)
             rb += bytes([op, av, bv])
-    if len(rb) > 9000:
+    # MAXRULE and MAXMSG in brick.c.
+    if len(rb) > 6000:
         raise SystemExit(f'rules too big: {len(rb)}')
     out += struct.pack('>H', len(rb)) + rb
 
@@ -348,7 +349,7 @@ def compile_all(outdir, preview):
         blob += m.encode('ascii')
     # The extra entry marks the end of the last text.
     offs.append(len(blob))
-    if len(offs) > 700:
+    if len(offs) > 400:
         raise SystemExit('too many messages')
     out += struct.pack('>H', len(offs))
     for o in offs:

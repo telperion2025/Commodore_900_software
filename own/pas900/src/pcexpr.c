@@ -138,19 +138,18 @@ int k;
 }
 
 /* Make e the constant v. Its value is kept beside the text, so that the
- * compiler can calculate with it.
+ * compiler can calculate with it. An integer that has grown too big
+ * becomes a longint, and the text of a longint is always a long in C.
  */
 setconst_(e, v, t)
 struct expr *e; long v; int t;
 {
+	if (kindof(t) == TY_INT && (v > 32767 || v < -32768L)) t = t_long;
 	e->econst = 1;
 	e->v = v;
 	e->etype = t;
 	e->lval = 0;
-	if (kindof(t) == TY_CHAR)
-		e->s = nm(v);
-	else
-		e->s = nm(v);
+	e->s = kindof(t) == TY_LONG ? lnm(v) : nm(v);
 }
 
 /* Make e a value that is only known when the program runs. */
@@ -215,6 +214,17 @@ int to, from;
 	return 0;
 }
 
+/* e as an int argument for the runtime. A longint has to be cut to an int
+ * here: passed as it is, it would fill two places on the stack.
+ */
+char *intarg(e)
+struct expr *e;
+{
+	if (kindof(e->etype) != TY_LONG) return e->s;
+	if (e->econst && e->v <= 32767 && e->v >= -32768L) return nm(e->v);
+	return cat3("((int)(", e->s, "))");
+}
+
 /* convert e for storing in type to (value context) */
 char *convert(e, to)
 struct expr *e; int to;
@@ -237,8 +247,7 @@ struct expr *e; int to;
 	   the other way) must be cast, or the stack frame is wrong */
 	if (k == TY_LONG && kindof(e->etype) != TY_LONG)
 		return cat3("((long)(", e->s, "))");
-	if (k == TY_INT && kindof(e->etype) == TY_LONG)
-		return cat3("((int)(", e->s, "))");
+	if (k == TY_INT) return intarg(e);
 	return e->s;
 }
 
@@ -309,6 +318,8 @@ struct expr *e;
 	setexpr(e, cat5("(", e->s, cop, r.s, ")"), t_bool);
 }
 
+int indepth;	/* cells X[] in use: "in" tests around this one */
+
 /* x in <set expression>: a constructor becomes a direct test */
 inexpr(e)
 struct expr *e;
@@ -323,15 +334,18 @@ struct expr *e;
 		setexpr(e, cat5("ps_inset((int)(", e->s, "),", s.s, ")"), t_bool);
 		return;
 	}
-	/* x is evaluated once: through the runtime cell ps_x unless simple */
+	/* x is evaluated once: through a cell of the C function unless simple.
+	   One "in" inside another gets the next cell. */
 	x = e->s;
 	/* A set written out in the source needs no set at run time. "x in
 	 * ['a'..'z', '_']" becomes two comparisons.
 	 */
 	pre = 0;
 	if (!e->econst && !e->lval) {
-		pre = cat3("(ps_x = (", e->s, "))");
-		x = "ps_x";
+		if (indepth >= MAXIN) error("'in' nested too deep");
+		x = cat3("X[", nm(indepth), "]");
+		pre = cat5("(", x, " = (", e->s, "))");
+		indepth++;
 	}
 	lex();
 	test = 0;
@@ -347,6 +361,7 @@ struct expr *e;
 		if (!accept(',')) break;
 	}
 	expect(']');
+	if (pre) indepth--;
 	if (!test) test = "0";
 	if (pre) test = cat5("(", pre, ", (", test, "))");
 	setexpr(e, cat3("(", test, ")"), t_bool);
@@ -452,7 +467,10 @@ struct expr *e, *r; char *cop; int op;
 	}
 	if (t == t_long && kindof(e->etype) != TY_LONG)
 		e->s = cat3("((long)", e->s, ")");
-	if (t == t_long && kindof(r->etype) != TY_LONG)
+	/* the count of a shift is an int, whatever is shifted */
+	if (op == K_SHR || op == K_SHL)
+		r->s = intarg(r);
+	else if (t == t_long && kindof(r->etype) != TY_LONG)
 		r->s = cat3("((long)", r->s, ")");
 	/* mod and shr go through the runtime: mod so that it checks for zero, shr
 	 * because C may copy the sign into the free bits.
@@ -609,9 +627,9 @@ struct expr *e;
 		et = a.etype;
 		if (accept(T_DOTDOT)) {
 			expr(&b);
-			s = cat5("ps_srange(", s, ",", a.s, cat3(",", b.s, ")"));
+			s = cat5("ps_srange(", s, ",", intarg(&a), cat3(",", intarg(&b), ")"));
 		} else
-			s = cat5("ps_sadd(", s, ",", a.s, ")");
+			s = cat5("ps_sadd(", s, ",", intarg(&a), ")");
 		if (!accept(',')) break;
 	}
 	expect(']');
@@ -1029,7 +1047,8 @@ struct expr *e; int b;
 		expr(&d);
 		expect(')');
 		if (!isint(c.etype) || !isint(d.etype)) error("integer expected");
-		setexpr(e, cat5("ps_copy(", strof(&a), ",", c.s, cat3(",", d.s, ")")), t_str);
+		setexpr(e, cat5("ps_copy(", strof(&a), ",", intarg(&c),
+			cat3(",", intarg(&d), ")")), t_str);
 		return;
 	case B_POS:
 		expect('(');
@@ -1072,7 +1091,9 @@ struct expr *e; int b;
 			expr(&a);
 			expect(')');
 			if (!isint(a.etype)) error("integer expected");
-			setexpr(e, cat3("ps_random((long)(", a.s, "))"), a.etype);
+			/* the runtime returns a long */
+			setexpr(e, cat4(kindof(a.etype) == TY_LONG ? "(" : "((int)",
+				"ps_random((long)(", a.s, ")))"), a.etype);
 		} else {
 			setexpr(e, "ps_rrandom()", t_real);
 			usesreal = 1;
@@ -1083,7 +1104,7 @@ struct expr *e; int b;
 		return;
 	case B_PARAMSTR:
 		onearg(&a);
-		setexpr(e, cat3("ps_argv(", a.s, ")"), t_str);
+		setexpr(e, cat3("ps_argv(", intarg(&a), ")"), t_str);
 		return;
 	/* The name can be that of a type or of a variable. C does the counting. */
 	case B_SIZEOF:

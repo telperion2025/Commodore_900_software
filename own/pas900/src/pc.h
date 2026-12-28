@@ -44,6 +44,7 @@
 #define MAXPAR	300		/* parameter list entries */
 #define MAXFLD	300		/* record fields */
 #define MAXWITH	8  /* with statements inside each other */
+#define MAXIN	4		/* "in" tests inside each other */
 #define IDLEN	40  /* characters of a name that count */
 #define STRMAX	255  /* longest string */
 
@@ -202,6 +203,8 @@ char *cat3();
 char *cat4();
 char *cat5();
 char *nm_();
+char *lnm();
+char *intarg();
 /* K&R has no prototypes: an int passed where a long is expected breaks
    on Coherent (16-bit int), so these widen their argument */
 #define nm(v)		nm_((long)(v))

@@ -63,6 +63,15 @@ int *t;
 	return e.v;
 }
 
+/* A variable goes into the frame of its routine, and that is written before
+ * the first nested routine: too late for one declared after it.
+ */
+framecheck()
+{
+	if (level > 0 && frameout[level])
+		error("declare variables before the nested routines");
+}
+
 constdecl()
 {
 	char name[IDLEN + 1];
@@ -80,6 +89,7 @@ constdecl()
 			expect('=');
 			m = amark();
 			expr(&e);
+			framecheck();
 			s = declare(name, S_VAR, t);
 			flushtypes();
 			/* C can initialise a global in its declaration, except for strings and
@@ -400,6 +410,7 @@ vardecl()
 		expect(':');
 		t = typedef_();
 		flushtypes();
+		framecheck();
 		for (i = 0; i < n; i++) {
 			s = declare(names[i], S_VAR, t);
 			if (level == 0) {
@@ -637,6 +648,7 @@ int r;
 	 * every run. Then the arguments are copied into it.
 	 */
 	fprintf(out, "{\n\tstruct F%d F;\n", syms[r].scid);
+	fprintf(out, "\tlong X[%d];\n", MAXIN);
 	emit("ps_zero((char *)&F, sizeof(F));");
 	if (level >= 2) fprintf(out, "\tF.u%d = up;\n", syms[r].scid);
 	for (i = 0; i < n; i++) {
@@ -685,6 +697,7 @@ int r;
 		bodystart(r);
 	} else {
 		fprintf(out, "\nmain(argc, argv)\nint argc; char **argv;\n{\n");
+		fprintf(out, "\tlong X[%d];\n", MAXIN);
 		emit("ps_init(argc, argv);");
 	}
 	doinits();
@@ -1023,11 +1036,11 @@ int ln;
 			if (accept(':')) {
 				expr(&w);
 				if (!isint(w.etype)) error("integer field width expected");
-				ws = w.s;
+				ws = intarg(&w);
 				if (accept(':')) {
 					expr(&d);
 					if (!isint(d.etype)) error("integer precision expected");
-					ds = d.s;
+					ds = intarg(&d);
 				}
 			}
 			if (k == TY_INT || k == TY_LONG)
@@ -1150,7 +1163,8 @@ int b;
 		if (accept('(')) {
 			expr(&a);
 			expect(')');
-			s = a.s;
+			if (!isint(a.etype)) error("integer expected");
+			s = intarg(&a);
 		}
 		emit(cat3("ps_exit(", s, ");"));
 		return;
@@ -1177,7 +1191,8 @@ int b;
 		expect(',');
 		expr(&d);
 		expect(')');
-		emit(cat5("ps_delete(", a.s, ", ", c.s, cat3(", ", d.s, ");")));
+		if (!isint(c.etype) || !isint(d.etype)) error("integer expected");
+		emit(cat5("ps_delete(", a.s, ", ", intarg(&c), cat3(", ", intarg(&d), ");")));
 		return;
 	case B_INSERT:
 		expect('(');
@@ -1188,8 +1203,9 @@ int b;
 		expect(',');
 		expr(&d);
 		expect(')');
+		if (!isint(d.etype)) error("integer expected");
 		emit(cat5("ps_insert(", strof(&c), ", ", a.s,
-			cat5(", ", nm(types[basetype(a.etype)].thi), ", ", d.s, ");")));
+			cat5(", ", nm(types[basetype(a.etype)].thi), ", ", intarg(&d), ");")));
 		return;
 	/* str(x:8:2, s) is write into a string. */
 	case B_STR:
@@ -1202,10 +1218,12 @@ int b;
 			ds = "-1";
 			if (accept(':')) {
 				expr(&w);
-				ws = w.s;
+				if (!isint(w.etype)) error("integer field width expected");
+				ws = intarg(&w);
 				if (accept(':')) {
 					expr(&p);
-					ds = p.s;
+					if (!isint(p.etype)) error("integer precision expected");
+					ds = intarg(&p);
 				}
 			}
 			expect(',');
@@ -1236,11 +1254,13 @@ int b;
 		if (!isint(d.etype)) error("integer code variable expected");
 		k = kindof(a.etype);
 		if (k == TY_REAL)
-			emit(cat5(a.s, " = ps_rval(", strof(&c), cat3(", &", d.s, ");"), ""));
+			emit(cat5(a.s, " = ps_rval(", strof(&c), ", &ps_code);", ""));
 		else if (k == TY_INT || k == TY_LONG)
-			emit(cat5(a.s, " = ps_lval(", strof(&c), cat3(", &", d.s, ");"), ""));
+			emit(cat5(a.s, " = ps_lval(", strof(&c), ", &ps_code);", ""));
 		else
 			error("number variable expected");
+		/* the code goes through ps_code, because d need not be a short */
+		emit(cat2(d.s, " = ps_code;"));
 		return;
 	case B_ASSIGN:
 		expect('(');
