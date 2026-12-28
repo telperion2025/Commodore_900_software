@@ -252,6 +252,9 @@ int hkf[256], hkk[256], nhk, hki;  /* scripted keys: frame and code */
 int hsnap[64], nhs;  /* frames to write as pictures */
 int hmax = 2000;
 
+/* Copy n bytes to the screen at physical address off. Only the status bar
+ * and the clearing go this way; the playfield is written directly.
+ */
 int fbwrite(off, buf, n)
 long off;
 char *buf;
@@ -277,6 +280,7 @@ int pdone()
 	return 0;
 }
 
+/* The next scripted key whose frame has come, or -1. */
 int getkey()
 {
 	if (hki < nhk && hkf[hki] <= demofr) {
@@ -353,6 +357,10 @@ int fbclear()
 	return 0;
 }
 
+/* Open the screen and start the key reader. Coherent has no way to ask
+ * whether a key is waiting, so a child process does the blocking read and
+ * leaves each key in a file, which the game can read at any time.
+ */
 int pinit()
 {
 	int i, n, fd, pid;
@@ -399,6 +407,7 @@ int pinit()
 	return 0;
 }
 
+/* Stop the reader, restore the terminal and clear the screen. */
 int pdone()
 {
 	int st;
@@ -418,6 +427,10 @@ int pdone()
 int kpend, kpos;  /* keys taken over but not used yet */
 char kq[32];
 
+/* The next key, or -1 when there is none. The file holds a count of all
+ * keys and the last 32 of them. If the reader is more than 31 ahead, the
+ * oldest keys are lost.
+ */
 int getkey()
 {
 	int n;
@@ -510,11 +523,9 @@ int tphase = -1;
 int ncnt;                       /* 4-byte groups per asm call */
 /* These loops run for every dirty row of every frame, so on the C900 they
  * are in assembly. Their operands go through the variables above. The C
- * versions below do the same work on a host. @!dblit/1 Playfield bytes to
- * two screen rows, doubled. @!frow/1 Tile numbers to two screen rows,
- * doubled, without the playfield. @!sprows/1 Rows of a sprite into the
- * playfield. See fbasm.s for the method. @!trow/1 Tile numbers to playfield
- * bytes.
+ * versions below do the same work on a host.
+ *
+ * Playfield bytes to two screen rows, doubled.
  */
 int dblit(), trow(), frow(), sprows();  /* fbasm.s (C for HOST) */
 UW *spsrc;                      /* sprows: sprite words (mask, gfx) */
@@ -537,6 +548,7 @@ int dblit()
 	return 0;
 }
 
+/* Tile numbers to two screen rows, doubled, without the playfield. */
 int frow()
 {
 	register char *s;
@@ -551,6 +563,7 @@ int frow()
 	return 0;
 }
 
+/* Rows of a sprite into the playfield. See fbasm.s for the method. */
 int sprows()
 {
 	register UW *d;
@@ -582,6 +595,7 @@ int sprows()
 	return 0;
 }
 
+/* Tile numbers to playfield bytes. */
 int trow()
 {
 	int c;
