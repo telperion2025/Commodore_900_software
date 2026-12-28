@@ -18,15 +18,19 @@ int write();
 int close();
 long lseek();
 
-unsigned char band[BANDH * FB_PITCH];
-int bandy;
-static char dirty[NBANDS];
-static int memfd = -1;
+unsigned char band[BANDH * FB_PITCH];  /* the band being drawn */
+int bandy;  /* its first row on the screen */
+static char dirty[NBANDS];  /* bands that must be drawn again */
+static int memfd = -1;  /* /dev/mem while open */
 
 #ifdef HOST
+/* On a host the screen is an array, which tw.c can save as a picture. */
 unsigned char hostfb[FB_PITCH * (long)FB_H];
 #endif
 
+/* Open the physical memory, where the screen lives. Only root may do this.
+ * Returns a negative number on failure.
+ */
 int fbopen()
 {
 #ifdef HOST
@@ -46,6 +50,7 @@ void fbclose()
 	memfd = -1;
 }
 
+/* Send the finished band to the screen, with one write. */
 static void bandout()
 {
 #ifdef HOST
@@ -61,6 +66,9 @@ static void bandout()
 #endif
 }
 
+/* Note that rows y0..y1 have changed. Every band they touch is drawn again
+ * at the next present().
+ */
 void markdirty(y0, y1)
 int y0, y1;
 {
@@ -106,6 +114,7 @@ void redraw()
 
 /* ---------------------------------------------------------------- */
 
+/* Light one pixel. The leftmost pixel of a byte is its highest bit. */
 void pset(x, y)
 int x, y;
 {
@@ -117,6 +126,10 @@ int x, y;
 	band[r * FB_PITCH + (x >> 3)] |= 0x80 >> (x & 7);
 }
 
+/* lmask[n]: the pixels of a byte from n to its right-hand end. rmask[n]:
+ * the pixels from the left-hand end up to n. They cut the first and the
+ * last byte of a span to size.
+ */
 static unsigned char lmask[8] = {
 	0xFF, 0x7F, 0x3F, 0x1F, 0x0F, 0x07, 0x03, 0x01
 };
@@ -142,6 +155,9 @@ int r, x0, x1, pat, op;
 	if (x0 > x1)
 		return;
 	p = &band[r * FB_PITCH];
+	/* Whole bytes at a time; only the two ends need a mask. When the span is
+	 * inside one byte, both masks apply to it.
+	 */
 	b0 = x0 >> 3;
 	b1 = x1 >> 3;
 	for (b = b0; b <= b1; b++) {
@@ -159,6 +175,9 @@ int r, x0, x1, pat, op;
 	}
 }
 
+/* A horizontal span on screen row y, with rowspan's patterns and
+ * operations. The ends can come in either order.
+ */
 void hspan(x0, x1, y, pat, op)
 int x0, x1, y, pat, op;
 {
@@ -174,12 +193,16 @@ int x0, x1, y, pat, op;
 	rowspan(r, x0, x1, pat, op);
 }
 
+/* A solid horizontal line. */
 void hline(x0, x1, y)
 int x0, x1, y;
 {
 	hspan(x0, x1, y, 0xFF, 0);
 }
 
+/* A solid vertical line. It is cut to the band before the loop, so that a
+ * long line costs little in bands it does not touch.
+ */
 void vline(x, y0, y1)
 int x, y0, y1;
 {
@@ -213,6 +236,9 @@ int x0, y0, x1, y1;
 	if ((y0 < bandy && y1 < bandy) ||
 	    (y0 >= bandy + BANDH && y1 >= bandy + BANDH))
 		return;
+	/* err holds how far the line has drifted from the true one, times the
+	 * length. Each step moves in x, in y or in both, to keep it near zero.
+	 */
 	dx = x1 - x0; if (dx < 0) dx = -dx;
 	dy = y1 - y0; if (dy < 0) dy = -dy;
 	sx = x0 < x1 ? 1 : -1;
@@ -234,6 +260,7 @@ int x0, y0, x1, y1;
 	}
 }
 
+/* The outline of a rectangle. */
 void grect(x0, y0, x1, y1)
 int x0, y0, x1, y1;
 {
@@ -266,6 +293,9 @@ int x0, y0, x1, y1, pat, op;
 		y0 = bandy;
 	if (y1 > bandy + BANDH - 1)
 		y1 = bandy + BANDH - 1;
+	/* The pattern follows the screen row, not the rectangle, so patterns of
+	 * neighbouring areas join without a seam.
+	 */
 	for (y = y0; y <= y1; y++)
 		rowspan(y - bandy, x0, x1, op == 1 ? 0xFF :
 		    pats[pat][y & 3], op);
@@ -283,26 +313,31 @@ int flags;
 	unsigned char g, *p;
 	int sh, bx;
 
+	/* Most text misses the band: leave at once. */
 	if (y + 16 <= bandy || y >= bandy + BANDH)
 		return;
 	for (; *s; s++, x += 8) {
 		if (x < 0 || x > FB_W - 8)
 			continue;
+		/* The font holds the characters 32 to 126. Anything lower is a space. */
 		c = *s & 0x7F;
 		if (c < 32)
 			c = 32;
 		for (r = 0; r < BANDH; r++) {
-			gr = bandy + r - y;
+			gr = bandy + r - y;  /* row of the glyph */
 			if (gr < 0 || gr > 15)
 				continue;
 			g = font8x16[(c - 32) * 16 + gr];
 			if (flags & T_BOLD)
-				g |= g >> 1;
+				g |= g >> 1;  /* smear to the right */
 			if ((flags & T_UL) && gr == 14)
 				g = 0xFF;
 			p = &band[r * FB_PITCH];
 			bx = x >> 3;
 			sh = x & 7;
+			/* On a byte boundary a glyph row is one byte. Otherwise it is split over
+			 * two neighbouring bytes.
+			 */
 			if (sh == 0) {
 				if (flags & T_INV)
 					p[bx] = ~g;
@@ -350,6 +385,9 @@ int sc;
 			gr = (bandy + r - y);
 			if (gr < 0 || gr >= 16 * sc)
 				continue;
+			/* sc];/ Each font row serves sc screen rows, and each font pixel becomes
+			 * a span sc pixels wide.
+			 */
 			g = font8x16[(c - 32) * 16 + gr / sc];
 			for (col = 0; col < 8; col++)
 				if (g & (0x80 >> col)) {
@@ -367,6 +405,9 @@ static int qsin[17] = {
 };
 
 /* sine of a in 64ths of a turn, scaled 1000 */
+/* There are 64 steps to a turn. The other three quarters are the first one
+ * mirrored, negated, or both.
+ */
 int sine(a)
 int a;
 {
@@ -380,6 +421,10 @@ int a;
 	return -qsin[64 - a];
 }
 
+/* A circle, by the midpoint method: one eighth is calculated and the other
+ * seven are its reflections. err tells whether the next point lies inside
+ * the true circle (negative) or outside, when x must shrink by one.
+ */
 void gcircle(cx, cy, rad)
 int cx, cy, rad;
 {

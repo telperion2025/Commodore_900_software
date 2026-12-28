@@ -5,12 +5,12 @@
  * 16 bits.  Everything that can pass 32767 is a long.
  */
 
-#define FB_W     1024
-#define FB_H     800
-#define FB_PITCH 128
-#define FB_BASE  0x3E0000L
-#define BANDH    16
-#define NBANDS   50
+#define FB_W     1024  /* screen width, pixels */
+#define FB_H     800  /* screen height */
+#define FB_PITCH 128  /* bytes in one row */
+#define FB_BASE  0x3E0000L  /* physical address of the screen memory */
+#define BANDH    16  /* rows in one band */
+#define NBANDS   50  /* bands on the screen: 800 / 16 */
 
 /* text flags for gtext() */
 #define T_INV    1      /* inverse video */
@@ -18,11 +18,11 @@
 #define T_UL     4      /* underline */
 
 /* screen modes */
-#define M_TITLE  0
-#define M_TERM   1
-#define M_SCHEM  2
-#define M_SCOPE  3
-#define M_END    4
+#define M_TITLE  0  /* title picture */
+#define M_TERM   1  /* the station's terminal */
+#define M_SCHEM  2  /* power schematic (SCAN) */
+#define M_SCOPE  3  /* oscilloscope (TUNE) */
+#define M_END    4  /* last page, drawn as the terminal */
 
 /* terminal geometry (8x16 cells) */
 #define TCOLS    96
@@ -32,7 +32,7 @@
 
 /* key codes beyond ASCII */
 #define K_TICK   (-1)   /* one-second timer tick, no key */
-#define K_EOF    (-2)
+#define K_EOF    (-2)  /* input closed: leave the game */
 
 /* game clock: 03:10:00 at the start, high water at 03:50:00 */
 #define START_SECS  11400L     /* 03:10:00 */
@@ -42,8 +42,12 @@
 /* relays (schematic) */
 #define NRELAY   8
 
+/* Everything the game remembers. SAVE writes this structure to disk as it
+ * is, so a change here makes old save files unreadable: change MAGIC in
+ * tw.c with it.
+ */
 struct state {
-	int magic;
+	int magic;  /* marks a good save file */
 	int keeper;        /* said the boat's name */
 	int decoded;       /* read LOG.7 in clear */
 	int gate;          /* gate 2 closed */
@@ -58,9 +62,12 @@ struct state {
 	long elapsed;      /* game seconds since 03:10:00 */
 	long penalty;      /* seconds lost to trips */
 	int ending;        /* 0 = playing */
-	int seed;
+	int seed;  /* chooses the shore light's sync */
 };
 
+/* Data shared by the files. band holds the 16 rows being drawn, bandy is
+ * the screen row of its first one, and mode is the screen being shown.
+ */
 extern struct state st;
 extern unsigned char band[];
 extern int bandy;
@@ -71,6 +78,11 @@ extern char inbuf[];
 extern int inlen;
 
 /* gfx.c */
+/* The drawing routines draw only what falls inside the current band. They
+ * are called from drawscene(), once for each band that needs drawing. To
+ * change the screen, change the state, call markdirty() for the rows
+ * concerned, then present().
+ */
 int fbopen();
 void fbclose();
 void present();
@@ -92,6 +104,7 @@ void fbcopy();
 int sine();
 
 /* term.c */
+/* The terminal screen and the text file reader. */
 void tclear();
 void tputs();
 void tputc();
@@ -101,6 +114,9 @@ void drawterm();
 int dat_print();
 
 /* tw.c */
+/* Input, the clock and small string routines. The game brings its own
+ * string routines, so that it uses little of the C library.
+ */
 int getkey();
 long now();
 void clockstr();
@@ -115,6 +131,9 @@ void spend();
 void tick();
 
 /* schem.c */
+/* The schematic. The three int routines answer whether a bus, the lamp and
+ * the gate motor have power.
+ */
 void schem_run();
 void drawschem();
 int bus_live();
