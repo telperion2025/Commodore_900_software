@@ -36,6 +36,9 @@
 #endif
 #include "brickfont.h"
 
+/* The old compiler takes an undeclared function for one that returns int.
+ * The declarations below matter most for lseek, which returns a long.
+ */
 #ifndef HOST
 int open();
 int read();
@@ -46,14 +49,14 @@ long lseek();
 void exit();
 #endif
 
-#define FB_PITCH  128
-#define FB_H      800
-#define SCENE_Y   16
-#define SCENE_H   576
-#define PANEL_Y   592
-#define NLINES    11
+#define FB_PITCH  128  /* bytes in one screen line */
+#define FB_H      800  /* lines on the screen */
+#define SCENE_Y   16  /* first line of the picture */
+#define SCENE_H   576  /* height of the picture */
+#define PANEL_Y   592  /* first line of the text panel */
+#define NLINES    11  /* lines of text in the panel */
 #define INPUT_Y   (PANEL_Y + 16 + NLINES * 16)
-#define COLS      126
+#define COLS      126  /* characters in a line of text */
 
 #define MW        128           /* walk mask: 8x8 cells */
 #define MH        72
@@ -63,16 +66,19 @@ void exit();
 #define L_CARRIED 254
 
 /* special verbs */
-#define V_ENTER   250
-#define V_TURN    251
-#define V_EXITL   252
-#define V_EXITR   253
-#define V_EXITU   254
-#define V_EXITD   255
-#define N_ANY     0
-#define N_NONE    254
+#define V_ENTER   250  /* Brick has just come into a room */
+#define V_TURN    251  /* a typed command has been handled */
+#define V_EXITL   252  /* Brick cannot go on: to the left, */
+#define V_EXITR   253  /* to the right, */
+#define V_EXITU   254  /* to the back, */
+#define V_EXITD   255  /* or to the front */
+#define N_ANY     0  /* a rule for every noun */
+#define N_NONE    254  /* a rule for no noun at all */
 
 /* built-in word ids (fixed by mkdata.py) */
+/* The words that the program itself understands. The numbers must agree
+ * with the order of BUILTIN in mkdata.py.
+ */
 #define W_LOOK    1
 #define W_TAKE    2
 #define W_DROP    3
@@ -92,21 +98,25 @@ void exit();
 #define W_WEAR    17
 #define W_REMOVE  18
 
+/* Sizes of the tables. load_data stops with a message if a file needs more.
+ * mkdata.py has limits of its own, and two of them are higher than these
+ * (rules 9000, messages 700).
+ */
 #define MAXWORDS  400
 #define MAXOBJ    64
 #define MAXROOM   24
-#define MAXRULE   6000
+#define MAXRULE   6000  /* bytes, not rules */
 #define MAXMSG    400
-#define MAXSPR    9000
-#define NFLAGS    128
-#define NCTR      16
-#define NSCORE    64
+#define MAXSPR    9000  /* bytes for all sprites */
+#define NFLAGS    128  /* yes/no facts of the story */
+#define NCTR      16  /* counters */
+#define NSCORE    64  /* things that give points, each only once */
 
 /* ------------------------------------------------------------------ */
 /* game data                                                           */
 
 char wtext[MAXWORDS * 13];      /* words, 12 chars + nul */
-char wid[MAXWORDS];
+char wid[MAXWORDS];  /* meaning of the word; synonyms share it */
 int nwords;
 
 int o_loc[MAXOBJ];              /* room, 0 nowhere, 254 carried */
@@ -114,59 +124,66 @@ int o_x[MAXOBJ];                /* byte column of the sprite */
 int o_y[MAXOBJ];                /* scene row of the sprite top */
 int o_spr[MAXOBJ];              /* 255 = drawn in the picture */
 int o_flags[MAXOBJ];            /* 1 portable, 2 wearable, 4 worn */
-int o_noun[MAXOBJ];
+int o_noun[MAXOBJ];  /* word id that names the object */
 int o_name[MAXOBJ];             /* message: short name */
 int o_desc[MAXOBJ];             /* message: description */
-int o_loc0[MAXOBJ];
+int o_loc0[MAXOBJ];  /* o_loc and o_flags at the start of a game */
 int o_flags0[MAXOBJ];
 int nobj;
 
-int r_pic[MAXROOM];
-int r_desc[MAXROOM];
-int r_name[MAXROOM];
+int r_pic[MAXROOM];  /* number of the picture file */
+int r_desc[MAXROOM];  /* message: description */
+int r_name[MAXROOM];  /* message: name */
 int nroom;
 
+/* A rule is six bytes: room (255 = every room), verb, first noun, second
+ * noun, number of conditions, number of actions. The conditions and then
+ * the actions follow, three bytes each: a code and two values.
+ */
 char rules[MAXRULE];
 int nrules;                     /* bytes */
 
-long m_off[MAXMSG];
+long m_off[MAXMSG];  /* start of each text in brick.msg */
 int nmsg;
 int maxscore;
 int title_msg;
 int start_room, start_x, start_y;
 
+/* All sprites one after the other, and the offset of each. The sprites 0 to
+ * 7 are Brick himself.
+ */
 char spr[MAXSPR];
 int spr_off[48];
 int nspr;
 
 /* state */
-int flags[NFLAGS];
-int ctr[NCTR];
-int scored[NSCORE];
-int room;
+int flags[NFLAGS];  /* facts, set and tested by the rules */
+int ctr[NCTR];  /* counters, for events that take some turns */
+int scored[NSCORE];  /* 1 = the points were already given */
+int room;  /* the room where Brick is */
 int bx, by;                     /* Brick: x in bytes (left), y = feet row */
 int bdir;                       /* 0 down 1 up 2 left 3 right */
-int bframe;
+int bframe;  /* which of two walking pictures */
 int score;
 int moves;
 int dead, won, quitting;
-int need_redraw;
-int brick_shown;
+int need_redraw;  /* 1 draw the picture again, 2 new room */
+int brick_shown;  /* 1 = under[] holds what Brick covers */
 
-char mask[MW * MH / 8];
+char mask[MW * MH / 8];  /* one bit a cell: 1 = floor */
 
 #define BW 5                    /* Brick: 40 x 96 */
 #define BH 96
 char under[BW * BH];
 int ux, uy;                     /* saved-under rectangle */
 
-char lbuf[FB_PITCH];
-char datadir[64];
+char lbuf[FB_PITCH];  /* one screen line, for several routines */
+char datadir[64];  /* directory of the data files, with "/" */
 
 /* ------------------------------------------------------------------ */
 /* small libc                                                          */
 
-int slen(s)
+int slen(s)  /* length of a string */
 char *s;
 {
 	int n;
@@ -177,14 +194,14 @@ char *s;
 	return n;
 }
 
-void scpy(d, s)
+void scpy(d, s)  /* copy a string, with its final zero */
 char *d, *s;
 {
 	while ((*d++ = *s++) != 0)
 		;
 }
 
-int seq(a, b)
+int seq(a, b)  /* 1 if two strings are equal */
 char *a, *b;
 {
 	while (*a && *a == *b) {
@@ -194,6 +211,7 @@ char *a, *b;
 	return *a == *b;
 }
 
+/* Name of a data file: the data directory and then the name. */
 void path(buf, name)
 char *buf, *name;
 {
@@ -205,12 +223,16 @@ char *buf, *name;
 /* frame buffer                                                        */
 
 #ifdef HOST
-char fbmem[FB_PITCH * FB_H];
+char fbmem[FB_PITCH * FB_H];  /* the screen of the host build */
 #else
-#define FB_BASE 0x3E0000L
+#define FB_BASE 0x3E0000L  /* address of the video memory */
 int memfd = -1;
 #endif
 
+/* Write n bytes into screen line y, from byte column xb on. On the C900
+ * each call moves the file position in /dev/mem and writes, so callers put
+ * a whole piece of a line into one call.
+ */
 void fbput(y, xb, buf, n)
 int y, xb, n;
 char *buf;
@@ -230,6 +252,9 @@ char *buf;
 #endif
 }
 
+/* Read the same way. The sprites need it, because they change only some of
+ * the bits in a byte.
+ */
 void fbget(y, xb, buf, n)
 int y, xb, n;
 char *buf;
@@ -245,6 +270,7 @@ char *buf;
 #endif
 }
 
+/* Fill nb bytes of h lines with one value: 0 is black, 0xFF is white. */
 void fill_rect(xb, y, nb, h, v)
 int xb, y, nb, h, v;
 {
@@ -266,6 +292,9 @@ char *s;
 	n = slen(s);
 	if (xb + n > FB_PITCH)
 		n = FB_PITCH - xb;
+	/* The font holds 16 bytes for each character, one a line. Build one line
+	 * of the whole text first, then write it in one piece.
+	 */
 	for (row = 0; row < 16; row++) {
 		for (i = 0; i < n; i++) {
 			c = s[i] & 0x7F;
@@ -283,11 +312,14 @@ char *s;
 /* ------------------------------------------------------------------ */
 /* data file reading                                                   */
 
+/* The data files are read through a buffer of one disk block. Only one of
+ * them is open at a time.
+ */
 int dfd;
 char dbuf[512];
 int dpos, dlen;
 
-int dopen(name)
+int dopen(name)  /* open a data file; the result is negative if it fails */
 char *name;
 {
 	char p[96];
@@ -298,7 +330,7 @@ char *name;
 	return dfd;
 }
 
-int dbyte()
+int dbyte()  /* next byte of the file, or -1 at the end */
 {
 	if (dpos >= dlen) {
 		dlen = read(dfd, (char *)dbuf, 512);
@@ -311,7 +343,7 @@ int dbyte()
 	return dbuf[dpos++] & 0xFF;
 }
 
-int dword()
+int dword()  /* two bytes, high byte first */
 {
 	int h;
 
@@ -319,6 +351,9 @@ int dword()
 	return (h << 8) | dbyte();
 }
 
+/* Four bytes, high byte first. The masks keep a negative int from spreading
+ * into the upper half.
+ */
 long dlong()
 {
 	long h;
@@ -327,6 +362,9 @@ long dlong()
 	return (h << 16) | ((long)dword() & 0xFFFFL);
 }
 
+/* Stop with a message. The terminal must be put back first, or the shell
+ * would be unusable afterwards.
+ */
 void fatal(s)
 char *s;
 {
@@ -339,6 +377,9 @@ char *s;
 	exit(1);
 }
 
+/* Read all tables from brick.dat and the sprites from brick.spr. Each table
+ * starts with its number of entries, which is checked against the array.
+ */
 void load_data()
 {
 	int i, j, n, c;
@@ -351,6 +392,9 @@ void load_data()
 	if (nwords > MAXWORDS)
 		fatal("too many words");
 	for (i = 0; i < nwords; i++) {
+		/* A word: its length, the letters and its id. Letters after the twelfth
+		 * are read but not kept, and lookup cuts the typed word in the same way.
+		 */
 		n = dbyte();
 		for (j = 0; j < 13; j++)
 			wtext[i * 13 + j] = 0;
@@ -416,6 +460,9 @@ void load_data()
 char mbuf[1400];
 int mfd = -1;
 
+/* Fetch text m from the file. The next call overwrites mbuf, so the result
+ * must be used or copied before that. The text ends where the next begins.
+ */
 char *msg(m)
 int m;
 {
@@ -439,10 +486,11 @@ int m;
 /* ------------------------------------------------------------------ */
 /* text panel                                                          */
 
-char tl[NLINES][COLS + 2];
+char tl[NLINES][COLS + 2];  /* the lines now in the panel */
 int tcur;                       /* next line to fill */
 int tsince;                     /* lines printed since last input */
 
+/* Draw line i of the panel. The blanks behind the text wipe the old line. */
 void panel_line(i)
 int i;
 {
@@ -458,7 +506,7 @@ int i;
 	draw_text(0, PANEL_Y + 16 + i * 16, s, 0);
 }
 
-void panel_all()
+void panel_all()  /* draw the panel with the line above it */
 {
 	int i;
 
@@ -470,6 +518,7 @@ void panel_all()
 
 int getkey();
 
+/* Wait for a key before text scrolls away that has not been read. */
 void more()
 {
 	draw_text(0, INPUT_Y, " [more]                                                                                                                         ", 1);
@@ -477,6 +526,9 @@ void more()
 	tsince = 0;
 }
 
+/* Add one line to the panel. When the panel is full, all lines move up by
+ * one and the panel is drawn again.
+ */
 void put_line(s)
 char *s;
 {
@@ -515,6 +567,9 @@ char *s;
 	while (*s) {
 		n = 0;
 		brk = -1;
+		/* Find the last blank before the line is full. brk remembers it. If the
+		 * line stopped in the middle of a word, it is cut there.
+		 */
 		while (s[n] && s[n] != '|' && n < COLS) {
 			if (s[n] == ' ')
 				brk = n;
@@ -532,6 +587,7 @@ char *s;
 	}
 }
 
+/* Print text m. The copy is needed because printing can call msg. */
 void saym(m)
 int m;
 {
@@ -546,6 +602,7 @@ void blank_line()
 	put_line("");
 }
 
+/* The bar at the top: the title on the left, the score on the right. */
 void status()
 {
 	char s[140];
@@ -570,6 +627,9 @@ void status()
 /* sprites                                                             */
 
 /* sprite: w (bytes), h, then h*w image, h*w mask */
+/* Put sprite n on the screen with its left edge in byte column xb. Where
+ * the mask has a 1 the sprite's bit is used, elsewhere the picture stays.
+ */
 void spr_draw(n, xb, y)
 int n, xb, y;
 {
@@ -596,11 +656,14 @@ int n, xb, y;
 }
 
 /* Brick's frame: 0..1 down, 2..3 up, 4..5 left, 6..7 right */
+/* Draw Brick, but save what he covers first, so that brick_erase can put it
+ * back. This is quicker than drawing the room again for every step.
+ */
 void brick_draw()
 {
 	int r, top;
 
-	top = by - BH + 1;
+	top = by - BH + 1;  /* by is the line of his boots */
 	ux = bx;
 	uy = top;
 	for (r = 0; r < BH; r++)
@@ -609,7 +672,7 @@ void brick_draw()
 	brick_shown = 1;
 }
 
-void brick_erase()
+void brick_erase()  /* put back what Brick covered */
 {
 	int r;
 
@@ -623,6 +686,9 @@ void brick_erase()
 /* ------------------------------------------------------------------ */
 /* rooms                                                               */
 
+/* Draw the picture of the room, line by line from the file, then the
+ * objects that lie there, then Brick.
+ */
 void draw_room()
 {
 	char p[16];
@@ -646,6 +712,10 @@ void draw_room()
 			c = dbyte();
 			if (c < 0)
 				break;
+			/* Each line is packed in pieces. A first byte of 128 or more: so many
+			 * bytes (less 128) follow and are copied. Below 128: the next byte is
+			 * repeated so many times.
+			 */
 			if (c & 0x80) {
 				n = c & 0x7F;
 				for (k = 0; k < n && i < FB_PITCH; k++)
@@ -668,6 +738,7 @@ void draw_room()
 	need_redraw = 0;
 }
 
+/* 1 if Brick can stand with his left edge at xb and his boots at line y. */
 int walkable(xb, y)
 int xb, y;
 {
@@ -677,6 +748,7 @@ int xb, y;
 	cy = (y - SCENE_Y) / 8;
 	if (cy < 0 || cy >= MH)
 		return 0;
+	/* Test three points below his boots, 14 pixels apart. All must be floor. */
 	for (i = 1; i < BW * 8 - 1; i += 14) {
 		cx = (xb * 8 + i) / 8;
 		if (cx < 0 || cx >= MW)
@@ -693,12 +765,15 @@ int xb, y;
 int cur_verb, cur_noun, cur_noun2;
 int run_actions();
 
-int obj_present(o)
+int obj_present(o)  /* object o can be seen: in the room or carried */
 int o;
 {
 	return o_loc[o] == room || o_loc[o] == L_CARRIED;
 }
 
+/* A number from 0 to 99. The sequence is the same in every game, which
+ * keeps the recorded play-through valid.
+ */
 int rnd()
 {
 	static unsigned s = 4321;
@@ -707,25 +782,28 @@ int rnd()
 	return (int)((s >> 4) % 100);
 }
 
+/* Test one condition of a rule. The codes are those of mkdata.py; there
+ * each one has a name such as has() or flag().
+ */
 int cond(op, a, b)
 int op, a, b;
 {
 	switch (op) {
-	case 1: return o_loc[a] == L_CARRIED;
-	case 2: return o_loc[a] != L_CARRIED;
-	case 3: return o_loc[a] == room;
-	case 4: return o_loc[a] != room;
-	case 5: return flags[a] != 0;
-	case 6: return flags[a] == 0;
-	case 7: return bx >= a && bx <= b;
-	case 8: return rnd() < a;
-	case 9: return obj_present(a);
-	case 10: return ctr[a] == b;
-	case 11: return ctr[a] > b;
+	case 1: return o_loc[a] == L_CARRIED;  /* has */
+	case 2: return o_loc[a] != L_CARRIED;  /* hasnt */
+	case 3: return o_loc[a] == room;  /* here */
+	case 4: return o_loc[a] != room;  /* nothere */
+	case 5: return flags[a] != 0;  /* flag */
+	case 6: return flags[a] == 0;  /* noflag */
+	case 7: return bx >= a && bx <= b;  /* nearx */
+	case 8: return rnd() < a;  /* chance, in percent */
+	case 9: return obj_present(a);  /* present */
+	case 10: return ctr[a] == b;  /* ctr_is */
+	case 11: return ctr[a] > b;  /* ctr_gt */
 	case 12: return (by - SCENE_Y) / 4 >= a && (by - SCENE_Y) / 4 <= b;
-	case 13: return (o_flags[a] & 4) != 0;
-	case 14: return (o_flags[a] & 4) == 0;
-	case 15: return !obj_present(a);
+	case 13: return (o_flags[a] & 4) != 0;  /* worn */
+	case 14: return (o_flags[a] & 4) == 0;  /* notworn */
+	case 15: return !obj_present(a);  /* absent */
 	}
 	return 0;
 }
@@ -740,71 +818,71 @@ int op, a, b;
 	int i;
 
 	switch (op) {
-	case 1:
+	case 1:  /* print a text */
 		saym((a << 8) | b);
 		break;
-	case 2:
+	case 2:  /* take an object */
 		if (o_loc[a] == room && o_spr[a] != 255)
 			need_redraw = 1;
 		o_loc[a] = L_CARRIED;
 		break;
-	case 3:
+	case 3:  /* put it down in this room */
 		o_loc[a] = room;
 		o_flags[a] &= ~4;
 		if (o_spr[a] != 255)
 			need_redraw = 1;
 		break;
-	case 4:
+	case 4:  /* make it disappear */
 		if (o_loc[a] == room && o_spr[a] != 255)
 			need_redraw = 1;
 		o_loc[a] = L_NOWHERE;
 		o_flags[a] &= ~4;
 		break;
-	case 5:
+	case 5:  /* move it to room b */
 		if ((o_loc[a] == room || b == room) && o_spr[a] != 255)
 			need_redraw = 1;
 		o_loc[a] = b;
 		break;
-	case 6: flags[a] = 1; break;
-	case 7: flags[a] = 0; break;
-	case 8:
+	case 6: flags[a] = 1; break;  /* set a flag */
+	case 7: flags[a] = 0; break;  /* clear a flag */
+	case 8:  /* go to another room */
 		room = a;
 		need_redraw = 2;
 		break;
-	case 9:
+	case 9:  /* put Brick at a place in the room */
 		bx = a;
 		by = SCENE_Y + b * 4;
 		if (need_redraw == 0)
 			need_redraw = 1;
 		break;
-	case 10:
+	case 10:  /* give points, but only once */
 		if (!scored[a]) {
 			scored[a] = 1;
 			score += b;
 			status();
 		}
 		break;
-	case 11:
+	case 11:  /* Brick dies */
 		saym((a << 8) | b);
 		dead = 1;
 		return 1;
-	case 12:
+	case 12:  /* the game is won */
 		saym((a << 8) | b);
 		won = 1;
 		return 1;
-	case 13: need_redraw = 1; break;
-	case 14: ctr[a] = b; break;
-	case 15: if (ctr[a]) ctr[a]--; break;
-	case 16: walk_to(a, SCENE_Y + b * 4); break;
-	case 17:
+	case 13: need_redraw = 1; break;  /* draw the room again */
+	case 14: ctr[a] = b; break;  /* set a counter */
+	case 15: if (ctr[a]) ctr[a]--; break;  /* count down, not below 0 */
+	case 16: walk_to(a, SCENE_Y + b * 4); break;  /* let Brick walk there */
+	case 17:  /* turn Brick */
 		brick_erase();
 		bdir = a;
 		bframe = 0;
 		brick_draw();
 		break;
-	case 18: o_flags[a] |= 4; break;
-	case 19: o_flags[a] &= ~4; break;
-	case 20: if (ctr[a] < 255) ctr[a]++; break;
+	case 18: o_flags[a] |= 4; break;  /* put on */
+	case 19: o_flags[a] &= ~4; break;  /* take off */
+	case 20: if (ctr[a] < 255) ctr[a]++; break;  /* count up */
 	}
 	i = 0;
 	return i;
@@ -819,6 +897,9 @@ int verb, noun, noun2, all;
 	char *q;
 
 	any = 0;
+	/* The rules of this room come first, then the rules for every room. A room
+	 * can so give its own answer to a command that also has a general one.
+	 */
 	for (pass = 0; pass < 2; pass++) {
 		p = 0;
 		while (p < nrules) {
@@ -836,6 +917,9 @@ int verb, noun, noun2, all;
 				continue;
 			if (v != verb)
 				continue;
+			/* A noun in the rule must be the noun typed. N_ANY fits all, N_NONE only
+			 * if none was typed.
+			 */
 			if (n == N_NONE) {
 				if (noun != 0)
 					continue;
@@ -847,7 +931,7 @@ int verb, noun, noun2, all;
 			} else if (n2 != N_ANY && n2 != noun2)
 				continue;
 			ok = 1;
-			for (i = 0; i < nc && ok; i++)
+			for (i = 0; i < nc && ok; i++)  /* all conditions must hold */
 				ok = cond(q[6 + 3 * i] & 0xFF, q[7 + 3 * i] & 0xFF,
 				    q[8 + 3 * i] & 0xFF);
 			if (!ok)
@@ -867,6 +951,9 @@ int verb, noun, noun2, all;
 	return any;
 }
 
+/* Draw the new room and run its rules for coming in. They may change the
+ * picture, and then it is drawn once more.
+ */
 void enter_room()
 {
 	draw_room();
@@ -875,6 +962,9 @@ void enter_room()
 		draw_room();
 }
 
+/* Do the drawing that rules have asked for. A new room can lead to the next
+ * one at once, so this repeats, but at most four times.
+ */
 void settle()
 {
 	int guard;
@@ -897,7 +987,7 @@ void settle()
 int step(d)
 int d;
 {
-	int nx, ny, ev;
+	int nx, ny, ev;  /* the new place, and the event if blocked */
 
 	nx = bx;
 	ny = by;
@@ -939,6 +1029,10 @@ int d;
 	return 1;
 }
 
+/* Walk to a point on the floor, step by step, first sideways and then up or
+ * down in the same turn. It gives up when both ways are blocked, when a
+ * rule has changed the room, or after 200 turns.
+ */
 void walk_to(tx, ty)
 int tx, ty;
 {
@@ -970,11 +1064,11 @@ int tx, ty;
 /* ------------------------------------------------------------------ */
 /* parser                                                              */
 
-char inbuf[80];
+char inbuf[80];  /* the line that is being typed */
 int inlen;
-char badword[16];
+char badword[16];  /* the word that parse did not know */
 
-int lookup(w)
+int lookup(w)  /* id of a word, or -1 */
 char *w;
 {
 	char k[13];
@@ -990,6 +1084,9 @@ char *w;
 }
 
 /* noise words are in the vocabulary with id 255 */
+/* Split the command into words and store the ids of the verb and of up to
+ * two nouns. The result is their number, or -1 for an unknown word.
+ */
 int parse(s)
 char *s;
 {
@@ -1044,6 +1141,9 @@ char *s;
 #ifdef HOST
 int dumpn = 0;
 
+/* Save the screen as a picture file. The PBM format P4 has the same bit
+ * order as the screen, but there a 1 is black.
+ */
 void dump_pbm(name)
 char *name;
 {
@@ -1063,6 +1163,10 @@ int getkey()
 	char line[80];
 	int n;
 
+	/* Input comes from a file. A line that starts with "!" is an order to the
+	 * test build: "!dump NAME" saves the screen, "!status" prints the state.
+	 * The end of the input ends the program: 0 if the game was won, else 3.
+	 */
 	for (;;) {
 		c = getchar();
 		if (c == EOF) {
@@ -1094,6 +1198,9 @@ void tty_restore() {}
 #else
 struct sgttyb tty_saved;
 
+/* One key, without waiting for Enter. If reading fails, "q" is returned, so
+ * that the game can end.
+ */
 int getkey()
 {
 	char c;
@@ -1120,7 +1227,7 @@ void tty_restore()
 }
 #endif
 
-void show_input()
+void show_input()  /* draw the input line with a cursor behind it */
 {
 	char s[FB_PITCH + 1];
 	int n;
@@ -1147,6 +1254,7 @@ void read_line()
 	for (;;) {
 		c = getkey();
 		d = -1;
+		/* Cursor keys send Escape, "[" or "O", and a letter. */
 		if (c == 27) {
 			c = getkey();
 			if (c == '[' || c == 'O')
@@ -1173,7 +1281,7 @@ void read_line()
 		}
 		if (c == '\r' || c == '\n')
 			break;
-		if (c == 8 || c == 127) {
+		if (c == 8 || c == 127) {  /* Backspace or Delete */
 			if (inlen > 0)
 				inbuf[--inlen] = 0;
 		} else if (c >= 32 && c < 127 && inlen < 60) {
@@ -1188,6 +1296,9 @@ void read_line()
 /* ------------------------------------------------------------------ */
 /* save / restore                                                      */
 
+/* Write everything that can change in a game into brick.sav, in the current
+ * directory. Every value takes one byte, larger ones two.
+ */
 int save_game()
 {
 	char p[96];
@@ -1220,6 +1331,9 @@ int save_game()
 	return 1;
 }
 
+/* Read the file back. The order must be exactly that of save_game. A file
+ * of the wrong length is not used.
+ */
 int restore_game()
 {
 	char b[NFLAGS + NCTR + NSCORE + 3 * MAXOBJ + 16];
@@ -1254,7 +1368,7 @@ int restore_game()
 	return 1;
 }
 
-void new_game()
+void new_game()  /* the state at the start of the story */
 {
 	int i;
 
@@ -1278,6 +1392,9 @@ void new_game()
 /* ------------------------------------------------------------------ */
 /* built-in verbs                                                      */
 
+/* The object that a noun means: first one that is carried, then one in the
+ * room. -1 if there is none.
+ */
 int find_obj(noun, carried_only)
 int noun, carried_only;
 {
@@ -1319,6 +1436,9 @@ void inventory()
 		say("  Nothing but your natural charm.");
 }
 
+/* Commands that work the same everywhere. They are tried only if no rule of
+ * the game has answered. 0 means that the verb is not one of them.
+ */
 int builtin()
 {
 	int o;
@@ -1351,11 +1471,12 @@ int builtin()
 			say("Even a man of your considerable upper-body strength can't take that.");
 			return 1;
 		}
+		/* Brick must stand near an object that is drawn in the room. */
 		if (o_spr[o] != 255 && (bx + 2 < o_x[o] - 9 || bx + 2 > o_x[o] + 12)) {
 			say("You're not close enough. Swagger over there first.");
 			return 1;
 		}
-		act(2, o, 0);
+		act(2, o, 0);  /* the same action that a rule would use */
 		say("Taken. Smoothly.");
 		return 1;
 	case W_DROP:
@@ -1437,6 +1558,7 @@ int builtin()
 				say("Walk where? LEFT, RIGHT, UP or DOWN.");
 				return 1;
 			}
+			/* WALK LEFT and the like take several steps at once. */
 			for (i = 0; i < (d >= 2 ? 16 : 10); i++)
 				if (!step(d) || need_redraw || dead || won)
 					break;
@@ -1449,7 +1571,7 @@ int builtin()
 /* ------------------------------------------------------------------ */
 /* main loop                                                           */
 
-void title_screen()
+void title_screen()  /* empty screen with bar and panel */
 {
 	fill_rect(0, 0, FB_PITCH, FB_H, 0);
 	status();
@@ -1487,6 +1609,10 @@ int after_death()
 	}
 }
 
+/* One game: read a line, let the rules or the built-in commands answer, run
+ * the rules for the end of a turn, draw what has changed, and look whether
+ * the game is over.
+ */
 void play()
 {
 	int n;
@@ -1544,6 +1670,7 @@ char *argv[];
 	   current directory, else the installed copy */
 	if (argc <= 1) {
 		dfd = open("brick.dat", 0);
+		/* No data here, so use the installed copy. */
 		if (dfd < 0)
 			scpy(datadir, "/usr/games/lib/brick/");
 		else

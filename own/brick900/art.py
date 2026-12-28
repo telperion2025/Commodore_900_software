@@ -16,12 +16,17 @@ import struct
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1024, 576
+# The dither pattern. A grey level is shown by lighting so many of the 16
+# pixels of a 4x4 square; the numbers give the order in which they light
+# up.
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
 # grey levels (0 = black, 255 = white)
 BLACK, DARK, DIM, MID, LIGHT, PALE, WHITE = 0, 40, 80, 128, 176, 214, 255
 
 
+# DejaVu in the wanted size. If it is not installed, Pillow's own small
+# font is used, and the lettering in the pictures looks different.
 def font(size, bold=True):
     names = ['DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf']
     for n in names:
@@ -50,6 +55,9 @@ def dither(img):
     return rows
 
 
+# Pack one line of the picture. Three or more equal bytes become a count
+# and the value. Other bytes are collected in "lit" and written as they
+# are, behind a byte with 128 plus their number. brick.c unpacks this.
 def rle_row(row):
     out = bytearray()
     i = 0
@@ -80,7 +88,7 @@ def rle_row(row):
     return out
 
 
-def preview(rows):
+def preview(rows):  # the dithered picture as an image, to look at
     img = Image.new('1', (len(rows[0]) * 8, len(rows)))
     img.frombytes(b''.join(rows))
     return img
@@ -89,6 +97,8 @@ def preview(rows):
 # ---------------------------------------------------------------------
 # drawing helpers
 
+# One room picture: a grey drawing and the map of the floor. The methods
+# are short names for the drawing calls of Pillow.
 class Pic:
     def __init__(self):
         self.img = Image.new('L', (W, H), 0)
@@ -114,13 +124,13 @@ class Pic:
         self.d.text((x, y), s, font=font(size, bold), fill=fill, anchor=anchor)
 
     # walk mask, in scene pixels
-    def floor(self, pts):
+    def floor(self, pts):  # Brick can walk inside this outline
         self.wd.polygon([(x / 8, y / 8) for x, y in pts], fill=255)
 
-    def block(self, x0, y0, x1, y1):
+    def block(self, x0, y0, x1, y1):  # but not inside this box
         self.wd.rectangle([x0 / 8, y0 / 8, x1 / 8 - 1, y1 / 8 - 1], fill=0)
 
-    def stars(self, box, n, seed=1):
+    def stars(self, box, n, seed=1):  # n stars in a box; every eighth or so is a cross
         r = random.Random(seed)
         x0, y0, x1, y1 = box
         for _ in range(n):
@@ -135,6 +145,8 @@ class Pic:
     def deck(self, y0, tone=DIM, lines=WHITE, vanish=512):
         """a floor in perspective from y0 to the bottom"""
         self.rect(0, y0, W, H, fill=tone)
+        # Lines that run together at the point "vanish", and cross lines
+        # whose distance grows towards the front.
         for i in range(-12, 13):
             x = vanish + i * 110
             self.line([(vanish + (x - vanish) * 0.35, y0), (x, H)], fill=DARK, width=2)
@@ -146,7 +158,7 @@ class Pic:
             step = int(step * 1.35)
         self.line([(0, y0), (W, y0)], fill=lines, width=3)
 
-    def wall(self, y1, tone=MID, panel=128):
+    def wall(self, y1, tone=MID, panel=128):  # a wall of panels with rivets
         self.rect(0, 0, W, y1, fill=tone)
         for x in range(0, W, panel):
             self.line([(x, 0), (x, y1)], fill=DARK, width=2)
@@ -156,6 +168,8 @@ class Pic:
                 self.rect(x + 10, y, x + 12, y + 2, fill=WHITE)
                 self.rect(x + panel - 14, y, x + panel - 12, y + 2, fill=WHITE)
 
+    # The content of a .pic file: the floor map, 128 x 72 bits, then the
+    # lines of the picture, each packed on its own.
     def file(self):
         rows = dither(self.img)
         mask = bytearray()
@@ -176,6 +190,8 @@ class Pic:
 # ---------------------------------------------------------------------
 # people and robots (original designs)
 
+# Each routine below draws one figure. x, y is the top left corner of the
+# figure, and all numbers are pixels from there.
 def prim_screen(p, x, y):
     """PRIM: the ship's computer, a prim face with pince-nez glasses"""
     p.rect(x, y, x + 150, y + 110, fill=BLACK, outline=WHITE, width=4)
@@ -390,6 +406,9 @@ def ship_hull(p, x, y, scale=1.0):
 # ---------------------------------------------------------------------
 # rooms
 
+# Each routine below draws one room from the back to the front, since later
+# shapes cover earlier ones. The floor map comes last. The places of things
+# must agree with the positions in the rules of script.py.
 def room_bridge():
     p = Pic()
     p.wall(380, tone=MID)
@@ -764,6 +783,8 @@ def room_file(key):
 # ---------------------------------------------------------------------
 # sprites
 
+# Sprites are drawn four times as large and then made smaller, which gives
+# smooth outlines.
 K = 4
 
 
@@ -771,6 +792,9 @@ def brick_frame(view, phase):
     """Brick Hammerstrom, 40x96. view: down/up/side; phase 0/1"""
     w, h = 40 * K, 96 * K
     img = Image.new('L', (w, h), 0)
+    # Two pictures: the sprite, and its outline filled with white. The
+    # second one becomes the mask. S scales the points, P draws a polygon,
+    # E an ellipse and L a line. P and E also fill the outline.
     sil = Image.new('L', (w, h), 0)
     d = ImageDraw.Draw(img)
     s = ImageDraw.Draw(sil)
@@ -790,7 +814,7 @@ def brick_frame(view, phase):
     def L(pts, fill=BLACK, wd=1.2):
         d.line(S(pts), fill=fill, width=int(wd * K))
 
-    st = 3 if phase else 0
+    st = 3 if phase else 0  # one foot is up in the second picture
     if view in ('down', 'up'):
         # legs and boots
         P([(12, 66), (19, 66), (19 - st * 0.3, 88), (12 - st * 0.3, 88)], DIM)
@@ -845,7 +869,7 @@ def brick_frame(view, phase):
             P([(9, 24), (8, 9), (13, 3), (22, 0), (31, 3), (33, 10), (31, 26), (26, 30), (14, 30)], BLACK, BLACK)
             L([(14, 8), (20, 16), (26, 8)], WHITE, 0.6)
     else:   # side view facing right
-        sw = 5 if phase else -5
+        sw = 5 if phase else -5  # the legs swing
         P([(14, 64), (21, 64), (21 + sw, 88), (15 + sw, 88)], DIM)
         P([(16, 64), (23, 64), (21 - sw, 88), (15 - sw, 88)], DIM)
         P([(13 + sw, 87), (24 + sw, 87), (26 + sw, 95), (13 + sw, 95)], BLACK, WHITE, 0.6)
@@ -877,7 +901,7 @@ def brick_frame(view, phase):
     return img, sil
 
 
-def obj_sprite(kind):
+def obj_sprite(kind):  # one of the four things that can be picked up
     w, h = {'spray': (16, 32), 'medals': (24, 20), 'form': (16, 16),
             'coffee': (16, 20)}[kind]
     img = Image.new('L', (w * K, h * K), 0)
@@ -918,6 +942,8 @@ def obj_sprite(kind):
     return img.resize((w, h), Image.LANCZOS), sil.resize((w, h), Image.LANCZOS)
 
 
+# The form that brick.c reads: width in bytes, height, the rows of the
+# picture, the rows of the mask.
 def pack_sprite(img, sil, flip=False):
     if flip:
         img = img.transpose(Image.FLIP_LEFT_RIGHT)
@@ -949,7 +975,7 @@ def sprites():
         names[kind] = len(blobs)
         blobs.append(pack_sprite(*obj_sprite(kind)))
     out = bytearray(struct.pack('>HH', len(blobs), sum(len(b) for b in blobs)))
-    off = 0
+    off = 0  # offsets count from the first sprite
     for b in blobs:
         out += struct.pack('>H', off)
         off += len(b)
